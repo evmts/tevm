@@ -31,25 +31,21 @@ The install build compiles ZEVM's Node-API addon from the sibling Zig sources. `
 mise exec -- node scripts/factory/build-native.mjs
 ```
 
-By default, `createZevmEngine()` and `createMemoryClient()` load `@evmts/zevm`'s native Node-API addon in Node.js (`>= 22.12`) and automatically fall back to `@evmts/zevm/browser`'s compiled `zevm.wasm` reactor in browsers and edge runtimes. You can also force WASM anywhere with `{ wasm }` (raw bytes, `WebAssembly.Module`, or `true`), use `createWasmBackend()`, or plug in any custom `{ rpc(json), close() }` backend:
+With `@evmts/zevm` installed, `createZevmEngine()` and `createMemoryClient()` use the native Node-API addon in Node.js (`>= 22.12`) and automatically load the compiled `zevm.wasm` reactor from `@evmts/zevm/browser` in browsers. Use a browser bundler that serves the WASM asset referenced by the ZEVM browser module.
 
 ```js
 import { createMemoryClient } from '@tevm/memory-client'
 
 // Zero-config: native Node-API in Node.js, compiled ZEVM WASM in browsers
 const client = createMemoryClient()
-
-// Explicit pre-loaded WASM bytes or WebAssembly.Module (Node, Workers, custom bundlers)
-const wasmClient = createMemoryClient({ wasm: wasmBytes })
-
-// Custom JSON-RPC backend without loading @evmts/zevm
-const customClient = createMemoryClient({
-	backend: {
-		rpc: (json) => wasmEvm.rpc(json), // returns string | null | Promise<string | null>
-		close: () => wasmEvm.close(),
-	},
-})
+try {
+	console.log(await client.getBlockNumber())
+} finally {
+	await client.tevmClose()
+}
 ```
+
+For runtimes or bundlers that require explicit asset loading, pass the reactor bytes or a compiled `WebAssembly.Module` as the `wasm` option. See the [WASM backend options](packages/node/README.md#browsers-and-wasm) for `createWasmBackend()` and custom JSON-RPC backends.
 
 ## In-memory client
 
