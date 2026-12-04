@@ -1,0 +1,185 @@
+---
+title: "Tutorial: Solidity bundler"
+description: Import .sol files directly into TypeScript with ABI types, bytecode, and IDE NatSpec hover across Vite, esbuild, Rollup, Webpack, Rspack, and Bun.
+---
+
+import { Steps, TabItem, Tabs } from '@astrojs/starlight/components'
+
+Instead of running a separate Solidity compile step, copying ABI JSON files, and regenerating TypeScript bindings after every edit, the TEVM bundler compiles `.sol` files into typed ES modules at build time. Paired with `@tevm/ts-plugin`, your editor shows type errors and NatSpec hover documentation as you type.
+
+<Steps>
+
+1. ### Install TEVM and viem
+
+   All bundler plugins ship inside the umbrella `tevm` package under `tevm/bundler/*`:
+
+   ```bash
+   pnpm add tevm viem
+   ```
+
+2. ### Register your bundler plugin
+
+   <Tabs>
+   <TabItem label="Vite">
+
+   ```ts title="vite.config.ts"
+   import { defineConfig } from 'vite'
+   import { vitePluginTevm } from 'tevm/bundler/vite-plugin'
+
+   export default defineConfig({
+   	plugins: [vitePluginTevm()],
+   })
+   ```
+
+   </TabItem>
+   <TabItem label="esbuild">
+
+   ```ts title="build.ts"
+   import { build } from 'esbuild'
+   import { esbuildPluginTevm } from 'tevm/bundler/esbuild-plugin'
+
+   await build({
+   	entryPoints: ['src/index.ts'],
+   	bundle: true,
+   	outfile: 'dist/index.js',
+   	plugins: [esbuildPluginTevm()],
+   })
+   ```
+
+   </TabItem>
+   <TabItem label="Rollup">
+
+   ```ts title="rollup.config.ts"
+   import { rollupPluginTevm } from 'tevm/bundler/rollup-plugin'
+
+   export default {
+   	input: 'src/index.ts',
+   	output: { dir: 'dist', format: 'esm' },
+   	plugins: [rollupPluginTevm()],
+   }
+   ```
+
+   </TabItem>
+   <TabItem label="Webpack">
+
+   ```ts title="webpack.config.ts"
+   import { WebpackPluginTevm } from 'tevm/bundler/webpack-plugin'
+
+   export default {
+   	plugins: [new WebpackPluginTevm()],
+   }
+   ```
+
+   </TabItem>
+   <TabItem label="Rspack">
+
+   ```ts title="rspack.config.ts"
+   import { rspackPluginTevm } from 'tevm/bundler/rspack-plugin'
+
+   export default {
+   	plugins: [rspackPluginTevm()],
+   }
+   ```
+
+   </TabItem>
+   <TabItem label="Bun">
+
+   ```ts title="plugins.ts"
+   import { plugin } from 'bun'
+   import { bunPluginTevm } from 'tevm/bundler/bun-plugin'
+
+   plugin(bunPluginTevm({}))
+   ```
+
+   Register `plugins.ts` in `bunfig.toml`:
+
+   ```toml title="bunfig.toml"
+   preload = ["./plugins.ts"]
+
+   [test]
+   preload = ["./plugins.ts"]
+   ```
+
+   </TabItem>
+   </Tabs>
+
+3. ### Enable TypeScript IDE support
+
+   Add `@tevm/ts-plugin` to `tsconfig.json` so TypeScript resolves `.sol` imports, shows NatSpec comments on hover, and flags wrong argument types before build time:
+
+   ```json title="tsconfig.json"
+   {
+   	"compilerOptions": {
+   		"plugins": [{ "name": "@tevm/ts-plugin" }]
+   	}
+   }
+   ```
+
+   In VS Code, run **TypeScript: Select TypeScript Version** and select **Use Workspace Version**.
+
+   Add `.tevm/` to `.gitignore` so compiled cache artifacts stay out of version control.
+
+4. ### Import and run a Solidity contract
+
+   Write a contract (imports from `node_modules` and Foundry remappings work automatically when configured in `tevm.config.json`):
+
+   ```solidity title="src/Counter.s.sol"
+   // SPDX-License-Identifier: MIT
+   pragma solidity ^0.8.20;
+
+   contract Counter {
+   	uint256 public number;
+
+   	function setNumber(uint256 next) public {
+   		number = next;
+   	}
+   }
+   ```
+
+   :::note[`.s.sol` vs `.sol`]
+   Name a contract `*.s.sol` when you need deployable creation and runtime bytecode included in the bundle. Standard `*.sol` imports emit ABI and typed action creators only to keep frontend bundles lean.
+   :::
+
+   Import `Counter` directly and use its typed `deploy`, `read`, and `write` action creators with `createMemoryClient()`:
+
+   ```ts title="src/run-counter.ts"
+   import { Counter } from './Counter.s.sol'
+   import { createMemoryClient, PREFUNDED_ACCOUNTS } from 'tevm'
+
+   const client = createMemoryClient({
+   	account: PREFUNDED_ACCOUNTS[0],
+   })
+
+   try {
+   	const hash = await client.deployContract(Counter.deploy())
+   	const receipt = await client.getTransactionReceipt({ hash })
+   	const counter = Counter.withAddress(receipt.contractAddress!)
+
+   	await client.writeContract(counter.write.setNumber(42n))
+   	const value = await client.readContract(counter.read.number())
+
+   	console.log(value) // 42n
+   } finally {
+   	await client.tevmClose()
+   }
+   ```
+
+5. ### Alternative: Static codegen without a bundler plugin
+
+   If your framework runs strict type-checking outside the bundler (such as Next.js `tsc` builds), generate `.ts` contract modules alongside your `.sol` files instead:
+
+   ```bash
+   npx tevm gen
+   ```
+
+</Steps>
+
+## Browser compatibility
+
+The bundler compiles Solidity at **build time** and emits pure JavaScript/TypeScript `Contract` objects (`abi`, `humanReadableAbi`, `read`, `write`, `events`, and optional bytecode) with zero native dependencies. Use those compiled imports in React, Svelte, Astro, or Next.js frontends with viem, wagmi, or in-browser TEVM WASM.
+
+## Next steps
+
+- [Bundler plugins reference](/reference/bundler/) — `tevm.config.json` options, Foundry remappings, and troubleshooting.
+- [Testing with Vitest](/guides/testing-with-vitest/) — combine `.s.sol` imports with Vitest and snapshots.
+- [Standalone bundler docs](https://bundler.tevm.sh) — deep dives for `evmts/tevm-bundler`.

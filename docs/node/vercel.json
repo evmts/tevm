@@ -1,12 +1,48 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npx --yes pnpm@10.33.4 install --frozen-lockfile --ignore-scripts",
-  "buildCommand": "npx --yes pnpm@10.33.4 build:app",
-  "redirects": [
-    {
-      "source": "/api/mcp",
-      "destination": "/api/mcp-server",
-      "permanent": true
-    }
-  ]
+	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"framework": "astro",
+	"outputDirectory": "dist",
+	"installCommand": "npx --yes pnpm@10.33.4 install --frozen-lockfile --ignore-scripts",
+	"buildCommand": "npx --yes pnpm@10.33.4 build:app",
+	"redirects": [
+		{ "source": "/getting-started/overview", "destination": "/start/quickstart/", "permanent": true },
+		{ "source": "/getting-started/viem", "destination": "/start/viem/", "permanent": true },
+		{ "source": "/getting-started/ethers", "destination": "/start/ethers/", "permanent": true },
+		{ "source": "/getting-started/bundler", "destination": "/start/solidity-bundler/", "permanent": true },
+		{ "source": "/getting-started/testimonials", "destination": "/concepts/what-is-tevm/", "permanent": true },
+		{ "source": "/introduction/what-is-tevm-node", "destination": "/concepts/what-is-tevm/", "permanent": true },
+		{ "source": "/introduction/why-run-ethereum-in-js", "destination": "/concepts/what-is-tevm/", "permanent": true },
+		{ "source": "/introduction/architecture-overview", "destination": "/concepts/architecture/", "permanent": true },
+		{ "source": "/core/create-tevm-node", "destination": "/reference/memory-client/", "permanent": true },
+		{ "source": "/core/mining-modes", "destination": "/guides/mining-and-blocks/", "permanent": true },
+		{ "source": "/core/forking", "destination": "/guides/forking/", "permanent": true },
+		{ "source": "/core/managing-state", "destination": "/guides/state-and-snapshots/", "permanent": true },
+		{ "source": "/core/runtime-model", "destination": "/concepts/runtime-and-hardforks/", "permanent": true },
+		{ "source": "/core/tevm-node-interface", "destination": "/reference/engine/", "permanent": true },
+		{ "source": "/core/migration-from-js-engine", "destination": "/guides/migration/", "permanent": true },
+		{ "source": "/api/tevm-call", "destination": "/reference/actions/", "permanent": true },
+		{ "source": "/api/account-management", "destination": "/guides/state-and-snapshots/", "permanent": true },
+		{ "source": "/api/server", "destination": "/guides/json-rpc-server/", "permanent": true },
+		{ "source": "/api/evm-events", "destination": "/guides/tracing-and-events/", "permanent": true },
+		{ "source": "/api/json-rpc", "destination": "/reference/json-rpc/", "permanent": true },
+		{ "source": "/api/methods", "destination": "/reference/memory-client/", "permanent": true },
+		{ "source": "/api/mcp", "destination": "/guides/mcp-server/", "permanent": true },
+		{ "source": "/api/mcp-server", "destination": "/guides/mcp-server/", "permanent": true },
+		{ "source": "/api/packages", "destination": "/reference/overview/", "permanent": true },
+		{ "source": "/examples/local-testing", "destination": "/guides/testing-with-vitest/", "permanent": true },
+		{ "source": "/examples/viem", "destination": "/start/viem/", "permanent": true },
+		{ "source": "/examples/ethers", "destination": "/start/ethers/", "permanent": true },
+		{ "source": "/examples/forking-mainnet", "destination": "/guides/forking/", "permanent": true },
+		{ "source": "/examples/debugger-ui", "destination": "/guides/debugger-ui/", "permanent": true },
+		{ "source": "/reference", "destination": "/reference/overview/", "permanent": true },
+		{ "source": "/reference/node", "destination": "/reference/engine/", "permanent": true },
+		{ "source": "/reference/contract", "destination": "/reference/packages/", "permanent": true },
+		{ "source": "/reference/common", "destination": "/reference/packages/", "permanent": true },
+		{ "source": "/reference/utils", "destination": "/reference/packages/", "permanent": true },
+		{ "source": "/reference/bundler-plugins", "destination": "/reference/bundler/", "permanent": true },
+		{ "source": "/reference/bundler/:path*", "destination": "/reference/bundler/", "permanent": true },
+		{ "source": "/reference/cli/:command", "destination": "/reference/cli/", "permanent": true },
+		{ "source": "/learn/clients", "destination": "/reference/memory-client/", "permanent": true },
+		{ "source": "/learn/json-rpc", "destination": "/reference/json-rpc/", "permanent": true }
+	]
 }

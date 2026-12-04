@@ -139,7 +139,7 @@
           "actions": [
             {
               "label": "Get started",
-              "url": "https://node.tevm.sh/getting-started/overview"
+              "url": "https://node.tevm.sh/start/quickstart/"
             },
             {
               "label": "Docs",
@@ -282,7 +282,7 @@
               "label": "BYOA MCP",
               "title": "Public Authenticated MCP Server",
               "text": "Connect Claude Code, Codex, or Antigravity to smithers.sh/evmts/tevm/mcp via OAuth 2.1.",
-              "url": "https://node.tevm.sh/api/mcp-server"
+              "url": "https://node.tevm.sh/guides/mcp-server/"
             }
           ]
         },
@@ -326,7 +326,7 @@
             },
             {
               "label": "MCP setup guide",
-              "url": "https://node.tevm.sh/api/mcp-server"
+              "url": "https://node.tevm.sh/guides/mcp-server/"
             },
             {
               "label": "Engineering wiki",

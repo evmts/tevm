@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Generates docs/node/public/llms.txt from docs/node/pages/ and .smithers/coding-project.json
- * using canonical `.md` routes on https://node.tevm.sh so Smithers Cloud's in-app Docs tab
- * (which only fetches same-origin Markdown files listed in llms.txt) renders every TEVM doc,
- * Engineering Wiki page, and Mythical History chapter natively.
+ * Generates docs/node/public/llms.txt from docs/node/src/content/docs/ and
+ * .smithers/coding-project.json using canonical `.md` routes on https://node.tevm.sh
+ * so Smithers Cloud's in-app Docs tab (which only fetches same-origin Markdown files
+ * listed in llms.txt) renders every TEVM doc, Engineering Wiki page, and Mythical
+ * History chapter natively.
  */
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
@@ -12,6 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { assert, readJson, repositoryRoot } from './lib.mjs'
 
 export const DOCS_ORIGIN = 'https://node.tevm.sh'
+export const DOCS_CONTENT_SUBPATH = 'docs/node/src/content/docs'
 const SMITHERS_REPO = 'https://smithers.sh/evmts/tevm'
 const OUTPUT_PATH = resolve(repositoryRoot, 'docs/node/public/llms.txt')
 
@@ -52,12 +54,12 @@ export function extractDocDescription(content) {
 }
 
 /**
- * Maps a docs/node/pages file to its served .md path (never bare "/").
- * @param {string} pagesRoot
+ * Maps a docs/node/src/content/docs file to its served .md path (never bare "/").
+ * @param {string} docsRoot
  * @param {string} file
  */
-export function pageMarkdownRoute(pagesRoot, file) {
-	const rel = relative(pagesRoot, file)
+export function pageMarkdownRoute(docsRoot, file) {
+	const rel = relative(docsRoot, file)
 		.replaceAll('\\', '/')
 		.replace(/\.(?:mdx|md)$/, '')
 	if (rel === 'index') return '/index.md'
@@ -66,13 +68,10 @@ export function pageMarkdownRoute(pagesRoot, file) {
 }
 
 const sectionTitles = {
-	introduction: 'Introduction',
-	'getting-started': 'Getting Started',
-	core: 'Core Architecture',
-	api: 'API Reference',
-	examples: 'Examples',
-	advanced: 'Advanced Guides',
-	reference: 'Package & CLI Reference',
+	start: 'Start Here',
+	guides: 'Guides',
+	concepts: 'Concepts',
+	reference: 'Reference',
 }
 
 /**
@@ -80,18 +79,18 @@ const sectionTitles = {
  * @param {string} [root]
  */
 export async function renderLlmsTxt(root = repositoryRoot) {
-	const pagesDir = resolve(root, 'docs/node/pages')
-	const files = await listDocFiles(pagesDir)
+	const docsDir = resolve(root, DOCS_CONTENT_SUBPATH)
+	const files = await listDocFiles(docsDir)
 	const wikiCatalog = await readJson(resolve(root, '.smithers/coding-project.json'))
 
 	/** @type {Map<string, Array<{ title: string, url: string, description: string }>>} */
 	const grouped = new Map()
 	for (const file of files) {
-		const rel = relative(pagesDir, file).replaceAll('\\', '/')
-		const top = rel.includes('/') ? rel.split('/')[0] : 'introduction'
+		const rel = relative(docsDir, file).replaceAll('\\', '/')
+		const top = rel.includes('/') ? rel.split('/')[0] : 'start'
 		const content = await readFile(file, 'utf8')
-		const mdRoute = pageMarkdownRoute(pagesDir, file)
-		const fallback = mdRoute === '/index.md' ? 'TEVM Node' : (mdRoute.replace(/\.md$/, '').split('/').at(-1) ?? 'Guide')
+		const mdRoute = pageMarkdownRoute(docsDir, file)
+		const fallback = mdRoute === '/index.md' ? 'TEVM' : (mdRoute.replace(/\.md$/, '').split('/').at(-1) ?? 'Guide')
 		const title = extractDocTitle(content, fallback)
 		const description = extractDocDescription(content)
 		const list = grouped.get(top) ?? []
@@ -102,8 +101,10 @@ export async function renderLlmsTxt(root = repositoryRoot) {
 	const lines = [
 		'# TEVM',
 		'',
-		'> In-memory Ethereum Virtual Machine and full node for TypeScript, powered by native Zig (ZEVM) and Viem. Built publicly on Smithers Cloud.',
+		'> In-process Ethereum execution for Node.js (Node-API) and browsers (WebAssembly), powered by ZEVM, Voltaire, and Guillotine Mini with viem-native APIs. Built publicly on Smithers Cloud.',
 		'',
+		`- Documentation: https://tevm.sh`,
+		`- Full Markdown Corpus: ${DOCS_ORIGIN}/llms-full.txt`,
 		`- Public Coding Factory: ${SMITHERS_REPO}`,
 		`- Authenticated MCP Endpoint: ${SMITHERS_REPO}/mcp`,
 		'- Shared Build Object Store: https://build.smithers.sh',
@@ -111,7 +112,7 @@ export async function renderLlmsTxt(root = repositoryRoot) {
 		'',
 	]
 
-	const orderedKeys = ['introduction', 'getting-started', 'core', 'api', 'examples', 'advanced', 'reference']
+	const orderedKeys = ['start', 'guides', 'concepts', 'reference']
 	for (const key of orderedKeys) {
 		const entries = grouped.get(key)
 		if (!entries?.length) continue

@@ -1,0 +1,143 @@
+---
+title: "Tutorial: Ethers v6"
+description: Connect an ethers v6 application or test suite to an in-process TEVM node using TevmProvider or BrowserProvider.
+---
+
+import { Steps, TabItem, Tabs } from '@astrojs/starlight/components'
+
+Run an existing [ethers v6](https://docs.ethers.org/v6/) codebase or test suite directly against TEVM without launching a separate JSON-RPC daemon.
+
+You can connect ethers v6 in two ways:
+
+| Approach | Package | Why choose it |
+| --- | --- | --- |
+| **`TevmProvider`** *(recommended)* | `@tevm/ethers` | Subclasses `JsonRpcApiProvider`, disables ethers' read cache automatically, routes straight to native `rpc()`, and exposes `provider.tevm` for cheatcodes. |
+| **`BrowserProvider(client)`** | `ethers` only | Zero extra packages — wraps `createMemoryClient()` via EIP-1193. Requires passing `{ cacheTimeout: -1 }`. |
+
+<Steps>
+
+1. ### Install packages
+
+   <Tabs syncKey="pkg">
+   <TabItem label="pnpm">
+
+   ```bash
+   pnpm add tevm viem ethers@6 @tevm/ethers
+   ```
+
+   </TabItem>
+   <TabItem label="npm">
+
+   ```bash
+   npm install tevm viem ethers@6 @tevm/ethers
+   ```
+
+   </TabItem>
+   <TabItem label="yarn">
+
+   ```bash
+   yarn add tevm viem ethers@6 @tevm/ethers
+   ```
+
+   </TabItem>
+   <TabItem label="bun">
+
+   ```bash
+   bun add tevm viem ethers@6 @tevm/ethers
+   ```
+
+   </TabItem>
+   </Tabs>
+
+   Omit `@tevm/ethers` if you plan to use ethers' built-in `BrowserProvider`.
+
+2. ### Fund a wallet and send a transaction with `TevmProvider`
+
+   ```ts title="ethers-provider.ts"
+   import { TevmProvider } from '@tevm/ethers'
+   import { Wallet, formatEther, parseEther } from 'ethers'
+   import { getAddress } from 'tevm'
+
+   const provider = await TevmProvider.createMemoryProvider({
+   	mining: { auto: false },
+   })
+
+   try {
+   	const signer = Wallet.createRandom().connect(provider)
+
+   	// Use provider.tevm (a full MemoryClient) for local state setup
+   	await provider.tevm.setBalance({
+   		address: getAddress(signer.address),
+   		value: parseEther('10'),
+   	})
+
+   	const balance = await provider.getBalance(signer.address)
+   	console.log('Funded balance:', formatEther(balance), 'ETH') // 10.0 ETH
+
+   	// Submit a transaction through ethers
+   	const tx = await signer.sendTransaction({
+   		to: '0x1111111111111111111111111111111111111111',
+   		value: parseEther('1'),
+   	})
+
+   	// Manual mining is enabled, so mine before waiting for the receipt
+   	await provider.tevm.mine({ blocks: 1 })
+   	const receipt = await tx.wait()
+
+   	console.log('Receipt status:', receipt?.status) // 1
+   } finally {
+   	// Stops ethers polling and closes the underlying ZevmEngine
+   	provider.destroy()
+   }
+   ```
+
+   :::tip[Why `provider.tevm` exists]
+   Ethers' `Provider` interface covers standard JSON-RPC reads and transaction submission, not local dev cheatcodes. `provider.tevm` exposes the underlying `MemoryClient` so you can call `setBalance`, `setCode`, `snapshot`, `revert`, `mine`, and `tevmCall` on the same engine.
+   :::
+
+3. ### Alternative: Wrap `MemoryClient` with `BrowserProvider`
+
+   If you prefer not to add `@tevm/ethers`, pass a `MemoryClient` straight to ethers' `BrowserProvider`:
+
+   ```ts title="ethers-browser-provider.ts"
+   import { BrowserProvider, Wallet, parseEther } from 'ethers'
+   import { createMemoryClient, getAddress } from 'tevm'
+
+   const client = createMemoryClient()
+
+   try {
+   	await client.tevmReady()
+
+   	const provider = new BrowserProvider(client, undefined, {
+   		cacheTimeout: -1,
+   	})
+   	const signer = Wallet.createRandom().connect(provider)
+
+   	await client.setBalance({
+   		address: getAddress(signer.address),
+   		value: parseEther('10'),
+   	})
+
+   	// Automining is enabled by default, so tx.wait() resolves immediately
+   	const tx = await signer.sendTransaction({
+   		to: '0x1111111111111111111111111111111111111111',
+   		value: parseEther('1'),
+   	})
+   	const receipt = await tx.wait()
+   	console.log('Mined in block:', receipt?.blockNumber)
+   } finally {
+   	await client.tevmClose()
+   }
+   ```
+
+   :::caution[Always set `cacheTimeout: -1` on `BrowserProvider`]
+   Ethers v6 caches `eth_blockNumber` and account reads briefly by default. When you mutate balances or mine blocks back-to-back in a test, leaving caching enabled returns stale values from the previous block. `TevmProvider` disables this cache automatically.
+   :::
+
+</Steps>
+
+## Next steps
+
+- [Mining & block production](/guides/mining-and-blocks/) — choose between automining, manual mining, and interval mining.
+- [Accounts, storage & snapshots](/guides/state-and-snapshots/) — manipulate contract state and rewind between tests.
+- [Ethers package docs](https://ethers.tevm.sh) — standalone `@tevm/ethers` repository documentation.

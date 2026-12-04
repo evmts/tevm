@@ -1,0 +1,44 @@
+---
+title: What is TEVM?
+description: Understand what TEVM is, when to embed an Ethereum node inside JavaScript/TypeScript, and how TEVM relates to ZEVM, Voltaire, and Guillotine Mini.
+---
+
+TEVM is a thin TypeScript/JavaScript host wrapper around [ZEVM](https://github.com/evmts/zevm) and pluggable WebAssembly EVM backends. It embeds a complete Ethereum execution node inside your Node.js or browser process and exposes it through viem clients, ethers v6 providers, an event emitter, HTTP/WebSocket/IPC JSON-RPC servers, a CLI, and an MCP server.
+
+## Why embed an EVM in JavaScript?
+
+Traditional local Ethereum nodes (Anvil, Hardhat Network, Ganache) run as external daemon processes over localhost TCP sockets. Embedding the node in-process changes three trade-offs:
+
+1. **Zero process orchestration**: Tests, scripts, build plugins, and AI agents instantiate an isolated chain with one function call (`createMemoryClient()`). Parallel test workers never fight over TCP ports.
+2. **Native speed without leaving TypeScript**: Execution, state, crypto, and JSON-RPC routing run in Zig (ZEVM + Voltaire + Guillotine Mini) over Node-API in Node.js — or in compiled WebAssembly (`zevm.wasm`) inside browsers and workers.
+3. **One typed surface from Solidity to UI**: Combine in-process execution with `tevm/bundler/*` so `.sol` imports carry ABI types, NatSpec hover, and optional deployable bytecode across Node.js and browser bundles.
+
+## When to use TEVM vs alternatives
+
+| Need | Recommended choice |
+| --- | --- |
+| Fast in-process TypeScript/Vitest integration tests with viem or ethers v6 | **TEVM** (`createMemoryClient()`) |
+| Client-side transaction simulation or interactive sandbox in a browser or worker | **TEVM** (`@evmts/zevm/browser` WASM) |
+| Standalone Solidity unit & fuzz testing written purely in Solidity | **Foundry** (`forge test`) |
+| Standalone CLI devnet with no JS/TS host | **ZEVM** (`zevm`) or **Anvil** |
+| Giving an AI coding agent isolated compile/deploy/trace EVM sessions | **TEVM MCP** (`@tevm/mcp`) |
+
+## How the TEVM ecosystem is organized
+
+The `evmts/tevm` monorepo owns the native host runtime (`@tevm/node`, `@tevm/memory-client`, `@tevm/actions`, `@tevm/server`, `@tevm/http-client`, `@tevm/mcp`, `@tevm/common`, `@tevm/errors`, `@tevm/jsonrpc`, `@tevm/predeploys`, `@tevm/utils`, `@tevm/viem`, and the umbrella `tevm` package).
+
+Companion repositories own specialized layers and re-integrate cleanly via `tevm/*`:
+
+| Layer | Repository | Docs |
+| --- | --- | --- |
+| Native Zig node runtime | [evmts/zevm](https://github.com/evmts/zevm) | [zevm.sh/docs](https://zevm.sh/docs) |
+| Zig Ethereum primitives & state | [evmts/voltaire](https://github.com/evmts/voltaire) | [voltaire-docs-evmts.vercel.app](https://voltaire-docs-evmts.vercel.app) |
+| Minimal spec-first EVM interpreter | [evmts/guillotine-mini](https://github.com/evmts/guillotine-mini) | [mini.tevm.sh](https://mini.tevm.sh) |
+| Solidity bundler plugins & TS LSP | [evmts/tevm-bundler](https://github.com/evmts/tevm-bundler) | [bundler.tevm.sh](https://bundler.tevm.sh) |
+| Ethers v6 provider | [evmts/tevm-ethers](https://github.com/evmts/tevm-ethers) | [ethers.tevm.sh](https://ethers.tevm.sh) |
+| CLI | [evmts/tevm-cli](https://github.com/evmts/tevm-cli) | [cli.tevm.sh](https://cli.tevm.sh) |
+| Public coding factory | [smithers.sh/evmts/tevm](https://smithers.sh/evmts/tevm) | [smithers.sh/evmts/tevm/docs](https://smithers.sh/evmts/tevm/docs) |
+
+## Community
+
+Follow updates on [X (@tevmtools)](https://x.com/tevmtools), ask questions in the [TEVM Telegram group](https://t.me/+ANThR9bHDLAwMjUx), or open issues and PRs on [GitHub](https://github.com/evmts/tevm) and [Smithers Cloud](https://smithers.sh/evmts/tevm).

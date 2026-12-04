@@ -63,9 +63,6 @@ const validate = (node, value, at = '$') => {
 	return errors
 }
 
-// excludeFolders entries are plain names or paths: a run of whole path segments at
-// any depth, excluding that path and everything under it. A file whose own path or
-// any ancestor matches is excluded. This model covers no glob syntax.
 const GLOB = /[*?[\]{}]/
 const matchesPattern = (path, pattern) => {
 	const want = pattern.replace(/\/$/, '').split('/')
@@ -77,13 +74,11 @@ const matchesPattern = (path, pattern) => {
 }
 const excludedByFolders = (path) => config.excludeFolders.some((pattern) => matchesPattern(path, pattern))
 
-/** Context7's documented order: excludeFolders, then folders, then excludeFiles by file name. */
 const indexed = (path) =>
 	!excludedByFolders(path) &&
 	config.folders.some((folder) => path.startsWith(`${folder}/`)) &&
 	!config.excludeFiles.includes(path.split('/').at(-1))
 
-/** Markdown pages under the configured folders that no excludeFolders entry removes. */
 const walk = (dir) =>
 	readdirSync(join(root, dir), { withFileTypes: true }).flatMap((entry) => {
 		const path = `${dir}/${entry.name}`
@@ -99,7 +94,7 @@ describe('context7.json', () => {
 	})
 
 	it('rejects a path in excludeFiles, which Context7 would skip', () => {
-		const withPath = { ...config, excludeFiles: ['docs/node/pages/reference/vm.mdx'] }
+		const withPath = { ...config, excludeFiles: ['docs/node/src/content/docs/start/quickstart.mdx'] }
 		assert.deepEqual(validate(schema, withPath), ['$.excludeFiles[0]: does not match ^[^/\\\\]+$'])
 	})
 
@@ -117,19 +112,12 @@ describe('context7.json', () => {
 		}
 	})
 
-	it('hides retired package references and internal reports but keeps current pages', () => {
-		const hidden = [
-			'docs/node/pages/reference/txpool.mdx',
-			'docs/node/pages/reference/vm.mdx',
-			'docs/triage/iteration-20-report.md',
-			'docs/node/bugs.md',
-			'tevm/CHANGELOG.md',
-			'docs/triage-reports/iteration-16.md',
-		]
+	it('hides internal triage reports and changelogs while indexing Starlight docs', () => {
+		const hidden = ['docs/triage/iteration-20-report.md', 'tevm/CHANGELOG.md', 'docs/triage-reports/iteration-16.md']
 		const shown = [
-			'docs/node/pages/advanced/txpool.mdx',
-			'docs/node/pages/reference/memory-client.mdx',
-			'docs/node/pages/getting-started/overview.mdx',
+			'docs/node/src/content/docs/start/quickstart.mdx',
+			'docs/node/src/content/docs/start/browsers-and-wasm.mdx',
+			'docs/node/src/content/docs/reference/memory-client.mdx',
 			'tevm/README.md',
 		]
 		for (const path of [...hidden, ...shown]) assert.ok(existsSync(join(root, path)), `${path} is missing`)
@@ -138,6 +126,6 @@ describe('context7.json', () => {
 			shown.filter((path) => !indexed(path)),
 			[],
 		)
-		assert.ok(pages.filter(indexed).length > 50, 'Context7 would index almost no pages')
+		assert.ok(pages.filter(indexed).length >= 25, 'Context7 would index too few pages')
 	})
 })

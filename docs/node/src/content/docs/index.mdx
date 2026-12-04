@@ -1,0 +1,134 @@
+---
+title: TEVM
+description: In-process Ethereum execution for Node.js and browsers — powered by ZEVM, Voltaire, and Guillotine Mini, with viem-native APIs, JSON-RPC servers, and Solidity bundler plugins.
+template: splash
+hero:
+  title: Ethereum embedded in TypeScript
+  tagline: Run an isolated ZEVM node inside Node.js (Node-API) or the browser (WebAssembly) — with viem clients, lazy mainnet forking, HTTP/WebSocket/IPC servers, opcode tracing, and direct Solidity imports.
+  image:
+    light: ../../assets/tevm-logo-light.png
+    dark: ../../assets/tevm-logo-dark.png
+    alt: TEVM logo
+  actions:
+    - text: Quickstart
+      link: /start/quickstart/
+      icon: right-arrow
+    - text: Browsers & WASM
+      link: /start/browsers-and-wasm/
+      variant: secondary
+    - text: Architecture
+      link: /concepts/architecture/
+      variant: minimal
+---
+
+import { Card, CardGrid, TabItem, Tabs } from '@astrojs/starlight/components'
+import ArchitectureDiagram from '../../components/ArchitectureDiagram.astro'
+
+<div class="tevm-hero-code">
+
+<Tabs syncKey="pkg">
+<TabItem label="pnpm">
+
+```bash
+pnpm add tevm viem
+```
+
+</TabItem>
+<TabItem label="npm">
+
+```bash
+npm install tevm viem
+```
+
+</TabItem>
+<TabItem label="yarn">
+
+```bash
+yarn add tevm viem
+```
+
+</TabItem>
+<TabItem label="bun">
+
+```bash
+bun add tevm viem
+```
+
+</TabItem>
+</Tabs>
+
+```ts title="quickstart.ts"
+import { createMemoryClient, parseAbi } from 'tevm'
+
+// Zero-config: native Node-API in Node.js (>= 22.12), compiled ZEVM WASM in browsers
+const client = createMemoryClient()
+try {
+	const deployed = await client.tevmDeploy({
+		bytecode: '0x600a600c600039600a6000f3602a60005260206000f3',
+	})
+
+	const result = await client.tevmContract({
+		address: deployed.createdAddress!,
+		abi: parseAbi(['function answer() view returns (uint256)']),
+		functionName: 'answer',
+	})
+
+	console.log(result.data) // 42n
+} finally {
+	await client.tevmClose()
+}
+```
+
+</div>
+
+## What TEVM gives you
+
+<CardGrid>
+	<Card title="Native & WASM execution" icon="rocket">
+		Runs ZEVM, Voltaire, and Guillotine Mini via Node-API in Node.js or WebAssembly in browsers and workers. Each client owns isolated chain state with no background daemon.
+		[Read the architecture](/concepts/architecture/)
+	</Card>
+	<Card title="Viem & ethers v6 native" icon="puzzle">
+		Includes viem public, wallet, and Anvil test actions out of the box, plus `TevmProvider` for ethers v6 and tree-shakeable transports.
+		[Start with Viem](/start/viem/)
+	</Card>
+	<Card title="Lazy mainnet forking" icon="random">
+		Fork any EVM JSON-RPC endpoint at a pinned block number. Missing accounts, code, and storage load on cache miss; local writes stay in your process.
+		[Fork a chain](/guides/forking/)
+	</Card>
+	<Card title="HTTP, WebSocket & IPC servers" icon="laptop">
+		Expose any local client over HTTP POST/batch, WebSocket `eth_subscribe`, Unix IPC sockets, Express middleware, or Next.js API routes.
+		[Run a server](/guides/json-rpc-server/)
+	</Card>
+	<Card title="Direct Solidity imports" icon="document">
+		Import `.sol` files as typed TypeScript modules in Vite, Rollup, esbuild, Webpack, Rspack, and Bun, with NatSpec hover via `@tevm/ts-plugin`.
+		[Set up the bundler](/start/solidity-bundler/)
+	</Card>
+	<Card title="Opcode tracing, console.log & MCP" icon="magnifier">
+		Capture native `debug_traceCall` opcode traces, stream Solidity `console.log` messages, and give AI coding agents isolated EVM sessions via `@tevm/mcp`.
+		[Explore tracing & MCP](/guides/tracing-and-events/)
+	</Card>
+</CardGrid>
+
+## Stack at a glance
+
+<ArchitectureDiagram />
+
+<div class="tevm-ecosystem-bar">
+	<span>TEVM ecosystem:</span>
+	<a href="https://smithers.sh/evmts/tevm">Smithers Factory</a>
+	<span>·</span>
+	<a href="https://zevm.sh/docs">ZEVM Docs</a>
+	<span>·</span>
+	<a href="https://guillotine.tevm.sh">Guillotine</a>
+	<span>·</span>
+	<a href="https://mini.tevm.sh">Guillotine Mini</a>
+	<span>·</span>
+	<a href="https://bundler.tevm.sh">Bundler</a>
+	<span>·</span>
+	<a href="https://cli.tevm.sh">CLI</a>
+	<span>·</span>
+	<a href="/llms.txt">llms.txt</a>
+	<span>·</span>
+	<a href="/llms-full.txt">llms-full.txt</a>
+</div>

@@ -1,0 +1,82 @@
+---
+// Responsive theme-aware SVG diagram of the TEVM execution stack.
+---
+
+<div class="tevm-diagram" role="img" aria-label="TEVM architecture: host clients route through ZevmEngine to native Node-API or WebAssembly ZEVM, backed by Voltaire state and Guillotine Mini bytecode execution.">
+	<svg viewBox="0 0 820 340" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, sans-serif">
+		<defs>
+			<marker id="tevm-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+				<path d="M 0 1 L 10 5 L 0 9 z" fill="var(--tevm-diagram-muted)" />
+			</marker>
+		</defs>
+
+		<!-- Layer 1: Application / Client Surfaces -->
+		<text x="20" y="22" font-size="11" font-weight="700" letter-spacing="0.06em" fill="var(--tevm-diagram-muted)">
+			HOST SURFACES (TYPESCRIPT / JAVASCRIPT)
+		</text>
+
+		<rect x="20" y="34" width="182" height="58" rx="8" fill="var(--tevm-diagram-box-bg)" stroke="var(--tevm-diagram-border)" stroke-width="1.5" />
+		<text x="111" y="59" text-anchor="middle" font-size="13" font-weight="700" fill="var(--tevm-diagram-text)">MemoryClient</text>
+		<text x="111" y="77" text-anchor="middle" font-size="11" fill="var(--tevm-diagram-muted)">viem public, wallet, test</text>
+
+		<rect x="218" y="34" width="182" height="58" rx="8" fill="var(--tevm-diagram-box-bg)" stroke="var(--tevm-diagram-border)" stroke-width="1.5" />
+		<text x="309" y="59" text-anchor="middle" font-size="13" font-weight="700" fill="var(--tevm-diagram-text)">@tevm/server</text>
+		<text x="309" y="77" text-anchor="middle" font-size="11" fill="var(--tevm-diagram-muted)">HTTP, WS, IPC, Express</text>
+
+		<rect x="416" y="34" width="182" height="58" rx="8" fill="var(--tevm-diagram-box-bg)" stroke="var(--tevm-diagram-border)" stroke-width="1.5" />
+		<text x="507" y="59" text-anchor="middle" font-size="13" font-weight="700" fill="var(--tevm-diagram-text)">@tevm/ethers</text>
+		<text x="507" y="77" text-anchor="middle" font-size="11" fill="var(--tevm-diagram-muted)">TevmProvider (ethers v6)</text>
+
+		<rect x="614" y="34" width="186" height="58" rx="8" fill="var(--tevm-diagram-box-bg)" stroke="var(--tevm-diagram-border)" stroke-width="1.5" />
+		<text x="707" y="59" text-anchor="middle" font-size="13" font-weight="700" fill="var(--tevm-diagram-text)">@tevm/mcp &amp; CLI</text>
+		<text x="707" y="77" text-anchor="middle" font-size="11" fill="var(--tevm-diagram-muted)">AI agents &amp; shell tools</text>
+
+		<!-- Connector arrows down to ZevmEngine -->
+		<line x1="111" y1="92" x2="111" y2="124" stroke="var(--tevm-diagram-muted)" stroke-width="1.5" marker-end="url(#tevm-arrow)" />
+		<line x1="309" y1="92" x2="309" y2="124" stroke="var(--tevm-diagram-muted)" stroke-width="1.5" marker-end="url(#tevm-arrow)" />
+		<line x1="507" y1="92" x2="507" y2="124" stroke="var(--tevm-diagram-muted)" stroke-width="1.5" marker-end="url(#tevm-arrow)" />
+		<line x1="707" y1="92" x2="707" y2="124" stroke="var(--tevm-diagram-muted)" stroke-width="1.5" marker-end="url(#tevm-arrow)" />
+
+		<!-- Layer 2: ZevmEngine -->
+		<rect x="20" y="128" width="780" height="62" rx="8" fill="var(--tevm-diagram-accent-bg)" stroke="var(--tevm-diagram-accent-border)" stroke-width="2" />
+		<text x="410" y="154" text-anchor="middle" font-size="14" font-weight="700" fill="var(--tevm-diagram-text)">
+			ZevmEngine (@tevm/node) — Serialized JSON-RPC Boundary
+		</text>
+		<text x="410" y="174" text-anchor="middle" font-size="11.5" fill="var(--tevm-diagram-muted)">
+			FIFO queue · request() &amp; raw rpc() · NativeRpcError · events (request, response, block, consoleLog, error, close)
+		</text>
+
+		<!-- Arrows down to Backends -->
+		<line x1="215" y1="190" x2="215" y2="222" stroke="var(--tevm-diagram-muted)" stroke-width="1.5" marker-end="url(#tevm-arrow)" />
+		<line x1="605" y1="190" x2="605" y2="222" stroke="var(--tevm-diagram-muted)" stroke-width="1.5" marker-end="url(#tevm-arrow)" />
+
+		<!-- Layer 3: Backends -->
+		<rect x="20" y="226" width="380" height="94" rx="8" fill="var(--tevm-diagram-native-bg)" stroke="var(--tevm-diagram-native-border)" stroke-width="1.5" />
+		<text x="210" y="249" text-anchor="middle" font-size="13" font-weight="700" fill="var(--tevm-diagram-text)">
+			Node.js Native Addon (@evmts/zevm)
+		</text>
+		<text x="210" y="268" text-anchor="middle" font-size="11" fill="var(--tevm-diagram-muted)">
+			Node-API (Node &gt;= 22.12) · Native Zig speed
+		</text>
+		<text x="210" y="287" text-anchor="middle" font-size="11" fill="var(--tevm-diagram-muted)">
+			ZEVM Runtime · Voltaire State · Guillotine Mini EVM
+		</text>
+		<text x="210" y="305" text-anchor="middle" font-size="10.5" fill="var(--tevm-diagram-muted)">
+			Fork RPC · Interval Mining Thread · debug_traceCall
+		</text>
+
+		<rect x="420" y="226" width="380" height="94" rx="8" fill="var(--tevm-diagram-box-bg)" stroke="var(--tevm-diagram-border)" stroke-width="1.5" />
+		<text x="610" y="249" text-anchor="middle" font-size="13" font-weight="700" fill="var(--tevm-diagram-text)">
+			WebAssembly &amp; Custom Backends
+		</text>
+		<text x="610" y="268" text-anchor="middle" font-size="11" fill="var(--tevm-diagram-muted)">
+			Zero-config @evmts/zevm/browser (zevm.wasm)
+		</text>
+		<text x="610" y="287" text-anchor="middle" font-size="11" fill="var(--tevm-diagram-muted)">
+			createWasmBackend() · Web Workers · Edge Runtimes
+		</text>
+		<text x="610" y="305" text-anchor="middle" font-size="10.5" fill="var(--tevm-diagram-muted)">
+			Or plug any custom ZevmBackend {'{ rpc, close }'}
+		</text>
+	</svg>
+</div>

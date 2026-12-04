@@ -7,46 +7,54 @@ import test from 'node:test'
 import { emitDocsMarkdown, mdxToCleanMarkdown } from './emit-docs-markdown.mjs'
 import { DOCS_ORIGIN } from './generate-llms-txt.mjs'
 
-test('mdxToCleanMarkdown strips top-level MDX imports and :::code-group wrappers while preserving fenced imports and linkifying wikilinks', () => {
+test('mdxToCleanMarkdown strips top-level MDX imports, Starlight tags, and directives while preserving fenced imports and linkifying wikilinks', () => {
 	const raw = [
 		'---',
 		'title: Quickstart',
 		'description: Run TEVM',
 		'---',
-		"import { Callout } from 'vocs/components'",
+		"import { Steps, Tabs, TabItem } from '@astrojs/starlight/components'",
 		'',
 		'See [[architecture]] and [[mcp-and-byoa|MCP guide]].',
 		'',
-		':::code-group',
+		':::tip[Automining]',
+		'Automining is enabled by default.',
+		':::',
+		'',
+		'<Tabs>',
+		'<TabItem label="pnpm">',
 		'```ts',
 		"import { createMemoryClient } from 'tevm'",
 		'const client = createMemoryClient()',
 		'```',
-		':::',
+		'</TabItem>',
+		'</Tabs>',
 		'',
 	].join('\n')
 	const cleaned = mdxToCleanMarkdown(raw, 'Fallback', { wikiIds: new Set(['architecture', 'mcp-and-byoa']) })
 	assert.equal(cleaned.startsWith('# Quickstart\n\nSee [architecture](/wiki/architecture.md)'), true)
 	assert.equal(cleaned.includes('[MCP guide](/wiki/mcp-and-byoa.md)'), true)
-	assert.equal(cleaned.includes('import { Callout }'), false)
+	assert.equal(cleaned.includes('import { Steps'), false)
 	assert.equal(cleaned.includes(':::'), false)
+	assert.equal(cleaned.includes('<Tabs>'), false)
 	assert.equal(cleaned.includes("import { createMemoryClient } from 'tevm'"), true)
 	assert.equal(cleaned.includes('---'), false)
 })
 
-test('emitDocsMarkdown writes every llms.txt route as a real .md file', async () => {
+test('emitDocsMarkdown writes every llms.txt route as a real .md file plus llms-full.txt', async () => {
 	const outDir = await mkdtemp(join(tmpdir(), 'tevm-docs-md-'))
 	try {
 		const result = await emitDocsMarkdown({ distDir: outDir })
-		assert.ok(result.count > 40, `expected >40 emitted markdown files, got ${result.count}`)
+		assert.ok(result.count >= 25, `expected >=25 emitted markdown files, got ${result.count}`)
 		const llms = await readFile(join(outDir, 'llms.txt'), 'utf8')
 		const links = [...llms.matchAll(/\]\((https:\/\/node\.tevm\.sh\/[^)]+)\)/g)].map((m) => m[1])
-		assert.ok(links.length > 40, 'llms.txt should contain >40 same-origin .md links')
+		assert.ok(links.length >= 25, 'llms.txt should contain >=25 same-origin .md links')
 		for (const url of links) {
 			const rel = url.slice(`${DOCS_ORIGIN}/`.length)
 			assert.ok(rel.endsWith('.md'), `expected .md route, got ${url}`)
 			assert.equal(existsSync(join(outDir, rel)), true, `missing emitted markdown file for ${url}`)
 		}
+		assert.equal(existsSync(join(outDir, 'llms-full.txt')), true)
 		assert.equal(existsSync(join(outDir, 'wiki/start-here.md')), true)
 		assert.equal(existsSync(join(outDir, 'wiki/mythical-history.md')), true)
 	} finally {
@@ -66,7 +74,8 @@ test('emitDocsMarkdown also populates dist/public and .vercel/output/static when
 		assert.equal(result.targetDirs.length, 3)
 		for (const dir of [outDir, publicDir, vercelStaticDir]) {
 			assert.equal(existsSync(join(dir, 'llms.txt')), true)
-			assert.equal(existsSync(join(dir, 'getting-started/overview.md')), true)
+			assert.equal(existsSync(join(dir, 'llms-full.txt')), true)
+			assert.equal(existsSync(join(dir, 'start/quickstart.md')), true)
 			assert.equal(existsSync(join(dir, 'wiki/start-here.md')), true)
 			assert.equal(existsSync(join(dir, 'wiki/mythical-history.md')), true)
 		}

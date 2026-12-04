@@ -65,7 +65,7 @@ const smithersCloudInputs = S.Filegroup({
 })
 
 const docsLlmsInputs = S.Filegroup({
-	srcs: S.glob(['//docs/node/pages/**', '//docs/node/public/llms.txt']),
+	srcs: S.glob(['//docs/node/src/content/docs/**', '//docs/node/public/llms.txt']),
 })
 
 const policyLint = S.Shell.Test({

@@ -1,30 +1,28 @@
 {
-  "name": "@tevm/node-docs",
-  "private": true,
-  "version": "0.0.1",
-  "type": "module",
-  "scripts": {
-    "dev": "vocs dev",
-    "build": "bun build:app",
-    "build:app": "vocs build && node ../../scripts/factory/emit-docs-markdown.mjs",
-    "preview": "vocs preview",
-    "test": "vitest"
-  },
-  "dependencies": {
-    "@tailwindcss/vite": "^4.3.5",
-    "ethers": "^6.17.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "tailwindcss": "^4.3.5",
-    "tevm": "workspace:^",
-    "viem": "^2.58.6",
-    "vitest": "^4.1.12",
-    "vocs": "^2.14.1",
-    "waku": "^1.0.0-rc.5"
-  },
-  "devDependencies": {
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
-    "typescript": "^6.0.3"
-  }
+	"name": "@tevm/node-docs",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"scripts": {
+		"build": "pnpm run build:app",
+		"build:app": "astro build && node ../../scripts/factory/emit-docs-markdown.mjs",
+		"check": "astro check",
+		"dev": "astro dev",
+		"preview": "astro preview",
+		"test": "vitest run"
+	},
+	"dependencies": {
+		"@astrojs/starlight": "^0.43.2",
+		"astro": "^7.4.14",
+		"ethers": "^6.17.0",
+		"sharp": "^0.34.0",
+		"starlight-links-validator": "^0.27.1",
+		"tevm": "workspace:^",
+		"viem": "^2.58.6",
+		"vitest": "^4.1.12"
+	},
+	"devDependencies": {
+		"@astrojs/check": "^0.9.12",
+		"typescript": "^6.0.3"
+	}
 }

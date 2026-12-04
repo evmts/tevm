@@ -1,7 +1,7 @@
 {
 	"$schema": "https://context7.com/schema/context7.json",
 	"projectTitle": "TEVM",
-	"description": "Thin TypeScript wrapper around ZEVM with a native EVM backend, viem v2 clients, and Solidity bundler plugins.",
+	"description": "Thin TypeScript wrapper around ZEVM with native Node-API and WebAssembly EVM backends, viem v2 clients, and Solidity bundler plugins.",
 	"folders": ["docs", "tevm"],
 	"excludeFolders": [
 		"node_modules",
@@ -9,27 +9,17 @@
 		"lib",
 		"artifacts",
 		"dist",
+		".astro",
 		"tevm/docs",
 		"docs/triage",
 		"docs/triage-reports",
-		"docs/node/bugs.md",
-		"docs/node/pages/reference/vm.mdx",
-		"docs/node/pages/reference/evm.mdx",
-		"docs/node/pages/reference/state.mdx",
-		"docs/node/pages/reference/tx.mdx",
-		"docs/node/pages/reference/txpool.mdx",
-		"docs/node/pages/reference/blockchain.mdx",
-		"docs/node/pages/reference/block.mdx",
-		"docs/node/pages/reference/receipt-manager.mdx",
-		"docs/node/pages/reference/address.mdx",
-		"docs/node/pages/reference/trie.mdx",
-		"docs/node/pages/reference/rlp.mdx"
+		"docs/node/tests"
 	],
 	"excludeFiles": ["CHANGELOG.md"],
 	"rules": [
-		"TEVM is a thin wrapper around ZEVM with a pluggable ZevmBackend interface ({ rpc, close }) for custom JSON-RPC backends.",
-		"Use createMemoryClient({ backend }) or createZevmEngine({ backend }) with a custom JSON-RPC backend, or omit backend to use the native @evmts/zevm addon on Node.js 24.",
-		"Browser clients can connect to a running TEVM server over HTTP/WebSocket JSON-RPC using viem v2 transports.",
-		"Use createMemoryClient() for viem v2 public, wallet, test, and TEVM actions, and call tevmClose() when finished."
+		"TEVM wraps ZEVM with native Node-API in Node.js (>= 22.12), zero-config WebAssembly (@evmts/zevm/browser) in browsers, and a pluggable ZevmBackend interface ({ rpc, close }).",
+		"Use createMemoryClient() for viem v2 public, wallet, test, and TEVM actions, and always call await client.tevmClose() when finished.",
+		"Use createMemoryClient({ wasm }) or createWasmBackend() to pass explicit zevm.wasm bytes or a WebAssembly.Module in any runtime.",
+		"Use @tevm/server (createServer, createIpcServer) to expose a local engine over HTTP, WebSocket subscriptions, or Unix IPC."
 	]
 }

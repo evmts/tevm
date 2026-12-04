@@ -1,0 +1,152 @@
+---
+title: Tracing, console.log & events
+description: Capture Guillotine Mini opcode traces with debug_traceCall, stream Solidity console.log output, and subscribe to ZevmEngine lifecycle events.
+---
+
+TEVM provides three observability surfaces on every engine:
+
+1. **Opcode-level execution traces** via native `debug_traceCall` (executed inside Guillotine Mini).
+2. **Solidity `console.log` capture** via the `consoleLog` option and `consoleLog` event.
+3. **Engine lifecycle events** (`request`, `response`, `block`, `consoleLog`, `error`, `close`) on `ZevmEngine.events`.
+
+## Capture opcode traces with `debug_traceCall`
+
+`debug_traceCall` runs a call through Guillotine Mini's native tracer and returns pre-opcode execution steps — including calls that revert or hit an EVM exception.
+
+### Tracer options
+
+| Option | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `disableStack` | `boolean` | `false` | Omit the EVM stack array from each step. |
+| `enableMemory` | `boolean` | `false` | Include 32-byte memory words before each opcode. |
+| `enableReturnData` | `boolean` | `false` | Include the active return-data buffer on each step. |
+| `disableStorage` | `boolean` | `true` | Only `true` is supported (per-step storage diffs are not recorded). |
+
+### Example: Trace a contract call
+
+```ts title="trace-call.ts"
+import { createMemoryClient } from 'tevm'
+
+type StructLog = {
+	pc: number
+	op: string
+	gas: number
+	gasCost: number
+	depth: number
+	stack: string[]
+	memory?: string[]
+	returnData?: string
+}
+
+type TraceResult = {
+	gas: number
+	failed: boolean
+	returnValue: string
+	truncated: boolean
+	structLogs: StructLog[]
+}
+
+const client = createMemoryClient()
+
+try {
+	const target = '0x0000000000000000000000000000000000000123'
+	// PUSH1 0x2a; PUSH1 0x00; MSTORE; PUSH1 0x20; PUSH1 0x00; RETURN
+	await client.tevmSetAccount({
+		address: target,
+		deployedBytecode: '0x602a60005260206000f3',
+	})
+
+	const trace = (await client.transport.tevm.request({
+		method: 'debug_traceCall',
+		params: [{ to: target }, 'latest', { enableMemory: true, enableReturnData: true }],
+	})) as TraceResult
+
+	console.log({
+		gas: trace.gas,
+		failed: trace.failed,
+		returnValue: trace.returnValue,
+		truncated: trace.truncated,
+		opcodes: trace.structLogs.map((s) => `${s.pc}:${s.op}(-${s.gasCost})`),
+	})
+	// opcodes: ['0:PUSH1(-3)', '2:PUSH1(-3)', '4:MSTORE(-6)', '5:PUSH1(-3)', '7:PUSH1(-3)', '9:RETURN(-0)']
+} finally {
+	await client.tevmClose()
+}
+```
+
+:::caution[Native tracer bounds]
+`debug_traceCall` retains at most **100,000 steps** and sets `truncated: true` when clipped. Custom JavaScript tracer programs and historical `debug_traceTransaction` replay are not supported by the native tracer.
+:::
+
+## Stream Solidity `console.log`
+
+Enable Hardhat `console.log` capture with `consoleLog: true` (prints with `console.log`) or a custom handler callback:
+
+```ts title="console-log.ts"
+import { createMemoryClient } from 'tevm'
+
+const client = createMemoryClient({
+	consoleLog: (message, { signature, args, calldata }) => {
+		console.log(`[sol] ${message}`, { signature, args, calldata })
+	},
+})
+
+// You can also observe decoded messages via events
+client.transport.tevm.events.on('consoleLog', ({ message, signature, args }) => {
+	console.log('event:', signature, message, args)
+})
+
+client.transport.tevm.events.on('error', (error) => {
+	console.error('observer failed:', error)
+})
+```
+
+How `consoleLog` works:
+- Disabled by default. When enabled, `ZevmEngine` drains captured calls with `tevm_drainConsoleLogs` after `eth_call`, `eth_estimateGas`, `eth_sendTransaction`, and `eth_sendRawTransaction` — through both `request()` and `rpc()`, and **also after reverted calls**.
+- Formatting follows Node's `util.format` specifiers (`%s`, `%d`, `%i`, `%f`, `%o`, `%%`).
+- A custom `ZevmBackend` that does not implement `tevm_drainConsoleLogs` produces no messages.
+- If you supply a pre-built `engine` to `createMemoryClient({ engine })`, configure `consoleLog` on `createZevmEngine()` directly.
+
+## Subscribe to `ZevmEngine.events`
+
+`engine.events` (also available at `client.transport.tevm.events`) is a zero-dependency `EngineEventEmitter` that works in both Node.js and browsers. It emits six events:
+
+| Event | Payload | When it fires |
+| --- | --- | --- |
+| `request` | `EngineRequest` (`{ method, params? }`) | Immediately before `request()` dispatches to the backend. |
+| `response` | `{ request: EngineRequest; result: JsonValue }` | Immediately after `request()` resolves. |
+| `block` | Block header object (`eth_getBlockByNumber` result) | Whenever block height advances (explicit mining or background interval mining). |
+| `consoleLog` | `ConsoleLogEvent` (`{ message, signature, calldata, args }`) | After a Solidity `console.log` call is drained (requires `consoleLog` option). |
+| `error` | `unknown` | When a listener or `consoleLog` handler throws/rejects, or a console log drain or block poll fails. |
+| `close` | *(none)* | Once when `close()` releases backend state or startup fails. Listeners are removed afterward. |
+
+```ts title="engine-events.ts"
+import { createMemoryClient } from 'tevm'
+
+const client = createMemoryClient({ mining: { auto: false } })
+const { events } = client.transport.tevm
+
+events.on('request', (req) => console.log('->', req.method))
+events.on('response', ({ request }) => console.log('<-', request.method))
+events.on('block', (block) => console.log('block mined:', (block as { number: string }).number))
+events.on('close', () => console.log('engine closed'))
+
+try {
+	await client.tevmMine({ blocks: 1 })
+} finally {
+	await client.tevmClose()
+}
+```
+
+### Observer isolation guarantees
+
+Listeners are strictly observers:
+- A throwing listener, throwing `consoleLog` handler, failed console log drain, or failed block poll **never** replaces an RPC result and **never** masks a revert error. Failures are emitted as `'error'` events (and dropped if no `'error'` listener is attached).
+- `request` and `response` listeners receive copies of the payload, so mutating them never alters the dispatched request or caller's result.
+- While at least one `'block'` listener is subscribed, `ZevmEngine` polls `eth_blockNumber` every 50 ms (unreferenced timer, at most one poll in flight) so interval-mined blocks are observed automatically. If more than 64 blocks appear between two polls, only the tip block is emitted.
+
+## Next steps
+
+- [Browser trace viewer](/guides/debugger-ui/) — render `debug_traceCall` opcodes in a browser UI.
+- [Engine API reference](/reference/engine/) — exact `ZevmEngineEvents`, `ConsoleLogEvent`, and `ConsoleLogHandler` types.
+- [MCP server for AI agents](/guides/mcp-server/) — expose bounded opcode traces directly to AI coding agents.

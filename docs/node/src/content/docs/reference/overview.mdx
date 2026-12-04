@@ -1,0 +1,48 @@
+---
+title: Package overview
+description: Routing table for every active TEVM package, umbrella subpath, CLI command, and companion ecosystem site.
+---
+
+Every core package below is published individually under `@tevm/*` and re-exported through the umbrella `tevm` package. Use this table to jump directly to the reference page you need.
+
+## Core packages
+
+| Package | Umbrella subpath | Reference | Who this is for |
+| --- | --- | --- | --- |
+| `@tevm/memory-client` | `tevm/memory-client` | [Memory client](/reference/memory-client/) | Developers using viem public, wallet, test, and TEVM actions in-process. |
+| `@tevm/node` | `tevm/node` | [Engine API](/reference/engine/) | Tooling authors needing serialized `request()`, raw `rpc()`, WASM loading, or custom `ZevmBackend`. |
+| `@tevm/actions` | `tevm/actions` | [Actions](/reference/actions/) | Tree-shaken apps and browser clients calling `tevmCall`, `tevmContract`, `tevmDeploy`, `tevmDeal`, or state helpers. |
+| `@tevm/server` | `tevm/server` | [Server & HTTP client](/reference/server/) | Exposing a local client over HTTP, WebSocket `eth_subscribe`, Unix IPC, Express, or Next.js. |
+| `@tevm/http-client` | `tevm/http-client` | [Server & HTTP client](/reference/server/#createhttpclient-tevmhttp-client) | Connecting a remote Node.js script or browser to `@tevm/server` with typed `client.tevm.*` methods. |
+| `@tevm/mcp` | *(standalone)* | [MCP server guide](/guides/mcp-server/) | Giving AI coding agents isolated EVM sessions, `solc` compilation, and opcode tracing over MCP stdio. |
+| `@tevm/cli` | `npx tevm` | [CLI reference](/reference/cli/) | Running one-off calls, state dumps, deployments, or a local RPC server from the terminal. |
+
+## Supporting packages
+
+| Package | Umbrella subpath | Reference | Summary |
+| --- | --- | --- | --- |
+| `@tevm/contract` | `tevm/contract` | [Supporting packages](/reference/packages/#tevmcontract) | `createContract` and bundled fixtures (`SimpleContract`, `ERC20`, `ERC721`, `ErrorContract`, `AdvancedContract`). |
+| `@tevm/common` | `tevm/common` | [Supporting packages](/reference/packages/#tevmcommon) | Re-exports `viem/chains` plus `tevmDefault` (`foundry`). |
+| `@tevm/predeploys` | `tevm/predeploys` | [Supporting packages](/reference/packages/#tevmpredeploys) | `definePredeploy` helper for genesis/predeploy contract definitions. |
+| `@tevm/utils` | `tevm/utils` | [Supporting packages](/reference/packages/#tevmutils) | `PREFUNDED_ACCOUNTS`, `decodeHardhatConsoleLog`, `HARDHAT_CONSOLE_ADDRESS`, and viem ABI/hex/RLP helpers. |
+| `@tevm/errors` | `tevm/errors` | [Supporting packages](/reference/packages/#tevmerrors) | Typed `BaseError` hierarchy for Ethereum, fork, and parameter validation errors. |
+| `@tevm/jsonrpc` | *(standalone)* | [Supporting packages](/reference/packages/#tevmjsonrpc) | `createJsonRpcFetcher`, `loadBalance`, and `rateLimit` utilities. |
+| `@tevm/viem` | *(standalone)* | [Supporting packages](/reference/packages/#tevmviem) | `tevmViemExtension()` decorator for attaching `client.tevm.*` to any viem client. |
+
+## Bundler plugins (`tevm/bundler/*`)
+
+| Subpath | Export | Reference |
+| --- | --- | --- |
+| `tevm/bundler/vite-plugin` | `vitePluginTevm()` | [Bundler plugins](/reference/bundler/) |
+| `tevm/bundler/esbuild-plugin` | `esbuildPluginTevm()` | [Bundler plugins](/reference/bundler/) |
+| `tevm/bundler/rollup-plugin` | `rollupPluginTevm()` | [Bundler plugins](/reference/bundler/) |
+| `tevm/bundler/webpack-plugin` | `new WebpackPluginTevm()` | [Bundler plugins](/reference/bundler/) |
+| `tevm/bundler/rspack-plugin` | `rspackPluginTevm()` | [Bundler plugins](/reference/bundler/) |
+| `tevm/bundler/bun-plugin` | `bunPluginTevm()` | [Bundler plugins](/reference/bundler/) |
+
+## Companion documentation sites
+
+- **JSON-RPC protocol & error codes**: [JSON-RPC reference](/reference/json-rpc/) and [ZEVM JSON-RPC docs](https://zevm.sh/docs/reference/json-rpc/overview/)
+- **Ethers v6 provider (`@tevm/ethers`)**: [Tutorial: Ethers v6](/start/ethers/) and [ethers.tevm.sh](https://ethers.tevm.sh)
+- **Public Smithers Cloud Factory**: [smithers.sh/evmts/tevm](https://smithers.sh/evmts/tevm)
+- **Machine-readable index**: [`/llms.txt`](/llms.txt) and [`/llms-full.txt`](/llms-full.txt)

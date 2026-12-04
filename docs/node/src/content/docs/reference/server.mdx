@@ -1,0 +1,82 @@
+---
+title: Server & HTTP client
+description: API reference for @tevm/server (createServer, createHttpHandler, createWebSocketServer, createIpcServer, Express & Next.js adapters) and @tevm/http-client (createHttpClient).
+---
+
+`@tevm/server` (`tevm/server`) exposes a `MemoryClient` over HTTP, WebSocket, and Unix IPC; `@tevm/http-client` (`tevm/http-client`) connects remote Node.js or browser clients over HTTP with typed `client.tevm.*` helpers.
+
+## Reference
+
+### `@tevm/server` exports
+
+- `createServer(client, serverOptions?, handlerOptions?): http.Server` — Node.js HTTP server with WebSocket upgrade support on the same port.
+- `createHttpHandler(client, options?): http.RequestListener` — standalone request handler for custom Node.js HTTP/HTTPS servers.
+- `createWebSocketServer(client, options?)` — attach WebSocket `eth_subscribe` handling to an existing `http.Server` or standalone port.
+- `createIpcServer(client): net.Server` — newline-delimited JSON-RPC server over Unix domain sockets or TCP.
+- `createExpressMiddleware(client, options?)` — Express middleware mounting the JSON-RPC handler at any route.
+- `createNextApiHandler(client, options?)` — Next.js Pages API route handler.
+
+### Handler options
+
+Accepted by `createServer` (3rd argument), `createHttpHandler`, `createExpressMiddleware`, and `createNextApiHandler`:
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `cors` | `boolean` | `false` | Emit `Access-Control-Allow-Origin: *` and answer `OPTIONS` preflight with `204`. |
+| `maxBodySize` | `number` | `1048576` (1 MiB) | Maximum request body size in bytes; larger payloads return `413`. |
+| `maxBatchSize` | `number` | `undefined` (unlimited) | Maximum number of JSON-RPC requests per batch array; larger batches return `413`. |
+| `requestTimeout` | `number` | `30000` (30 s) | Request stream timeout in milliseconds. |
+
+### HTTP status matrix
+
+| Request condition | HTTP status | Response body |
+| --- | --- | --- |
+| Single JSON-RPC request | `200` | Exact native JSON-RPC response (`result` or `error`) |
+| JSON-RPC batch array (within `maxBatchSize`) | `200` | JSON-RPC batch response array |
+| JSON-RPC notification (no `id`) | `204` | Empty |
+| `OPTIONS` preflight (with `cors: true`) | `204` | CORS headers |
+| Non-`POST` method (e.g. `GET`) | `405` | Empty (`Allow: POST`) |
+| Invalid request encoding | `400` | Empty |
+| Body exceeds `maxBodySize` or batch exceeds `maxBatchSize` | `413` | Empty |
+| Engine closed or unavailable | `503` | `{"jsonrpc":"2.0","id":null,"error":{"code":-32603,"message":"Native engine unavailable"}}` |
+
+### `createHttpClient` (`@tevm/http-client`)
+
+- `createHttpClient(options: HttpClientOptions): HttpClient`
+- Returns a viem public client extended with `tevmViemExtension()` (`client.tevm.{ call, contract, deploy, deal, getAccount, setAccount, mine, dumpState, loadState }`).
+
+| Option | Type | Description |
+| --- | --- | --- |
+| `url` | `string` | HTTP JSON-RPC endpoint URL (required, e.g. `'http://127.0.0.1:8545'`). |
+| `common` | `Chain` (viem) | Optional viem `Chain` definition attached to the client. |
+| `name` | `string` | Optional client display name. |
+| `key` | `string` | Optional client key. |
+
+## Usage
+
+```ts
+import { createMemoryClient } from 'tevm'
+import { createServer } from 'tevm/server'
+import { createHttpClient } from 'tevm/http-client'
+
+const client = createMemoryClient()
+await client.tevmReady()
+
+const server = createServer(client, {}, { cors: true, maxBatchSize: 50 })
+await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+const { port } = server.address() as { port: number }
+
+try {
+	const remote = createHttpClient({ url: `http://127.0.0.1:${port}` })
+	console.log('Remote block:', await remote.getBlockNumber())
+} finally {
+	await new Promise<void>((resolve) => server.close(() => resolve()))
+	await client.tevmClose()
+}
+```
+
+## Troubleshooting
+
+- **HTTP `503` responses**: The server is still accepting connections after `client.tevmClose()` was called. Always close the HTTP/IPC server before closing the engine.
+- **Browser CORS errors**: Pass `{ cors: true }` as the handler options argument to `createServer(client, {}, { cors: true })` or `createHttpHandler(client, { cors: true })`.
+- **WebSocket subscriptions stop firing**: Verify the WebSocket client stayed connected; disconnecting automatically uninstalls per-connection ZEVM filters.

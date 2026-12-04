@@ -1,0 +1,114 @@
+/* TEVM Starlight theme — electric blue accent with clean dark and light contrast */
+
+:root {
+	--sl-color-accent-low: #dbeafe;
+	--sl-color-accent: #0066cc;
+	--sl-color-accent-high: #0a2e5c;
+	--sl-font-system:
+		'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+	--sl-font-system-mono:
+		'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+	--tevm-diagram-bg: #f8fafc;
+	--tevm-diagram-border: #cbd5e1;
+	--tevm-diagram-box-bg: #ffffff;
+	--tevm-diagram-accent-bg: #eff6ff;
+	--tevm-diagram-accent-border: #2563eb;
+	--tevm-diagram-native-bg: #f0fdf4;
+	--tevm-diagram-native-border: #16a34a;
+	--tevm-diagram-text: #0f172a;
+	--tevm-diagram-muted: #475569;
+}
+
+:root[data-theme='dark'] {
+	--sl-color-accent-low: #0c2647;
+	--sl-color-accent: #3898ff;
+	--sl-color-accent-high: #bfdbfe;
+
+	--tevm-diagram-bg: #0f172a;
+	--tevm-diagram-border: #1e293b;
+	--tevm-diagram-box-bg: #111827;
+	--tevm-diagram-accent-bg: #0b2447;
+	--tevm-diagram-accent-border: #3898ff;
+	--tevm-diagram-native-bg: #052e16;
+	--tevm-diagram-native-border: #22c55e;
+	--tevm-diagram-text: #f8fafc;
+	--tevm-diagram-muted: #94a3b8;
+}
+
+/* Splash hero polish */
+[data-has-hero] .hero {
+	padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(1.5rem, 3vw, 2.5rem);
+}
+
+[data-has-hero] .hero h1 {
+	letter-spacing: -0.03em;
+	font-weight: 800;
+}
+
+[data-has-hero] .hero .tagline {
+	max-width: 52ch;
+	color: var(--sl-color-gray-2);
+}
+
+[data-has-hero] .hero img {
+	max-width: 220px;
+	height: auto;
+	filter: drop-shadow(0 12px 32px rgba(0, 133, 255, 0.22));
+}
+
+/* Crisp tables */
+.sl-markdown-content table {
+	width: 100%;
+	font-size: 0.92rem;
+}
+
+.sl-markdown-content th {
+	white-space: nowrap;
+}
+
+/* Compact landing snippet wrapper */
+.tevm-hero-code {
+	max-width: 52rem;
+	margin: 0 auto 2.5rem;
+}
+
+.tevm-ecosystem-bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1.25rem;
+	justify-content: center;
+	align-items: center;
+	margin-top: 2.5rem;
+	padding-top: 1.5rem;
+	border-top: 1px solid var(--sl-color-hairline);
+	font-size: 0.875rem;
+	color: var(--sl-color-gray-3);
+}
+
+.tevm-ecosystem-bar a {
+	color: var(--sl-color-text-accent);
+	text-decoration: none;
+	font-weight: 500;
+}
+
+.tevm-ecosystem-bar a:hover {
+	text-decoration: underline;
+}
+
+/* Architecture diagram container */
+.tevm-diagram {
+	margin: 1.75rem 0;
+	border: 1px solid var(--tevm-diagram-border);
+	border-radius: 0.75rem;
+	background: var(--tevm-diagram-bg);
+	padding: 1rem;
+	overflow-x: auto;
+}
+
+.tevm-diagram svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	min-width: 580px;
+}

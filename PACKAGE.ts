@@ -381,7 +381,7 @@ const docsParityLint = S.Agent.Lint({
 			],
 		}),
 	],
-	fixes: ['docs/node/pages/**', 'sites/core/pages/**'],
+	fixes: ['docs/node/src/content/docs/**', 'sites/core/pages/**'],
 })
 
 // PRs #1894, #1971, #1969, #2049/#2081, and #2076 show a recurring
