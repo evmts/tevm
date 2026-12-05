@@ -12,7 +12,7 @@
 ## Start Here
 
 - [TEVM](https://node.tevm.sh/index.md): In-process Ethereum execution for Node.js and browsers — powered by ZEVM, Voltaire, and Guillotine Mini, with viem-native APIs, JSON-RPC servers, and Solidity bundler plugins.
-- [Browsers & WebAssembly](https://node.tevm.sh/start/browsers-and-wasm.md): Run TEVM in-process in browsers, Web Workers, Cloudflare Workers, Deno, and Bun using ZEVM
+- [Browsers & WebAssembly](https://node.tevm.sh/start/browsers-and-wasm.md): Run TEVM in-process in browsers, Web Workers, Cloudflare Workers, Deno, and Bun using ZEVM's WebAssembly reactor or a custom ZevmBackend.
 - [Tutorial: Ethers v6](https://node.tevm.sh/start/ethers.md): Connect an ethers v6 application or test suite to an in-process TEVM node using TevmProvider or BrowserProvider.
 - [Quickstart](https://node.tevm.sh/start/quickstart.md): Install TEVM, run your first in-process Ethereum transaction, deploy bytecode, handle a revert, and fork a live chain.
 - [Tutorial: Solidity bundler](https://node.tevm.sh/start/solidity-bundler.md): Import .sol files directly into TypeScript with ABI types, bytecode, and IDE NatSpec hover across Vite, esbuild, Rollup, Webpack, Rspack, and Bun.
@@ -20,10 +20,10 @@
 
 ## Guides
 
-- [Browser trace viewer](https://node.tevm.sh/guides/debugger-ui.md): Build a lightweight browser opcode trace viewer powered by @tevm/server (or in-browser WASM) and Guillotine Mini
+- [Browser trace viewer](https://node.tevm.sh/guides/debugger-ui.md): Build a lightweight browser opcode trace viewer powered by @tevm/server (or in-browser WASM) and Guillotine Mini's debug_traceCall.
 - [Forking upstream chains](https://node.tevm.sh/guides/forking.md): Overlay local native execution on any upstream EVM JSON-RPC endpoint at a pinned block number.
 - [HTTP, WebSocket & IPC server](https://node.tevm.sh/guides/json-rpc-server.md): Expose a native TEVM engine over HTTP POST/batch, WebSocket eth_subscribe, Unix IPC sockets, Express, and Next.js, and connect remotely with createHttpClient.
-- [MCP server for AI agents](https://node.tevm.sh/guides/mcp-server.md): Give Claude Code, Codex, Cursor, or Antigravity isolated native EVM sessions via @tevm/mcp and connect to TEVM
+- [MCP server for AI agents](https://node.tevm.sh/guides/mcp-server.md): Give Claude Code, Codex, Cursor, or Antigravity isolated native EVM sessions via @tevm/mcp and connect to TEVM's Smithers Cloud Coding Factory MCP.
 - [Migrating from the JS engine](https://node.tevm.sh/guides/migration.md): Complete before-and-after mapping from the legacy EthereumJS-based TEVM engine to the native ZEVM and WebAssembly engine.
 - [Mining & block production](https://node.tevm.sh/guides/mining-and-blocks.md): Configure automining, manual mining, interval mining, block timestamps, and live block observation in TEVM.
 - [Post-quantum cryptography & EIP-8141](https://node.tevm.sh/guides/post-quantum.md): Use FIPS-204 ML-DSA, FIPS-203 ML-KEM, Keccak-256 LeanSphincs, and EIP-8141 Frame Transactions across TEVM and @tevm/effect.
@@ -43,7 +43,7 @@
 - [Bundler plugins](https://node.tevm.sh/reference/bundler.md): Reference for tevm/bundler/* plugins (Vite, esbuild, Rollup, Webpack, Rspack, Bun), @tevm/ts-plugin, tevm.config.json, and codegen.
 - [CLI](https://node.tevm.sh/reference/cli.md): Command-line reference for the TEVM CLI (npx tevm) — sessions, RPC server, contract execution, state manipulation, and chain inspection.
 - [Engine API (@tevm/node)](https://node.tevm.sh/reference/engine.md): API reference for createZevmEngine (createTevmNode), createWasmBackend, ZevmEngineOptions, ZevmBackend, ZevmEngineEvents, and NativeRpcError.
-- [JSON-RPC](https://node.tevm.sh/reference/json-rpc.md): Enabled JSON-RPC namespaces, wire encoding rules, method groups, and NativeRpcError codes in TEVM
+- [JSON-RPC](https://node.tevm.sh/reference/json-rpc.md): Enabled JSON-RPC namespaces, wire encoding rules, method groups, and NativeRpcError codes in TEVM's ZEVM dispatcher.
 - [Memory client (@tevm/memory-client)](https://node.tevm.sh/reference/memory-client.md): API reference for createMemoryClient, createTevmTransport, tevmViemActions, tevmReady, and MemoryClientOptions.
 - [Package overview](https://node.tevm.sh/reference/overview.md): Routing table for every active TEVM package, umbrella subpath, CLI command, and companion ecosystem site.
 - [Supporting packages](https://node.tevm.sh/reference/packages.md): Reference for @tevm/contract, @tevm/common, @tevm/predeploys, @tevm/utils, @tevm/errors, @tevm/jsonrpc, and @tevm/viem.

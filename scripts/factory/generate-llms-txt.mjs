@@ -32,12 +32,32 @@ export async function listDocFiles(dir) {
 }
 
 /**
+ * Extracts a single-line YAML frontmatter scalar without truncating on inner quotes or apostrophes.
+ * @param {string} content
+ * @param {string} key
+ */
+function extractFrontmatterField(content, key) {
+	const fmMatch = /^---\r?\n([\s\S]*?)\r?\n---/.exec(content)
+	if (!fmMatch) return ''
+	const fieldMatch = new RegExp(`^${key}:\\s*(.+?)\\s*$`, 'm').exec(fmMatch[1])
+	if (!fieldMatch) return ''
+	const raw = fieldMatch[1].trim()
+	if (raw.length >= 2 && raw.startsWith('"') && raw.endsWith('"')) {
+		return raw.slice(1, -1).replaceAll('\\"', '"').trim()
+	}
+	if (raw.length >= 2 && raw.startsWith("'") && raw.endsWith("'")) {
+		return raw.slice(1, -1).replaceAll("''", "'").trim()
+	}
+	return raw
+}
+
+/**
  * Extracts a human-readable title from YAML frontmatter or the first Markdown H1.
  * @param {string} content
  * @param {string} fallback
  */
 export function extractDocTitle(content, fallback) {
-	const fmTitle = /^title:\s*["']?([^"'\n]+)["']?/m.exec(content)?.[1]?.trim()
+	const fmTitle = extractFrontmatterField(content, 'title')
 	if (fmTitle) return fmTitle
 	const h1 = /^#\s+(.+)$/m.exec(content)?.[1]?.trim()
 	if (h1) return h1
@@ -49,8 +69,7 @@ export function extractDocTitle(content, fallback) {
  * @param {string} content
  */
 export function extractDocDescription(content) {
-	const fmDesc = /^description:\s*["']?([^"'\n]+)["']?/m.exec(content)?.[1]?.trim()
-	return fmDesc || ''
+	return extractFrontmatterField(content, 'description')
 }
 
 /**

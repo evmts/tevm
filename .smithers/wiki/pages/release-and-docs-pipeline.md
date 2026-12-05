@@ -7,7 +7,7 @@ flowchart LR
   Merge["Maintainer Merge on Smithers Cloud"] --> Mirror["GitHub Mirror (evmts/tevm main)"]
   Mirror --> CI["ci + uphill (Shared Object Store Write)"]
   Mirror --> Release["release / prerelease (Changesets + npm Provenance)"]
-  Mirror --> Docs["docs-publish (Vocs Node Docs + llms.txt + Factory Portal)"]
+  Mirror --> Docs["docs-publish (Astro Starlight Node Docs + llms.txt + Factory Portal)"]
   Mirror --> Wiki["wiki-refresh (Obsidian Wiki + Mythical History)"]
 ```
 
@@ -20,7 +20,7 @@ flowchart LR
 
 ## Docs, `llms.txt`, and Factory Portal Publishing
 
-- `scripts/factory/generate-llms-txt.mjs` generates `docs/node/public/llms.txt` from the live Vocs documentation tree so `https://node.tevm.sh/llms.txt` powers Smithers Cloud's Docs tab and MCP `docs_list` / `docs_read`.
+- `scripts/factory/generate-llms-txt.mjs` generates `docs/node/public/llms.txt` from the live Astro Starlight documentation tree (`docs/node/src/content/docs/`) so `https://node.tevm.sh/llms.txt` powers Smithers Cloud's Docs tab and MCP `docs_list` / `docs_read`.
 - `.github/workflows/docs-publish.yml` (generated from `.github/PACKAGE.ts`) and `.smithers/workflows/docs-publish.ts` build `@tevm/node-docs`, `@tevm/core-docs`, and `@tevm/contributor-portal` on every push to `main` and deploy when trusted credentials are configured.
 
 ## Related Pages

@@ -12,7 +12,7 @@ TEVM embeds ZEVM's Zig `NodeRuntime` through its C ABI and a Node-API addon. The
 
 The old JavaScript VM, state-manager, transaction, trie, txpool, receipt, procedure and decorator packages have been retired. Do not recreate these abstractions, install a registry fallback engine, or restore EthereumJS. ZEVM's bindings contain JavaScript and C, not TypeScript wrappers.
 
-Browsers connect to a native node through JSON-RPC. A browser execution adapter is not implemented. Solidity compiler plugins, ABI contracts and TypeScript tooling remain host-side features.
+Browsers run in-process via `@evmts/zevm/browser` (loaded automatically by `createZevmEngine()` and `createMemoryClient()` outside Node.js, or explicitly via `createWasmBackend()` / `{ wasm }`) or connect to a native node through JSON-RPC. Solidity compiler plugins, ABI contracts and TypeScript tooling remain host-side features.
 
 ## Working on behavior
 
@@ -38,4 +38,3 @@ TEVM runs publicly on Smithers Cloud at `https://smithers.sh/evmts/tevm` with tw
 - **One-time sandbox credentials**: Mint single-use, TTL-bounded tokens for sandboxed agents via `node scripts/factory/sandbox-auth.mjs mint`. Never pass credentials on argv.
 - **Shared object store and trust boundary**: Builds share `https://build.smithers.sh` with split read/write secrets (`SMITHERS_CACHE_READ_TOKEN` vs `SMITHERS_CACHE_WRITE_TOKEN`). Untrusted runs are welcomed and receive read-only cache hits, but can never write cache artifacts or skip gates.
 - **Knowledge surfaces**: Read [`.smithers/wiki/README.md`](.smithers/wiki/README.md) for subsystem architecture and ADRs, [`.smithers/history/MYTHICAL.md`](.smithers/history/MYTHICAL.md) for the repository chronicle, and `.agents/uphill/rules.md` for Lighthouse backpressure rules.
-

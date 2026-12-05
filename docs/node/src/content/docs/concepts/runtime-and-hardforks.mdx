@@ -43,6 +43,7 @@ When running with `chainId: 1`, pending transactions follow Ethereum's mainnet h
   - **Transaction gas limit cap**: Any declared transaction gas limit above `16,777,216` (`2^24`) is rejected during submission and signing with `NativeRpcError` (`code === -32000`), independently of the block gas limit. Non-validating `eth_call` simulations retain their simulation gas bound.
   - **ModExp (`0x05`) limits (EIP-7883)**: Each declared operand (base, exponent, modulus) is capped at `1,024` bytes, and EIP-7883 pricing starts at a minimum of `500` gas. Calls with oversized operands or insufficient forwarded gas fail.
 - **Earlier pending block timestamps**: Pending blocks with timestamps before Osaka activation retain Prague behavior.
+- **Post-Osaka & Hegotá (`amsterdam` / `bogota`)**: Opt-in post-quantum hardfork presets (`POST_QUANTUM_HARDFORKS` in `@tevm/common`) and EIP-8141 Frame Transactions are configured via `createZevmEngine({ hardfork: 'bogota', postQuantum })`. See the [Post-quantum cryptography & EIP-8141 guide](/guides/post-quantum/).
 
 ## Local monorepo builds from source
 

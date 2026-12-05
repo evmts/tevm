@@ -5,7 +5,36 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { emitDocsMarkdown, mdxToCleanMarkdown } from './emit-docs-markdown.mjs'
-import { DOCS_ORIGIN } from './generate-llms-txt.mjs'
+import { DOCS_ORIGIN, extractDocDescription, extractDocTitle } from './generate-llms-txt.mjs'
+
+test('extractDocTitle and extractDocDescription preserve apostrophes and quoted YAML values', () => {
+	const unquoted = [
+		'---',
+		'title: Browsers & WebAssembly',
+		"description: Run TEVM using ZEVM's WebAssembly reactor or Guillotine Mini's tracer.",
+		'---',
+		'',
+		'# Ignored H1',
+	].join('\n')
+	assert.equal(extractDocTitle(unquoted, 'Fallback'), 'Browsers & WebAssembly')
+	assert.equal(
+		extractDocDescription(unquoted),
+		"Run TEVM using ZEVM's WebAssembly reactor or Guillotine Mini's tracer.",
+	)
+
+	const doubleQuoted = [
+		'---',
+		'title: "TEVM\'s JSON-RPC"',
+		'description: "Connect to TEVM\'s \\"ZEVM\\" dispatcher."',
+		'---',
+	].join('\n')
+	assert.equal(extractDocTitle(doubleQuoted, 'Fallback'), "TEVM's JSON-RPC")
+	assert.equal(extractDocDescription(doubleQuoted), 'Connect to TEVM\'s "ZEVM" dispatcher.')
+
+	const singleQuoted = ['---', "title: 'TEVM''s CLI'", "description: 'Run ''tevm serve'' locally.'", '---'].join('\n')
+	assert.equal(extractDocTitle(singleQuoted, 'Fallback'), "TEVM's CLI")
+	assert.equal(extractDocDescription(singleQuoted), "Run 'tevm serve' locally.")
+})
 
 test('mdxToCleanMarkdown strips top-level MDX imports, Starlight tags, and directives while preserving fenced imports and linkifying wikilinks', () => {
 	const raw = [

@@ -27,7 +27,7 @@ flowchart LR
 - [[coding-factory]] - Smithers Cloud workflows, QuickJS realm planning, shared object store cache, and trusted vs untrusted execution
 - [[mcp-and-byoa]] - Public authenticated MCP at `https://smithers.sh/evmts/tevm/mcp` and single-use sandbox credentials
 - [[backpressure-and-uphill]] - Lighthouse-style Uphill audit covering Footprint, Quality, Architecture, and Factory Health
-- [[release-and-docs-pipeline]] - Smithers Cloud to GitHub mirror triggering Changesets npm releases, Vocs docs, and `llms.txt`
+- [[release-and-docs-pipeline]] - Smithers Cloud to GitHub mirror triggering Changesets npm releases, Astro Starlight docs, and `llms.txt`
 
 ## Architecture Decisions
 
