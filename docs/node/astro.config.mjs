@@ -79,6 +79,7 @@ export default defineConfig({
 						{ label: 'Tracing, console.log & events', slug: 'guides/tracing-and-events' },
 						{ label: 'MCP server for AI agents', slug: 'guides/mcp-server' },
 						{ label: 'Browser trace viewer', slug: 'guides/debugger-ui' },
+						{ label: 'Post-quantum & EIP-8141', slug: 'guides/post-quantum' },
 						{ label: 'Migrating from JS engine', slug: 'guides/migration' },
 					],
 				},

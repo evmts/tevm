@@ -96,6 +96,30 @@ export type { EncodeEventTopicsParameters } from 'viem/utils'
 export { decodeHardhatConsoleLog } from './decodeHardhatConsoleLog.js'
 export { HARDHAT_CONSOLE_ADDRESS } from './HARDHAT_CONSOLE_ADDRESS.js'
 export * from './invariant.js'
+export {
+	Eip8288Claim,
+	type Eip8288ClaimData,
+	type FrameCall,
+	type FrameMode,
+	FrameTransaction,
+	type FrameTransactionData,
+	type FrameTransactionInput,
+	LeanSphincs,
+	type LeanSphincsPreset,
+	MlDsa,
+	MlDsa44,
+	MlDsa65,
+	MlDsa87,
+	type MlDsaKeypair,
+	type MlDsaScheme,
+	MlKem,
+	MlKem512,
+	MlKem768,
+	MlKem1024,
+	type MlKemEncapsulation,
+	type MlKemKeypair,
+	type MlKemScheme,
+} from './postQuantum.js'
 export type {
 	BigIntToHex,
 	JsonSerializable,

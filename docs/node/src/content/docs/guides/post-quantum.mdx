@@ -1,0 +1,89 @@
+---
+title: Post-quantum cryptography & EIP-8141
+description: Use FIPS-204 ML-DSA, FIPS-203 ML-KEM, Keccak-256 LeanSphincs, and EIP-8141 Frame Transactions across TEVM and @tevm/effect.
+---
+
+TEVM ships first-class post-quantum cryptography and Hegotá (`BOGOTA` / `EIP-8141`) primitives across `@tevm/utils`, `@tevm/common`, `@tevm/node`, and `@tevm/effect`, aligned with Ethereum's Lean Ethereum roadmap.
+
+## Cryptographic primitives (`@tevm/utils` / `tevm/utils`)
+
+TEVM exposes both NIST-standardized lattice algorithms (for wallet, passkey, and enterprise interoperability) and Ethereum's Keccak-256 hash-based `LeanSphincs` scheme:
+
+- **`MlDsa44` / `MlDsa65` / `MlDsa87`** — NIST FIPS-204 lattice signatures (`keygen`, `sign`, `verify`, `deriveAddress`)
+- **`MlKem512` / `MlKem768` / `MlKem1024`** — NIST FIPS-203 key encapsulation (`keygen`, `encapsulate`, `decapsulate`)
+- **`LeanSphincs`** — Stateless Keccak-256 hash-based signatures (WOTS+ / XMSS / FORS, byte-compatible with Voltaire Zig and Guillotine)
+- **`FrameTransaction` & `Eip8288Claim`** — EIP-8141 Type `0x06` Frame Transaction builders, RLP serialization, EIP-8250 keyed-nonce encoding, and EIP-8288 aggregation claim helpers
+
+```ts title="post-quantum-sign.ts"
+import {
+	FrameTransaction,
+	LeanSphincs,
+	MlDsa44,
+	MlKem768,
+} from '@tevm/utils'
+
+// 1. FIPS-204 ML-DSA-44 signing (compatible with viem MlDsa44 & Ledger PQ SDK)
+const mldsa = MlDsa44.keygen()
+const mldsaSig = MlDsa44.sign(new TextEncoder().encode('hello pq'), mldsa.secretKey)
+const mldsaOk = MlDsa44.verify(mldsaSig, new TextEncoder().encode('hello pq'), mldsa.publicKey)
+
+// 2. Build an unsigned EIP-8141 Frame Transaction (Type 0x06) with EIP-8250 keyed nonce
+const seed = new Uint8Array(48)
+crypto.getRandomValues(seed)
+const sphincs = LeanSphincs.keygen(seed, '128f')
+const sender = LeanSphincs.deriveAddress(sphincs.publicKey)
+const unsignedTx = FrameTransaction.create({
+	chainId: 1n,
+	nonceKey: 1n,
+	nonce: 0n,
+	sender,
+	maxPriorityFeePerGas: 1_000_000_000n,
+	maxFeePerGas: 20_000_000_000n,
+	frames: [
+		{ mode: 'verify', target: sender, gasLimit: 500_000n, data: new Uint8Array() },
+		{ mode: 'sender', target: '0x0000000000000000000000000000000000000001', gasLimit: 100_000n, data: new Uint8Array() },
+	],
+})
+
+// 3. Sign the canonical EIP-8141 signing hash (VERIFY calldata is masked) and attach the signature
+const signingHashHex = FrameTransaction.getSigningHash(unsignedTx)
+const signingHashBytes = Uint8Array.from(
+	signingHashHex.slice(2).match(/.{2}/g)!.map((b) => Number.parseInt(b, 16)),
+)
+const sphincsSig = LeanSphincs.sign(signingHashBytes, sphincs.secretKey, '128f')
+const sphincsOk = LeanSphincs.verify(sphincsSig, signingHashBytes, sphincs.publicKey, '128f')
+const signedTx = FrameTransaction.create({
+	...unsignedTx,
+	frames: [
+		{ ...unsignedTx.frames[0]!, data: sphincsSig },
+		unsignedTx.frames[1]!,
+	],
+})
+const serialized = FrameTransaction.serialize(signedTx)
+```
+
+## Hardfork & PQ Precompile Metadata (`@tevm/common` & `@tevm/node`)
+
+`@tevm/common` exports `POST_QUANTUM_HARDFORKS` (`osaka`, `amsterdam`, `bogota`) and `POST_QUANTUM_PRECOMPILES` (`0x0200`..`0x0204`) so client, rollup, and test harnesses agree on fork names and opt-in PQ precompile addresses.
+
+`@tevm/node` accepts an optional `postQuantum` configuration on `createZevmEngine`:
+
+```ts title="pq-node.ts"
+import { createZevmEngine } from '@tevm/node'
+
+const engine = await createZevmEngine({
+	hardfork: 'bogota',
+	postQuantum: {
+		enableEip8141: true,
+		enablePqPrecompiles: true,
+	},
+})
+```
+
+## Effect-TS Signers (`@tevm/effect`)
+
+In `@tevm/effect`, post-quantum signing integrates directly into Effect's `Signer` and `PostQuantumCrypto` services:
+
+- `SignerMlDsa(level, secretKey)` — local FIPS-204 `Signer` Layer
+- `SignerLeanSphincs(seed, preset)` — local Keccak-256 `LeanSphincs` `Signer` Layer
+- `PostQuantumCryptoLive` — Effect Layer exposing `mlDsa`, `mlKem`, `leanSphincs`, and `buildFrameTransaction`

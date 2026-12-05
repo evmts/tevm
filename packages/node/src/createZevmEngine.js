@@ -142,6 +142,30 @@ export function createZevmEngine(options = {}) {
 		throw new TypeError('pass either `backend` or `wasm`, not both')
 	if (options.wasm !== undefined && typeof options.wasm !== 'boolean' && !isWasmSource(options.wasm))
 		throw new TypeError('wasm must be a boolean, ArrayBuffer, ArrayBufferView, or WebAssembly.Module')
+	if (options.hardfork !== undefined && (typeof options.hardfork !== 'string' || options.hardfork.trim() === ''))
+		throw new TypeError('hardfork must be a non-empty string')
+	if (options.postQuantum !== undefined) {
+		if (typeof options.postQuantum !== 'object' || options.postQuantum === null || Array.isArray(options.postQuantum)) {
+			throw new TypeError('postQuantum must be an options object')
+		}
+		if (options.postQuantum.enableEip8141 !== undefined && typeof options.postQuantum.enableEip8141 !== 'boolean') {
+			throw new TypeError('postQuantum.enableEip8141 must be a boolean')
+		}
+		if (
+			options.postQuantum.enablePqPrecompiles !== undefined &&
+			typeof options.postQuantum.enablePqPrecompiles !== 'boolean'
+		) {
+			throw new TypeError('postQuantum.enablePqPrecompiles must be a boolean')
+		}
+	}
+	const resolvedHardfork = (options.hardfork ?? 'osaka').trim().toLowerCase()
+	const isBogota = resolvedHardfork === 'bogota' || resolvedHardfork === 'hegota'
+	/** @type {import('./ZevmEngine.js').ResolvedPostQuantumConfig} */
+	const postQuantum = Object.freeze({
+		hardfork: resolvedHardfork,
+		enableEip8141: options.postQuantum?.enableEip8141 ?? isBogota,
+		enablePqPrecompiles: options.postQuantum?.enablePqPrecompiles ?? false,
+	})
 	/** @type {import('./ZevmEngine.js').ZevmBackend | undefined} */
 	let backend
 	/** @type {(() => Promise<import('./ZevmEngine.js').ZevmBackend>) | undefined} */
@@ -447,6 +471,7 @@ export function createZevmEngine(options = {}) {
 	ready.catch(() => {})
 	return {
 		events,
+		postQuantum,
 		ready: () => ready,
 		// Enqueue synchronously so calls run in the order they were issued, including
 		// relative to close(). Initialization is first in the queue and has settled by then.

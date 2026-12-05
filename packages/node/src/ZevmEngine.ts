@@ -30,6 +30,19 @@ export type ZevmEngineOptions = {
 	chainId?: number
 	/** Chain definition whose `id` supplies the chain ID. A `chainId` that differs from `common.id` throws. */
 	common?: { id: number }
+	/**
+	 * Optional execution hardfork selector (e.g. `'osaka'`, `'amsterdam'`, `'bogota'`).
+	 * Selecting `'bogota'` (alias `'hegota'`) enables EIP-8141 Frame Transaction rules by default.
+	 */
+	hardfork?: 'osaka' | 'amsterdam' | 'bogota' | (string & {})
+	/**
+	 * Optional post-quantum execution configuration for EIP-8141 Frame Transactions and
+	 * opt-in PQ precompiles (`0x0200`–`0x0204`).
+	 */
+	postQuantum?: {
+		enableEip8141?: boolean
+		enablePqPrecompiles?: boolean
+	}
 	/** Automine defaults to true. Interval is whole seconds; zero disables the timer. */
 	mining?: { auto?: boolean; interval?: number }
 	/** Fork upstream state into a local chain at height zero. Pin blockNumber for stable reads. */
@@ -68,8 +81,15 @@ export type ZevmEngineOptions = {
  * Events: `request`, `response`, `block`, `consoleLog` (when enabled), `error`, `close`. Close releases backend state.
  * `events` is a zero-dependency emitter, not a `node:events` `EventEmitter`.
  */
+export type ResolvedPostQuantumConfig = {
+	readonly hardfork: string
+	readonly enableEip8141: boolean
+	readonly enablePqPrecompiles: boolean
+}
+
 export type ZevmEngine = {
 	events: EngineEventEmitter<ZevmEngineEvents>
+	readonly postQuantum: ResolvedPostQuantumConfig
 	ready: () => Promise<void>
 	/**
 	 * Submit a request with the method and parameters it has at call time.
