@@ -2,6 +2,8 @@
  * Utilities for handling different client types in the CLI
  */
 
+import { getCommonByChainId } from '@tevm/common'
+
 /**
  * List of action names that are recognized as Viem actions
  * @type {string[]}
@@ -51,11 +53,11 @@ export function isViemAction(actionName) {
  */
 export const loadViemClient = async (rpcUrl) => {
 	try {
-		const [module, chains] = await Promise.all([import('viem'), import('viem/chains')])
+		const module = await import('viem')
 		const transport = module.http(rpcUrl)
 		const unconfiguredClient = module.createPublicClient({ transport })
 		const chainId = await unconfiguredClient.getChainId()
-		const chain = Object.values(chains).find((candidate) => candidate && candidate.id === chainId)
+		const chain = getCommonByChainId(chainId)
 		const client = module.createPublicClient({
 			...(chain ? { chain } : {}),
 			transport,

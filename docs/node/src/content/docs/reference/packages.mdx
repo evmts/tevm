@@ -38,12 +38,16 @@ Umbrella subpath: `tevm/common`.
 
 ### Exports
 
-- `export * from 'viem/chains'` (e.g. `mainnet`, `optimism`, `base`, `arbitrum`, `sepolia`, `foundry`).
+- `export * from 'viem/chains'` (700+ chains including `mainnet`, `optimism`, `base`, `arbitrum`, `polygon`, `unichain`, `berachain`, `sonic`, `ink`, `soneium`, `worldchain`, `abstract`, `hyperEvm`, `monad`, `megaeth`, `tempoMainnet`, `katana`, `sepolia`, `holesky`, `hoodi`, `foundry`).
 - `tevmDefault` — alias for `foundry` (`id: 31337`).
-- Type: `Common` (alias for viem's `Chain`).
+- `chainsById` & `getCommonByChainId(chainId)` — O(1), collision-safe EIP-155 chain-ID lookup across every chain in `@tevm/common`.
+- `POST_QUANTUM_HARDFORKS` (`osaka`, `amsterdam`, `bogota`) & `POST_QUANTUM_PRECOMPILES` (`0x0200`–`0x0204`) — post-quantum and EIP-8141 metadata aligned with ZEVM.
+- Types: `Common` (alias for viem's `Chain`), `PostQuantumHardfork`, `PostQuantumOptions`, `PostQuantumPrecompileName`.
 
 ```ts
-import { mainnet, optimism, tevmDefault } from 'tevm/common'
+import { getCommonByChainId, mainnet, optimism, tevmDefault } from 'tevm/common'
+
+const unichain = getCommonByChainId(130)
 ```
 
 ## `@tevm/predeploys`
