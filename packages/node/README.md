@@ -28,15 +28,16 @@ const wasmEngine = createZevmEngine({
 
 ## Options
 
-| Option       | Type                                                              | Behavior                                                                                                                  |
-| ------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `chainId`    | `number`                                                          | Chain ID of the node. Defaults to `common.id`, then 31337.                                                                |
-| `common`     | `{ id: number }`                                                  | Chain definition. `chainId` and `common.id` must be equal when both are given; a conflict throws.                         |
-| `mining`     | `{ auto?: boolean; interval?: number }`                           | Automine defaults to `true`. `interval` is whole seconds; `0` disables the timer.                                         |
-| `fork`       | `{ url: string; blockNumber?: number }`                           | Fork upstream state. Pin `blockNumber` for stable reads.                                                                  |
-| `backend`    | `{ rpc(json), close() }`                                          | Custom JSON-RPC backend that replaces `@evmts/zevm`. Mutually exclusive with `wasm`.                                      |
-| `wasm`       | `boolean \| ArrayBuffer \| ArrayBufferView \| WebAssembly.Module` | Force `@evmts/zevm/browser`'s compiled WASM backend (`true` or bytes/module), or disable auto-WASM in browsers (`false`). |
-| `consoleLog` | `boolean \| (message, raw) => void`                               | Print Solidity `console.log` output. Disabled by default.                                                                 |
+| Option       | Type                                                              | Behavior                                                                                                                      |
+| ------------ | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `chainId`    | `number`                                                          | Chain ID of the node. Defaults to `common.id`, then 31337.                                                                    |
+| `common`     | `{ id: number }`                                                  | Chain definition. `chainId` and `common.id` must be equal when both are given; a conflict throws.                             |
+| `mining`     | `{ auto?: boolean; interval?: number }`                           | Automine defaults to `true`. `interval` is whole seconds; `0` disables the timer.                                             |
+| `fork`       | `{ url: string; blockNumber?: number; cacheDir?: string }`        | Fork upstream state. Pin `blockNumber` for stable reads. Native disk caching with `cacheDir` requires `@evmts/zevm` >= 0.2.0. |
+| `fetch`      | `typeof fetch`                                                    | `fetch` for the `@evmts/zevm/browser` WASM backend. Ignored by native and injected backends.                                  |
+| `backend`    | `{ rpc(json), close() }`                                          | Custom JSON-RPC backend that replaces `@evmts/zevm`. Mutually exclusive with `wasm`.                                          |
+| `wasm`       | `boolean \| ArrayBuffer \| ArrayBufferView \| WebAssembly.Module` | Force `@evmts/zevm/browser`'s compiled WASM backend (`true` or bytes/module), or disable auto-WASM in browsers (`false`).     |
+| `consoleLog` | `boolean \| (message, raw) => void`                               | Print Solidity `console.log` output. Disabled by default.                                                                     |
 
 With an injected `backend`, the backend owns its chain ID. When `chainId` or `common` is also given, the engine calls `eth_chainId` during initialization and `ready()` rejects on a mismatch. A backend without `eth_chainId` (`-32601`) is not checked.
 
@@ -118,7 +119,28 @@ const engine = createZevmEngine({
 })
 ```
 
-`rpc` receives one raw JSON-RPC 2.0 string (single request, batch or notification) and returns the JSON response, or `null` for a notification. The native addon `@evmts/zevm` is an optional dependency, loaded through `process.getBuiltinModule('node:module')` in Node.js (>= 22.12) when neither `backend` nor `wasm` is given. Pass `wasm: false` outside Node.js to opt out of automatic WASM loading.
+`rpc` receives one raw JSON-RPC 2.0 string (single request, batch or notification) and returns the JSON response, or `null` for a notification. The native addon `@evmts/zevm` is an optional dependency, loaded when neither `backend` nor `wasm` is given. Runtimes that can synchronously require the addon use `process.getBuiltinModule('node:module')`. Other Node.js, Bun and Deno runtimes import the addon's ESM entry during `ready()`. Pass `wasm: false` to opt out of automatic WASM loading. When the addon provides `rpcAsync`, the engine uses it so fork requests do not block the event loop.
+
+The Node.js package engine range is `^20.19.0 || >=22.12.0`. The CommonJS builds of `@tevm/node` and `@tevm/memory-client` transitively require the ESM-only `@noble/post-quantum`, so they need Node's synchronous ESM loading support. Both ESM entry points also load on Node 20.11.0. The optional ZEVM 0.1.0 dependency declares its own Node.js minimum of 22.12.0.
+
+`hardfork` and `postQuantum` reach the native addon (as `hardfork`, `enable_eip8141` and `enable_pq_precompiles`) only when you set them. For WASM, `@evmts/zevm/browser` must advertise support for explicit `hardfork`, `postQuantum`, and custom `fetch` through its `wasmBackendCapabilities` export. WASM factories with the fork capability receive `fork` in the constructor. Otherwise the wrapper sends one `anvil_reset`.
+
+## Light client
+
+`createLightClientBackend` wraps `@evmts/zevm/browser`'s consensus-verifying WASM light client (`@evmts/zevm` >= 0.2.0). It verifies beacon headers from `consensusRpcUrl` and proves execution answers from `executionRpcUrl` against them. By default it runs the first `sync()` before it resolves; pass `autoSync: false` to skip it.
+
+```js
+import { createLightClientBackend, createZevmEngine } from '@tevm/node'
+
+const backend = await createLightClientBackend({
+	network: 'mainnet',
+	consensusRpcUrl: 'https://beacon.example',
+	executionRpcUrl: 'https://rpc.example',
+})
+const engine = createZevmEngine({ backend })
+console.log(await engine.request({ method: 'eth_blockNumber' }), backend.status().finalizedSlot)
+await engine.close()
+```
 
 ## Mainnet hardfork rules
 

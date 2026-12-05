@@ -33,6 +33,9 @@ export type ZevmEngineOptions = {
 	/**
 	 * Optional execution hardfork selector (e.g. `'osaka'`, `'amsterdam'`, `'bogota'`).
 	 * Selecting `'bogota'` (alias `'hegota'`) enables EIP-8141 Frame Transaction rules by default.
+	 * When `hardfork` or `postQuantum` is set, the native backend receives `hardfork`,
+	 * `enable_eip8141` and `enable_pq_precompiles`. The WASM backend must advertise support
+	 * for the execution options it receives.
 	 */
 	hardfork?: 'osaka' | 'amsterdam' | 'bogota' | (string & {})
 	/**
@@ -45,12 +48,20 @@ export type ZevmEngineOptions = {
 	}
 	/** Automine defaults to true. Interval is whole seconds; zero disables the timer. */
 	mining?: { auto?: boolean; interval?: number }
-	/** Fork upstream state into a local chain at height zero. Pin blockNumber for stable reads. */
-	fork?: { url: string; blockNumber?: number }
+	/**
+	 * Fork upstream state into a local chain at height zero. Pin `blockNumber` for stable reads.
+	 * Native on-disk fork caching with `cacheDir` requires `@evmts/zevm` >= 0.2.0.
+	 */
+	fork?: { url: string; blockNumber?: number; cacheDir?: string }
+	/**
+	 * `fetch` implementation forwarded to the `@evmts/zevm/browser` WASM backend for loading
+	 * `zevm.wasm` and for upstream requests. Ignored by the native and injected backends.
+	 */
+	fetch?: typeof globalThis.fetch
 	/**
 	 * Optional pluggable JSON-RPC backend (such as a custom WASM EVM or worker bridge).
-	 * Mutually exclusive with `wasm`. When both `backend` and `wasm` are omitted, Node.js (>= 22.12)
-	 * loads `@evmts/zevm`'s native Node-API addon and browsers/edge hosts automatically load
+	 * Mutually exclusive with `wasm`. When both `backend` and `wasm` are omitted, Node.js, Bun and Deno
+	 * load `@evmts/zevm`'s native Node-API addon and browsers/edge hosts automatically load
 	 * `@evmts/zevm/browser`'s compiled WebAssembly reactor.
 	 */
 	backend?: ZevmBackend
@@ -65,7 +76,7 @@ export type ZevmEngineOptions = {
 	wasm?: boolean | ZevmWasmSource
 	/**
 	 * Print Hardhat `console.log` output from Solidity. `true` writes each message with
-	 * `console.log`; a function receives each message instead. Messages are drained after
+	 * `console.info`; a function receives each message instead. Messages are drained after
 	 * `eth_call`, `eth_estimateGas`, `eth_sendTransaction` and `eth_sendRawTransaction`,
 	 * including failed calls, and also emitted as `consoleLog` events. Disabled by default.
 	 * A backend without `tevm_drainConsoleLogs` produces no messages. A drain failure or a throwing

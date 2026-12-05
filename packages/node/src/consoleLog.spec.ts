@@ -90,9 +90,9 @@ describe('consoleLog option', () => {
 		}
 	})
 
-	it('writes messages with console.log when set to true', async () => {
+	it('writes informational messages when set to true', async () => {
 		scripted([hello])
-		const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+		const log = vi.spyOn(console, 'info').mockImplementation(() => {})
 		const node = create({ consoleLog: true })
 		await node.request({ method: 'eth_call', params: [] })
 		expect(log).toHaveBeenCalledWith('hello 42')

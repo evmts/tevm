@@ -600,10 +600,6 @@ describe('native addon loading', () => {
 	it.each([
 		['process is missing', () => vi.stubGlobal('process', undefined)],
 		['process has no getBuiltinModule', () => vi.stubGlobal('process', { env: {} })],
-		[
-			'node:module is unavailable',
-			() => void vi.spyOn(process, 'getBuiltinModule').mockReturnValue(undefined as never),
-		],
 	])('throws an actionable error when WASM fallback is disabled and %s', (_name, arrange) => {
 		arrange()
 		let thrown: unknown
@@ -615,6 +611,22 @@ describe('native addon loading', () => {
 		vi.unstubAllGlobals()
 		expect((thrown as Error).message).toMatch(/cannot load the native ZEVM addon/)
 		expect((thrown as Error).message).toMatch(/pass a `backend` that implements `\{ rpc\(json\), close\(\) \}`/)
+	})
+
+	it('loads the native ESM entry by default without getBuiltinModule', async () => {
+		const lookup = Object.getOwnPropertyDescriptor(process, 'getBuiltinModule')
+		Object.defineProperty(process, 'getBuiltinModule', { ...lookup, value: undefined })
+		try {
+			const engine = createZevmEngine({ chainId: 10 })
+			try {
+				await engine.ready()
+				expect(await engine.request({ method: 'eth_chainId' })).toBe('0xa')
+			} finally {
+				await engine.close()
+			}
+		} finally {
+			if (lookup) Object.defineProperty(process, 'getBuiltinModule', lookup)
+		}
 	})
 
 	it('falls back to async WASM initialization instead of throwing synchronously outside Node.js', async () => {

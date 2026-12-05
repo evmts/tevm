@@ -1,0 +1,107 @@
+import { createLightClientBackend, createZevmEngine } from '@tevm/node'
+import { createClient, publicActions } from 'viem'
+import { holesky, hoodi, mainnet, sepolia } from 'viem/chains'
+import { createTevmTransport } from './createTevmTransport.js'
+
+/** Viem chain for each light-client network. */
+const CHAINS = { mainnet, sepolia, holesky, hoodi }
+
+/**
+ * Create the light backend, then run its first sync separately, so `close` can abort the sync.
+ * @param {import('./LightClientOptions.js').LightClientOptions} options
+ * @returns {{
+ *   created: Promise<import('@tevm/node').ZevmLightBackend>
+ *   ready: Promise<import('@tevm/node').ZevmLightBackend>
+ *   closeLight: () => Promise<void>
+ *   isSyncPending: () => boolean
+ * }}
+ */
+const startBackend = (options) => {
+	const { chain: _chain, name: _name, key: _key, backend, autoSync, ...lightOptions } = options
+	if (autoSync !== undefined && typeof autoSync !== 'boolean') throw new TypeError('autoSync must be a boolean')
+	const created =
+		backend === undefined
+			? createLightClientBackend({
+					.../** @type {import('@tevm/node').ZevmLightClientOptions} */ (lightOptions),
+					autoSync: false,
+				})
+			: Promise.resolve(backend)
+	/** @type {Promise<void> | undefined} */
+	let closing
+	const closeLight = () =>
+		(closing ??= created.then(
+			(light) => light.close(),
+			() => {},
+		))
+	let syncPending = autoSync ?? backend === undefined
+	const ready = syncPending
+		? created
+				.then(async (light) => {
+					try {
+						await light.sync()
+					} catch (error) {
+						// A cleanup failure must leave the sync failure observable through readiness and RPC.
+						await closeLight().catch(() => {})
+						throw error
+					}
+					return light
+				})
+				.finally(() => {
+					syncPending = false
+				})
+		: created
+	// Failures surface through requests and tevmReady, never as an unhandled rejection.
+	ready.catch(() => {})
+	return { created, ready, closeLight, isSyncPending: () => syncPending }
+}
+
+/**
+ * Create a read-only viem `PublicClient` over `@evmts/zevm`'s consensus-verifying WebAssembly
+ * light client (`@evmts/zevm` >= 0.2.0). The light client verifies beacon headers from
+ * `consensusRpcUrl` and proves every execution answer from `executionRpcUrl` against them.
+ * Runs in browsers, workers, Bun, Deno and Node.js.
+ *
+ * The client is returned at once. Requests and `tevmReady` wait for backend creation and the first
+ * sync when `autoSync` is enabled. `autoSync` defaults to true for endpoint-created clients and
+ * false for injected backends. Initialization failures reject both requests and `tevmReady`.
+ * `tevmLightSync` advances the client and `tevmLightStatus` reports slots.
+ * @param {import('./LightClientOptions.js').LightClientOptions} options
+ * @returns {import('./LightClient.js').LightClient}
+ * @throws {TypeError} When `autoSync` is set to a non-boolean value.
+ * @example
+ * import { createLightClient } from '@tevm/memory-client'
+ * const client = createLightClient({
+ *   network: 'mainnet',
+ *   consensusRpcUrl: 'https://beacon.example',
+ *   executionRpcUrl: 'https://rpc.example',
+ * })
+ * await client.tevmReady()
+ * console.log(await client.getBlockNumber(), (await client.tevmLightStatus()).finalizedSlot)
+ * await client.tevmClose()
+ */
+export function createLightClient(options) {
+	const { created, ready, closeLight, isSyncPending } = startBackend(options)
+	const engine = createZevmEngine({ backend: { rpc: async (json) => (await ready).rpc(json), close: closeLight } })
+	const chain = options.chain ?? CHAINS[options.network ?? 'mainnet']
+	return createClient({
+		chain,
+		name: options.name ?? 'TEVM light client',
+		key: options.key ?? 'tevm-light',
+		cacheTime: 0,
+		transport: createTevmTransport({ engine }),
+	})
+		.extend(publicActions)
+		.extend(() => ({
+			tevmReady: async () => {
+				await engine.ready()
+				await ready
+			},
+			tevmClose: async () => {
+				// A request awaiting first sync can hold the engine queue until the backend aborts sync.
+				const abortSync = isSyncPending() ? closeLight() : undefined
+				await Promise.all([abortSync, engine.close()])
+			},
+			tevmLightSync: async () => (await created).sync(),
+			tevmLightStatus: async () => (await created).status(),
+		}))
+}

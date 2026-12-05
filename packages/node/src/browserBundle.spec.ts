@@ -1,11 +1,11 @@
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
+
+// Node utilities belong to the test harness and are loaded dynamically outside the browser realm.
+const [{ createRequire }, { fileURLToPath }, { runInNewContext }] = await Promise.all([
+	import('node:module'),
+	import('node:url'),
+	import('node:vm'),
+])
 
 // esbuild is the bundler behind this package's build tool. Resolve it through tsup, a declared
 // root devDependency, instead of relying on pnpm hoisting.
@@ -66,6 +66,7 @@ describe('browser bundle', () => {
 			expect(input.imports.filter(({ path, external }) => external || path.startsWith('node:'))).toEqual([])
 		for (const output of Object.values(metafile.outputs)) expect(output.imports).toEqual([])
 		expect(code).not.toMatch(/\b(?:from|import|require)\s*\(?\s*["'`]node:/)
+		expect(code).not.toMatch(/\b(?:from|import|require)\s*\(?\s*["'`]@evmts\/zevm/)
 		// The only mention of a built-in is the guarded runtime lookup.
 		expect([...new Set(code.match(/node:[a-z_/]+/g))]).toEqual(['node:module'])
 		expect(code).toMatch(/getBuiltinModule\(\s*["']node:module["']\s*\)/)
@@ -119,6 +120,12 @@ describe('browser bundle', () => {
 
 describe('CommonJS bundle', () => {
 	it('loads, drives an injected backend and resolves the native fallback without import.meta.url', async () => {
+		const [{ execFileSync }, { mkdtempSync, rmSync, writeFileSync }, { tmpdir }, { join }] = await Promise.all([
+			import('node:child_process'),
+			import('node:fs'),
+			import('node:os'),
+			import('node:path'),
+		])
 		// The same transform as the published dist/index.cjs: esbuild compiles import.meta.url to undefined.
 		const result = await esbuild.build({
 			entryPoints: [fileURLToPath(new URL('./index.js', import.meta.url))],

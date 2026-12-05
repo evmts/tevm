@@ -1,3 +1,5 @@
+import type { ZevmEngineOptions } from './ZevmEngine.js'
+
 /**
  * Binary or compiled WebAssembly input accepted by `@evmts/zevm/browser`.
  */
@@ -16,4 +18,21 @@ export type ZevmWasmOptions = {
 	 * When omitted in a browser or worker, `@evmts/zevm/browser` fetches `./zevm.wasm` relative to its module URL.
 	 */
 	wasm?: ZevmWasmSource
+	/**
+	 * Fork upstream state in the constructor when supported, or through `anvil_reset` otherwise.
+	 */
+	fork?: ZevmEngineOptions['fork']
+	/**
+	 * `fetch` implementation for loading `zevm.wasm` and for upstream fork requests. Forwarded to
+	 * `@evmts/zevm/browser`. Requires its custom fetch capability.
+	 */
+	fetch?: typeof globalThis.fetch
+	/**
+	 * Execution hardfork. Requires the WASM backend's hardfork capability.
+	 */
+	hardfork?: ZevmEngineOptions['hardfork']
+	/**
+	 * Post-quantum execution options. Requires the WASM backend's post-quantum capability.
+	 */
+	postQuantum?: ZevmEngineOptions['postQuantum']
 }
