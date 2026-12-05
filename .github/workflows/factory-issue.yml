@@ -37,7 +37,7 @@ jobs:
       patch_digest: ${{ steps.patch.outputs.digest }}
     steps:
       - name: Check out a tokenless clean base
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
@@ -179,7 +179,7 @@ jobs:
     steps:
       - name: Check out the approved base
         id: base
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
@@ -271,7 +271,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Check out the trusted main branch
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0

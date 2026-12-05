@@ -14,7 +14,7 @@ jobs:
     environment: factory-admin
     steps:
       - name: Check out factory configuration without persisted credentials
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
