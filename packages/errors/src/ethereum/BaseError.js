@@ -55,13 +55,11 @@ export class BaseError extends Error {
 				if (typeof args.cause !== 'object') {
 					return String(args.cause)
 				}
+				if (args.cause instanceof Error && !args.cause.message && 'errorType' in args.cause && args.cause.errorType) {
+					return /** @type {string}*/ (args.cause.errorType)
+				}
 				if ('message' in args.cause) {
 					return /** @type {string}*/ (args.cause.message)
-				}
-				if (args.cause instanceof Error) {
-					if ('errorType' in args.cause) {
-						return args.cause.errorType
-					}
 				}
 				try {
 					return JSON.stringify(args.cause)

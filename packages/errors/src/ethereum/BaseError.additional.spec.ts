@@ -81,8 +81,15 @@ describe('BaseError (additional cases)', () => {
 			cause: mockErrorWithType,
 		})
 
-		// For Error instances with errorType property, the property is used as the details
 		expect(error.message).toContain('Details: Error with type')
+
+		// When an Error has an empty message, fall back to its errorType diagnostic field.
+		const emptyMessageError = new CustomErrorWithType('')
+		const fallbackError = new CustomError('Error wrapper', {
+			cause: emptyMessageError,
+		})
+		expect(fallbackError.details).toBe('CustomTypeError')
+		expect(fallbackError.message).toContain('Details: CustomTypeError')
 	})
 
 	it('should handle error with cause that cannot be stringified', () => {

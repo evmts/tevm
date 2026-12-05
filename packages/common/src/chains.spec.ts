@@ -123,4 +123,24 @@ describe('@tevm/common chain lookup registry', () => {
 			expect(getCommonByChainId(id)).toBe(chain)
 		}
 	})
+
+	it('agrees with chainsById across 1,000 deterministic sampled IDs and neighbor boundaries', () => {
+		let seed = 0x5eed1234
+		const next = () => {
+			seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+			return seed
+		}
+		for (let i = 0; i < 1_000; i++) {
+			const id = i % 2 === 0 ? next() % 100_000 : (next() & 0x1fffff) * 2 ** 32 + next()
+			expect(getCommonByChainId(id)).toBe(chainsById[id])
+		}
+		for (const chain of Object.values(chainsById)) {
+			if (chain.id > 1) {
+				expect(getCommonByChainId(chain.id - 1)).toBe(chainsById[chain.id - 1])
+			}
+			if (chain.id < Number.MAX_SAFE_INTEGER) {
+				expect(getCommonByChainId(chain.id + 1)).toBe(chainsById[chain.id + 1])
+			}
+		}
+	})
 })
