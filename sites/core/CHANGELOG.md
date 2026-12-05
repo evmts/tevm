@@ -1,5 +1,13 @@
 # @tevm/core-docs
 
+## 2.0.0
+
+### Patch Changes
+
+- Updated dependencies [9d32c99]
+  - tevm@2.0.0
+  - @tevm/docs-shared@2.0.0
+
 ## 1.0.0-rc.156
 
 ### Patch Changes

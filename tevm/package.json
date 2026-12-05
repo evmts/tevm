@@ -1,6 +1,6 @@
 {
 	"name": "tevm",
-	"version": "1.0.0-rc.156",
+	"version": "2.0.0",
 	"private": false,
 	"description": "Ethereum development toolkit powered by the native ZEVM engine",
 	"keywords": [
@@ -167,7 +167,7 @@
 		"generate": "nx run-many --targets=generate:dist,generate:types --projects=tevm && bun generate:docs",
 		"generate:dist": "tsup",
 		"generate:docs": "typedoc",
-		"generate:types": "tsup --dts-only",
+		"generate:types": "rm -f index.d.ts index.d.cts && tsup --dts-only",
 		"lint:deps": "bunx depcheck",
 		"lint:package": "bunx publint --strict && attw --pack",
 		"publish:jsr": "jsr publish --allow-slow-types",

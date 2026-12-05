@@ -8,6 +8,7 @@ import {
 	tevmLoadState,
 	tevmMine,
 	tevmSetAccount,
+	tevmSimulate,
 } from '@tevm/actions'
 
 /** Extend any local or remote viem client with native TEVM RPC helpers. */
@@ -30,8 +31,9 @@ export function tevmViemExtension() {
 			dumpState: () => tevmDumpState(rpc),
 			/** @param {import('viem').Hex} state */
 			loadState: (state) => tevmLoadState(rpc, state),
-			/** @param {{address: import('viem').Address; amount: bigint}} params */
-			deal: (params) => tevmDeal(rpc, params),
+			deal: /** @type {import('@tevm/actions').BoundTevmDeal} */ ((params) => tevmDeal(rpc, params)),
+			/** @param {import('@tevm/actions').SimulateParams} params */
+			simulate: (params) => tevmSimulate(rpc, params),
 		}
 		return {
 			tevm,
@@ -44,6 +46,7 @@ export function tevmViemExtension() {
 			tevmDumpState: tevm.dumpState,
 			tevmLoadState: tevm.loadState,
 			tevmDeal: tevm.deal,
+			tevmSimulate: tevm.simulate,
 		}
 	}
 }

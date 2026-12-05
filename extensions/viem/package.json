@@ -1,6 +1,6 @@
 {
 	"name": "@tevm/viem",
-	"version": "1.0.0-rc.156",
+	"version": "2.0.0",
 	"private": false,
 	"description": "Viem client extension adding native Tevm JSON-RPC actions",
 	"keywords": [

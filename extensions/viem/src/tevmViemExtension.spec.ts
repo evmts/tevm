@@ -50,6 +50,7 @@ describe('tevmViemExtension', () => {
 			expect(client.tevmDumpState).toBe(client.tevm.dumpState)
 			expect(client.tevmLoadState).toBe(client.tevm.loadState)
 			expect(client.tevmDeal).toBe(client.tevm.deal)
+			expect(client.tevmSimulate).toBe(client.tevm.simulate)
 
 			await client.tevmSetAccount({ address: SECOND_ADDRESS, balance: 100n, deployedBytecode: RETURN_42_RUNTIME })
 			await client.tevmDeal({ address: SECOND_ADDRESS, amount: 250n })
@@ -59,6 +60,12 @@ describe('tevmViemExtension', () => {
 
 			const callResult = await client.tevmCall({ to: SECOND_ADDRESS })
 			expect(callResult.rawData).toMatch(/2a$/)
+
+			const simResult = await client.tevmSimulate({
+				calls: [{ to: SECOND_ADDRESS, abi: ANSWER_ABI, functionName: 'answer' }],
+			})
+			expect(simResult.success).toBe(true)
+			expect(simResult.calls[0]?.result).toBe(42n)
 
 			const contractResult = await client.tevmContract({
 				address: SECOND_ADDRESS,

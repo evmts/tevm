@@ -27,36 +27,36 @@ import { optimism } from '@tevm/tevm/common'
 import { parseAbi, parseEther } from 'viem'
 
 const client = createMemoryClient({
-  common: optimism,
-  fork: {
-    url: 'https://mainnet.optimism.io',
-  },
+	common: optimism,
+	fork: {
+		url: 'https://mainnet.optimism.io',
+	},
 })
 
 try {
-  await client.tevmReady()
+	await client.tevmReady()
 
-  const account = '0x000000000000000000000000000000000baD60A7'
-  await client.tevmDeal({
-    address: account,
-    amount: parseEther('1'),
-  })
+	const account = '0x000000000000000000000000000000000baD60A7'
+	await client.tevmDeal({
+		address: account,
+		amount: parseEther('1'),
+	})
 
-  await client.tevmSetAccount({
-    address: '0x0000000000000000000000000000000000000123',
-    deployedBytecode: '0x602a60005260206000f3',
-  })
+	await client.tevmSetAccount({
+		address: '0x0000000000000000000000000000000000000123',
+		deployedBytecode: '0x602a60005260206000f3',
+	})
 
-  const result = await client.tevmContract({
-    address: '0x0000000000000000000000000000000000000123',
-    abi: parseAbi(['function answer() view returns (uint256)']),
-    functionName: 'answer',
-  })
+	const result = await client.tevmContract({
+		address: '0x0000000000000000000000000000000000000123',
+		abi: parseAbi(['function answer() view returns (uint256)']),
+		functionName: 'answer',
+	})
 
-  console.log(result.data) // 42n
-  await client.tevmMine({ blocks: 1 })
+	console.log(result.data) // 42n
+	await client.tevmMine({ blocks: 1 })
 } finally {
-  await client.tevmClose()
+	await client.tevmClose()
 }
 ```
 

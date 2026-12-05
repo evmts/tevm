@@ -1,6 +1,6 @@
 {
 	"name": "@tevm/server",
-	"version": "1.0.0-rc.156",
+	"version": "2.0.0",
 	"private": false,
 	"description": "HTTP, WebSocket, and IPC JSON-RPC server for native Tevm nodes",
 	"keywords": [

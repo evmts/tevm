@@ -1,5 +1,5 @@
 export type * from '@tevm/actions'
-export type { BoundTevmContract } from '@tevm/actions'
+export type { BoundTevmContract, BoundTevmDeal } from '@tevm/actions'
 export {
 	tevmCall,
 	tevmContract,
@@ -10,6 +10,7 @@ export {
 	tevmLoadState,
 	tevmMine,
 	tevmSetAccount,
+	tevmSimulate,
 } from '@tevm/actions'
 export { createClient, publicActions, testActions, walletActions } from 'viem'
 export { createLightClient } from './createLightClient.js'

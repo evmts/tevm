@@ -1,5 +1,6 @@
+export { AssetChange, BoundTevmDeal, DealParams, Erc20DealParams, Erc20DealResult, NativeDealParams, SimulateCall, SimulateCallResult, SimulateLog, SimulateParams, SimulateResult, SimulateRevert, tevmSimulate } from '@tevm/actions';
 export * from '@tevm/contract';
 export * from '@tevm/memory-client';
-export { ConsoleLogEvent, ConsoleLogHandler, EngineEventEmitter, EngineRequest, JsonValue, NativeRpcError, TevmNode, TevmNodeOptions, ZevmBackend, ZevmEngine, ZevmEngineEvents, ZevmEngineOptions, ZevmWasmOptions, ZevmWasmSource, createTevmNode, createWasmBackend, createZevmEngine } from '@tevm/node';
+export { ConsoleLogEvent, ConsoleLogHandler, EngineEventEmitter, EngineRequest, JsonValue, NativeRpcError, ResolvedPostQuantumConfig, TevmNode, TevmNodeOptions, ZevmBackend, ZevmEngine, ZevmEngineEvents, ZevmEngineOptions, ZevmLightBackend, ZevmLightClientOptions, ZevmLightNetwork, ZevmLightStatus, ZevmWasmOptions, ZevmWasmSource, createLightClientBackend, createTevmNode, createWasmBackend, createZevmEngine } from '@tevm/node';
 export * from '@tevm/utils';
 export { http, webSocket } from 'viem';

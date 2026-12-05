@@ -1,5 +1,6 @@
 'use strict';
 
+var actions = require('@tevm/actions');
 var contract = require('@tevm/contract');
 var memoryClient = require('@tevm/memory-client');
 var node = require('@tevm/node');
@@ -8,9 +9,17 @@ var viem = require('viem');
 
 
 
+Object.defineProperty(exports, "tevmSimulate", {
+  enumerable: true,
+  get: function () { return actions.tevmSimulate; }
+});
 Object.defineProperty(exports, "NativeRpcError", {
   enumerable: true,
   get: function () { return node.NativeRpcError; }
+});
+Object.defineProperty(exports, "createLightClientBackend", {
+  enumerable: true,
+  get: function () { return node.createLightClientBackend; }
 });
 Object.defineProperty(exports, "createTevmNode", {
   enumerable: true,

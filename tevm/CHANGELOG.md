@@ -1,5 +1,37 @@
 # @tevm/contract
 
+## 2.0.0
+
+### Major Changes
+
+- 9d32c99: TEVM 2.0 GA ships the native ZEVM engine on Node.js (Node 20.11+, Bun, Deno) and zero-config WebAssembly execution in browsers and workers, replacing the retired EthereumJS runtime.
+
+  Highlights in 2.0.0:
+  - **Trustless WASM Light Client (`@tevm/node`, `@tevm/memory-client`, `tevm`):** Added `createLightClientBackend` and `createLightClient` exposing ZEVM's 441 KiB gzip consensus-verifying light client through standard viem `publicActions`.
+  - **Portable Native Loading & Non-Blocking RPC (`@tevm/node`):** Dynamic ESM fallback unlocks Node 20 LTS, Bun, and Deno without requiring `process.getBuiltinModule`, automatically uses `native.rpcAsync` when available, forwards `fork.cacheDir` / `fetch` / `hardfork` / `postQuantum` cleanly, and removes silent configuration no-ops.
+  - **ERC-20 `tevmDeal` & Open-Source `tevmSimulate` (`@tevm/actions`, `@tevm/memory-client`, `@tevm/viem`, `tevm`):** Extended `tevmDeal` with automatic ERC-20 balance storage-slot discovery (stateless `eth_call` override probing across Solidity, Vyper, Solady, and ERC-7201 layouts) and added `tevmSimulate` for multi-call bundle simulation with decoded return values, revert reasons, asset changes, and optional `prestateTracer`/`callTracer` output.
+  - **AI Agent EVM Sandbox (`@tevm/mcp`):** Added `evm_impersonate`, `evm_snapshot`, `evm_revert`, `evm_deal_erc20`, `evm_simulate_bundle`, multi-tracer `evm_trace_call` (with snapshot-replay fallback), multi-file / `foundry.toml` project compilation confined to `allowedProjectRoots`, and a bundled `SKILL.md`.
+  - **Lean Core Facade & Slim CLI (`tevm`, `@tevm/cli`):** Removed stale `1.0.0-rc.151` bundler/compiler runtime dependencies (`solc`, `effect`, `commander`, `glob`, and `tevm/bundler/*`) from `tevm` — install Solidity compiler/bundler tools from `evmts/compiler` or `evmts/tevm-bundler` as project `devDependencies`. Reduced `@tevm/cli` from 28 to 11 runtime dependencies and added `scripts/codemod/v1-to-v2.mjs` for automated TypeScript-AST migration.
+
+### Minor Changes
+
+- Re-export O(1), collision-safe `chainsById` and `getCommonByChainId(chainId)` helpers via `tevm/common`, and resolve all 700+ chains canonically in `@tevm/cli`.
+
+### Patch Changes
+
+- Updated dependencies [9d32c99]
+  - @tevm/actions@2.0.0
+  - @tevm/cli@2.0.0
+  - @tevm/common@2.0.0
+  - @tevm/contract@2.0.0
+  - @tevm/errors@2.0.0
+  - @tevm/http-client@2.0.0
+  - @tevm/memory-client@2.0.0
+  - @tevm/node@2.0.0
+  - @tevm/predeploys@2.0.0
+  - @tevm/server@2.0.0
+  - @tevm/utils@2.0.0
+
 ## 1.0.0-rc.156
 
 ### Minor Changes

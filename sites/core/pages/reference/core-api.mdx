@@ -9,16 +9,17 @@ description: Concise reference of tevm entry points, engine options, action grou
 
 | Import | Main exports |
 | --- | --- |
-| `tevm` | `createMemoryClient`, `createZevmEngine`, `createTevmNode`, `NativeRpcError`, standalone `tevm*` actions, `createContract`, viem utilities, `PREFUNDED_ACCOUNTS` |
-| `tevm/node` | `createZevmEngine`, `createTevmNode`, `NativeRpcError`, `ZevmEngine` types |
-| `tevm/memory-client` | `createMemoryClient`, `createTevmTransport`, `tevmViemActions`, `tevmReady` |
-| `tevm/actions` | Browser-safe `tevmCall`, `tevmContract`, `tevmDeploy`, `tevmDeal`, `tevmGetAccount`, `tevmSetAccount`, `tevmMine`, `tevmDumpState`, `tevmLoadState` |
+| `tevm` | `createMemoryClient`, `createLightClient`, `createZevmEngine`, `createTevmNode`, `createWasmBackend`, `createLightClientBackend`, `tevmSimulate`, `NativeRpcError`, `createContract`, viem utilities, `PREFUNDED_ACCOUNTS` |
+| `tevm/node` | `createZevmEngine`, `createTevmNode`, `createWasmBackend`, `createLightClientBackend`, `NativeRpcError`, `ZevmEngine` types |
+| `tevm/memory-client` | `createMemoryClient`, `createLightClient`, `createTevmTransport`, `tevmViemActions`, `tevmReady` |
+| `tevm/actions` | Browser-safe `tevmCall`, `tevmContract`, `tevmDeploy`, `tevmDeal` (native & ERC-20), `tevmSimulate`, `tevmGetAccount`, `tevmSetAccount`, `tevmMine`, `tevmDumpState`, `tevmLoadState` |
 | `tevm/server` | `createServer`, `createIpcServer`, `createHttpHandler`, `createWebSocketServer`, `createExpressMiddleware`, `createNextApiHandler` |
 | `tevm/http-client` | `createHttpClient` |
 | `tevm/common` | Viem chain presets and `tevmDefault` (`foundry`) |
 | `tevm/contract` | `createContract` and bundled fixtures (`SimpleContract`, `ERC20`, `ERC721`, `ErrorContract`) |
 | `tevm/utils` | Hex, bytes, ABI, RLP, signing helpers, `PREFUNDED_ACCOUNTS` |
-| `tevm/bundler/*` | Solidity plugins for Vite, Rollup, esbuild, Webpack, Rspack, and Bun |
+
+Solidity compiler and bundler plugins moved out of the core `tevm` runtime package in 2.0.0. Install packages from `evmts/compiler` or `evmts/tevm-bundler` as project `devDependencies`.
 
 ## Memory client options
 

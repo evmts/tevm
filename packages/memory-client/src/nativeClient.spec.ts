@@ -106,6 +106,17 @@ describe('native memory client', () => {
 		})
 		expect(result.txHash).toBeDefined()
 		expect(result.data).toBeUndefined()
+		const sim = await client.tevmSimulate({
+			calls: [
+				{
+					to: deployed.createdAddress!,
+					abi: parseAbi(['function answer() view returns (uint256)']),
+					functionName: 'answer',
+				},
+			],
+		})
+		expect(sim.success).toBe(true)
+		expect(sim.calls[0]?.result).toBe(42n)
 	})
 	it('supports a supplied engine and standalone viem transport', async () => {
 		const engine = createZevmEngine({ chainId: 31337 })

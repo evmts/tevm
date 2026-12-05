@@ -1,6 +1,6 @@
 {
 	"name": "@tevm/cli",
-	"version": "1.0.0-rc.156",
+	"version": "2.0.0",
 	"description": "Command-line interface for native Tevm nodes, sessions, and JSON-RPC servers",
 	"repository": {
 		"type": "git",

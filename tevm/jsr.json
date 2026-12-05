@@ -1,49 +1,35 @@
 {
-  "$schema": "https://jsr.io/schema.json",
-  "name": "@tevm/tevm",
-  "version": "1.0.0-rc.156",
-  "exports": {
-    ".": "./index.js",
-    "./actions": "./actions/index.js",
-    "./common": "./common/index.js",
-    "./contract": "./contract/index.js",
-    "./errors": "./errors/index.js",
-    "./http-client": "./http-client/index.js",
-    "./memory-client": "./memory-client/index.js",
-    "./node": "./node/index.js",
-    "./predeploys": "./predeploys/index.js",
-    "./server": "./server/index.js",
-    "./utils": "./utils/index.js"
-  },
-  "files": [
-    "**/*.js",
-    "**/*.d.ts",
-    "**/*.d.cts",
-    "*.js",
-    "*.d.ts",
-    "*.d.cts",
-    "LICENSE"
-  ],
-  "readme": "./JSR.md",
-  "exclude": [
-    "**/*.spec.ts",
-    "**/*.test.ts",
-    "**/node_modules",
-    "**/dist",
-    "**/coverage"
-  ],
-  "imports": {
-    "viem": "npm:viem@^2.58.10",
-    "@tevm/actions": "npm:@tevm/actions@^1.0.0-rc.156",
-    "@tevm/cli": "npm:@tevm/cli@^1.0.0-rc.156",
-    "@tevm/common": "npm:@tevm/common@^1.0.0-rc.156",
-    "@tevm/contract": "npm:@tevm/contract@^1.0.0-rc.156",
-    "@tevm/errors": "npm:@tevm/errors@^1.0.0-rc.156",
-    "@tevm/http-client": "npm:@tevm/http-client@^1.0.0-rc.156",
-    "@tevm/memory-client": "npm:@tevm/memory-client@^1.0.0-rc.156",
-    "@tevm/node": "npm:@tevm/node@^1.0.0-rc.156",
-    "@tevm/predeploys": "npm:@tevm/predeploys@^1.0.0-rc.156",
-    "@tevm/server": "npm:@tevm/server@^1.0.0-rc.156",
-    "@tevm/utils": "npm:@tevm/utils@^1.0.0-rc.156"
-  }
+	"$schema": "https://jsr.io/schema.json",
+	"name": "@tevm/tevm",
+	"version": "2.0.0",
+	"exports": {
+		".": "./index.js",
+		"./actions": "./actions/index.js",
+		"./common": "./common/index.js",
+		"./contract": "./contract/index.js",
+		"./errors": "./errors/index.js",
+		"./http-client": "./http-client/index.js",
+		"./memory-client": "./memory-client/index.js",
+		"./node": "./node/index.js",
+		"./predeploys": "./predeploys/index.js",
+		"./server": "./server/index.js",
+		"./utils": "./utils/index.js"
+	},
+	"files": ["**/*.js", "**/*.d.ts", "**/*.d.cts", "*.js", "*.d.ts", "*.d.cts", "LICENSE"],
+	"readme": "./JSR.md",
+	"exclude": ["**/*.spec.ts", "**/*.test.ts", "**/node_modules", "**/dist", "**/coverage"],
+	"imports": {
+		"viem": "npm:viem@^2.58.10",
+		"@tevm/actions": "npm:@tevm/actions@^2.0.0",
+		"@tevm/cli": "npm:@tevm/cli@^2.0.0",
+		"@tevm/common": "npm:@tevm/common@^2.0.0",
+		"@tevm/contract": "npm:@tevm/contract@^2.0.0",
+		"@tevm/errors": "npm:@tevm/errors@^2.0.0",
+		"@tevm/http-client": "npm:@tevm/http-client@^2.0.0",
+		"@tevm/memory-client": "npm:@tevm/memory-client@^2.0.0",
+		"@tevm/node": "npm:@tevm/node@^2.0.0",
+		"@tevm/predeploys": "npm:@tevm/predeploys@^2.0.0",
+		"@tevm/server": "npm:@tevm/server@^2.0.0",
+		"@tevm/utils": "npm:@tevm/utils@^2.0.0"
+	}
 }

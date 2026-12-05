@@ -1,6 +1,6 @@
 {
 	"name": "@tevm/core-docs",
-	"version": "1.0.0-rc.156",
+	"version": "2.0.0",
 	"private": true,
 	"type": "module",
 	"scripts": {

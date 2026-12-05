@@ -8,6 +8,7 @@ import {
 	tevmLoadState,
 	tevmMine,
 	tevmSetAccount,
+	tevmSimulate,
 } from '@tevm/actions'
 import { tevmReady } from './tevmReady.js'
 
@@ -33,8 +34,9 @@ export function tevmViemActions() {
 			tevmDumpState: () => tevmDumpState(rpc),
 			/** @param {import('viem').Hex} state */
 			tevmLoadState: (state) => tevmLoadState(rpc, state),
-			/** @param {{address: import('viem').Address; amount: bigint}} params */
-			tevmDeal: (params) => tevmDeal(rpc, params),
+			tevmDeal: /** @type {import('@tevm/actions').BoundTevmDeal} */ ((params) => tevmDeal(rpc, params)),
+			/** @param {import('@tevm/actions').SimulateParams} params */
+			tevmSimulate: (params) => tevmSimulate(rpc, params),
 		}
 	}
 }

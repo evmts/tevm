@@ -1,6 +1,6 @@
 {
 	"name": "@tevm/contract",
-	"version": "1.0.0-rc.156",
+	"version": "2.0.0",
 	"private": false,
 	"description": "Type-safe contract action creators and ABI wrappers for Tevm",
 	"keywords": [

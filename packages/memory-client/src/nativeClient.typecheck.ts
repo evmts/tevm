@@ -1,10 +1,14 @@
-import type { RpcClient } from '@tevm/actions'
+import type { DealParams, Erc20DealResult, RpcClient, SimulateResult } from '@tevm/actions'
 import { tevmContract } from '@tevm/actions'
 import type { MemoryClient } from './MemoryClient.js'
 
+type Expect<T extends true> = T
+type Not<T extends boolean> = T extends true ? false : true
+type IsAssignable<A, B> = [A] extends [B] ? true : false
+
 // Compile-only regression: ABI names, arguments and decoded results survive
 // both the standalone action and the native viem extension.
-async function assertContractTypes(client: MemoryClient, rpc: RpcClient) {
+async function assertContractTypes(client: MemoryClient, rpc: RpcClient, dealParams: DealParams) {
 	const abi = [
 		{
 			type: 'function',
@@ -19,14 +23,24 @@ async function assertContractTypes(client: MemoryClient, rpc: RpcClient) {
 	const direct = await tevmContract(rpc, { abi, address, functionName: 'double', args: [21n] })
 	const result: bigint | undefined = bound.data
 	const directResult: bigint | undefined = direct.data
-	// @ts-expect-error Decoded uint256 values are not strings.
-	const wrongResult: string = bound.data
-	// @ts-expect-error Only declared ABI functions are callable.
-	await client.tevmContract({ abi, address, functionName: 'missing', args: [21n] })
-	// @ts-expect-error uint256 arguments require bigint.
-	await tevmContract(rpc, { abi, address, functionName: 'double', args: ['21'] })
-	// @ts-expect-error Native wire values must already be JSON-safe.
-	await rpc.request({ method: 'anvil_setBalance', params: [address, 42n] })
-	return [result, directResult, wrongResult]
+	const erc20Deal: Erc20DealResult = await client.tevmDeal({ erc20: address, address, amount: 1n })
+	await client.tevmDeal({ address, amount: 1n })
+	await client.tevmDeal(dealParams)
+	const sim: SimulateResult = await client.tevmSimulate({ calls: [{ to: address, data: '0x' }] })
+	// Decoded uint256 values are not assignable to string.
+	const _notString: Expect<Not<IsAssignable<typeof bound.data, string>>> = true
+	// Only declared ABI functions are callable.
+	type BoundDoubleParams = Parameters<typeof client.tevmContract<typeof abi, 'double'>>[0]
+	const _noMissingFn: Expect<Not<IsAssignable<'missing', BoundDoubleParams['functionName']>>> = true
+	// uint256 arguments require bigint, not string.
+	type DirectDoubleParams = Parameters<typeof tevmContract<typeof abi, 'double'>>[1]
+	const _requireBigint: Expect<Not<IsAssignable<['21'], DirectDoubleParams['args']>>> = true
+	// Native wire values must already be JSON-safe.
+	const _jsonSafeWire: Expect<
+		Not<
+			IsAssignable<{ method: 'anvil_setBalance'; params: [typeof address, bigint] }, Parameters<typeof rpc.request>[0]>
+		>
+	> = true
+	return [result, directResult, erc20Deal, sim, _notString, _noMissingFn, _requireBigint, _jsonSafeWire]
 }
 void assertContractTypes

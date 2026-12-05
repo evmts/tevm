@@ -23,21 +23,21 @@ import { parseAbi } from 'viem'
 
 const client = createMemoryClient()
 try {
-  const address = '0x0000000000000000000000000000000000000123'
-  await client.tevmSetAccount({
-    address,
-    deployedBytecode: '0x602a60005260206000f3',
-  })
+	const address = '0x0000000000000000000000000000000000000123'
+	await client.tevmSetAccount({
+		address,
+		deployedBytecode: '0x602a60005260206000f3',
+	})
 
-  const result = await client.tevmContract({
-    address,
-    abi: parseAbi(['function answer() view returns (uint256)']),
-    functionName: 'answer',
-  })
+	const result = await client.tevmContract({
+		address,
+		abi: parseAbi(['function answer() view returns (uint256)']),
+		functionName: 'answer',
+	})
 
-  console.log(result.data) // 42n
+	console.log(result.data) // 42n
 } finally {
-  await client.tevmClose()
+	await client.tevmClose()
 }
 ```
 
