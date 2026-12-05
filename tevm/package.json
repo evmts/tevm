@@ -317,7 +317,7 @@
 		"@tevm/solc": "^1.0.0-rc.151",
 		"@tevm/ts-plugin": "^1.0.0-rc.151",
 		"@tevm/utils": "workspace:^",
-		"@tevm/vite-plugin": "^1.0.0-rc.151",
+		"@tevm/vite-plugin": "^2.0.0-next.103",
 		"@tevm/webpack-plugin": "^1.0.0-rc.151",
 		"commander": "^14.0.3",
 		"effect": "3.22.5",

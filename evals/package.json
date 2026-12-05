@@ -10,7 +10,7 @@
 		"check:real-projects": "node real-projects/validate-suite.mjs"
 	},
 	"dependencies": {
-		"@tevm/vite-plugin": "1.0.0-rc.151",
+		"@tevm/vite-plugin": "2.0.0-next.103",
 		"solc": "0.8.39",
 		"tevm": "1.0.0-rc.156",
 		"tsx": "4.23.15",
