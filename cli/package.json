@@ -59,7 +59,7 @@
 		"@tevm/base-bundler": "^1.0.0-rc.151",
 		"@tevm/bundler-cache": "^1.0.0-rc.151",
 		"@tevm/common": "workspace:^",
-		"@tevm/config": "^1.0.0-rc.151",
+		"@tevm/config": "^2.0.0-next.102",
 		"@tevm/contract": "workspace:^",
 		"@tevm/memory-client": "workspace:^",
 		"@tevm/server": "workspace:^",

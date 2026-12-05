@@ -303,7 +303,7 @@
 		"@tevm/cli": "workspace:^",
 		"@tevm/common": "workspace:^",
 		"@tevm/compiler": "^1.0.0-rc.151",
-		"@tevm/config": "^1.0.0-rc.151",
+		"@tevm/config": "^2.0.0-next.102",
 		"@tevm/contract": "workspace:^",
 		"@tevm/errors": "workspace:^",
 		"@tevm/esbuild-plugin": "^1.0.0-rc.151",
