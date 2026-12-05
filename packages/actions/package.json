@@ -62,7 +62,7 @@
 		"test": "vitest --watch",
 		"test:coverage": "vitest --coverage --run",
 		"test:run": "vitest run",
-		"typecheck": "tsc --noEmit"
+		"typecheck": "tsc --noEmit -p tsconfig.test.json"
 	},
 	"dependencies": {
 		"@tevm/node": "workspace:^"

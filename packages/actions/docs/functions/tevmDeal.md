@@ -1,26 +1,14 @@
 [**@tevm/actions**](../README.md)
 
-***
+# tevmDeal
 
-[@tevm/actions](../globals.md) / tevmDeal
+Set an account's native balance or an ERC-20 holder's balance.
 
-# Function: tevmDeal()
+| Parameters | Result |
+| --- | --- |
+| `{ address, amount }` | The `anvil_setBalance` RPC result |
+| `{ address, amount, erc20, slot? }` | `{ address, amount, erc20, slot }` with the verified storage key |
 
-> **tevmDeal**(`client`, `params`): `Promise`\<`JsonValue`\>
+Pass amounts as `bigint` in the asset's smallest unit. Omit `slot` to discover the ERC-20 balance word, pass a hex storage key, or pass a numeric Solidity mapping base slot. The token's total supply stays the same.
 
-Defined in: tevmDeal.js:8
-
-Set an account's native token balance.
-
-## Parameters
-
-| Parameter | Type | Description |
-| ------ | ------ | ------ |
-| `client` | [`RpcClient`](../type-aliases/RpcClient.md) | - |
-| `params` | \{ `address`: `` `0x${string}` ``; `amount`: `bigint`; \} | - |
-| `params.address` | `` `0x${string}` `` | - |
-| `params.amount` | `bigint` | - |
-
-## Returns
-
-`Promise`\<`JsonValue`\>
+ERC-20 slot discovery uses temporary `eth_call` overrides when available. When the backend rejects overrides, discovery uses snapshots. Keep exclusive access to the client and node throughout the deal when snapshot probing is possible. Serialize writes to the affected token slot through verification.

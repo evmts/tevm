@@ -13,6 +13,7 @@ const Shell = scopedShell('packages/actions')
 // need live RPC endpoints, and the vitest setup files outside the package.
 const packageJson = S.file('package.json')
 const tsconfig = S.file('tsconfig.json')
+const testTsconfig = S.file('tsconfig.test.json')
 const tsupConfig = S.file('tsup.config.ts')
 const typedocConfig = S.file('typedoc.json')
 const vitestConfig = S.file('vitest.config.ts')
@@ -24,7 +25,7 @@ const srcs = S.Filegroup({
 })
 
 const tests = S.Filegroup({
-	srcs: S.glob(['src/**/*.spec.ts', 'src/**/*.test.ts', 'src/**/__snapshots__/**']),
+	srcs: S.glob(['src/**/*.spec.ts', 'src/**/*.test.ts', 'src/**/__snapshots__/**', 'fixtures/tokens.ts']),
 })
 
 const benches = S.Filegroup({
@@ -59,8 +60,8 @@ const declarations = Shell.Build({
 
 const typecheck = Shell.Test({
 	bin: S.NodeModule.Bin('typescript', 'tsc'),
-	args: ['--noEmit'],
-	data: [srcs, deps, tsconfig],
+	args: ['--noEmit', '-p', 'tsconfig.test.json'],
+	data: [srcs, tests, deps, tsconfig, testTsconfig],
 })
 
 // Native action tests run locally without external RPC services.
