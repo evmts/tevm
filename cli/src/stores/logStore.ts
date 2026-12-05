@@ -1,4 +1,4 @@
-import { create } from 'zustand'
+import { createStore } from '../state/createStore.js'
 
 // Define log entry types
 export type LogEntry = {
@@ -16,7 +16,7 @@ export interface LogStore {
 	clearLogs: () => void
 }
 
-export const useLogStore = create<LogStore>((set) => ({
+export const useLogStore = createStore<LogStore>((set) => ({
 	logs: [],
 	nextId: 1,
 	addLog: (type, content) =>
@@ -51,7 +51,7 @@ export const useLogStore = create<LogStore>((set) => ({
 }))
 
 /**
- * Create a proxy around the request function that logs to Zustand store
+ * Create a proxy around the request function that logs to the CLI log store
  */
 export function createLoggingRequestProxy<T extends (...args: never[]) => Promise<unknown>>(
 	originalRequest: T,

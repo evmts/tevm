@@ -1,7 +1,7 @@
 import { Text } from 'ink'
-import TextInput from 'ink-text-input'
 
 import { Step } from './Step.js'
+import TextInput from './TextInput.js'
 
 type InputStep = {
 	type: 'input'
@@ -21,6 +21,7 @@ type Props = {
 	onSubmit: (value: string) => void
 }
 
+/** Render the editable field when its wizard step is active. */
 export const TextInputStep: React.FC<Props> = ({ step, value, placeholder, onSubmit, onChange, ...stepProps }) => {
 	return (
 		<Step

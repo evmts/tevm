@@ -84,7 +84,11 @@ export default function Create({ options, args: [defaultName] }: Props) {
 							viem: 'latest',
 						},
 						devDependencies: {
-							'@tevm/ts-plugin': 'latest',
+							'@tevm/base-bundler': '^1.0.0-rc.151',
+							'@tevm/bundler-cache': '^1.0.0-rc.151',
+							'@tevm/config': '^1.0.0-rc.151',
+							solc: '^0.8.39',
+							'@tevm/ts-plugin': '^1.0.0-rc.151',
 							typescript: 'latest',
 						},
 					},
@@ -107,6 +111,7 @@ export default function Create({ options, args: [defaultName] }: Props) {
 }
 `,
 			)
+			writeIfMissing(path.join(projectPath, 'tevm.config.json'), '{}\n')
 			writeIfMissing(
 				path.join(srcPath, 'Counter.sol'),
 				`// SPDX-License-Identifier: MIT

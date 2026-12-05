@@ -291,10 +291,10 @@
           "title": "Releases",
           "releases": [
             {
-              "name": "tevm@2.0.0-next.107",
+              "name": "tevm@2.0.0",
               "url": "https://github.com/evmts/tevm/releases",
-              "date": "2026-11-26",
-              "summary": "Native ZEVM engine, incremental Smithers benchmarks, fuzzing suite, and Uphill backpressure."
+              "date": "2026-12-05",
+              "summary": "GA release target with the native ZEVM engine and standalone Solidity build tooling."
             },
             {
               "name": "tevm@1.0.0-rc.151",

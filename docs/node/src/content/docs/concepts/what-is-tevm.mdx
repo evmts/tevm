@@ -11,7 +11,7 @@ Traditional local Ethereum nodes (Anvil, Hardhat Network, Ganache) run as extern
 
 1. **Zero process orchestration**: Tests, scripts, build plugins, and AI agents instantiate an isolated chain with one function call (`createMemoryClient()`). Parallel test workers never fight over TCP ports.
 2. **Native speed without leaving TypeScript**: Execution, state, crypto, and JSON-RPC routing run in Zig (ZEVM + Voltaire + Guillotine Mini) over Node-API in Node.js — or in compiled WebAssembly (`zevm.wasm`) inside browsers and workers.
-3. **One typed surface from Solidity to UI**: Combine in-process execution with `tevm/bundler/*` so `.sol` imports carry ABI types, NatSpec hover, and optional deployable bytecode across Node.js and browser bundles.
+3. **One typed surface from Solidity to UI**: Combine in-process execution with [standalone Solidity bundler plugins](/reference/bundler/) so `.sol` imports carry ABI types, NatSpec hover, and optional deployable bytecode across Node.js and browser bundles.
 
 ## When to use TEVM vs alternatives
 

@@ -77,9 +77,12 @@ describe('CLI client routing utilities', () => {
 			expect(client?.chain?.id).toBe(1)
 			expect(await client?.getBlockNumber()).toBe(42n)
 		} finally {
-			await new Promise<void>((resolve) => server.close(() => resolve()))
+			await new Promise<void>((resolve) => {
+				server.close(() => resolve())
+				server.closeAllConnections()
+			})
 		}
-	})
+	}, 15_000)
 
 	it('returns null gracefully when RPC endpoint is unreachable', async () => {
 		const client = await loadViemClient('http://127.0.0.1:1')

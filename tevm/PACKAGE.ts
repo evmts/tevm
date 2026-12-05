@@ -20,12 +20,7 @@ import { Package as pkg_utils } from '../packages/utils/PACKAGE.js'
 
 const Shell = scopedShell('tevm')
 
-// The tevm meta package: re-exports every packages/* entry point and the
-// bundler plugins from one manifest and, unlike them, commits its emit so npm
-// and JSR publish straight from the tree. The bundler plugins, compiler,
-// config, solc and ts-plugin live in evmts/tevm-bundler and resolve from the
-// registry (a semver range in package.json), so the installed node_modules
-// layer carries them instead of a workspace build edge.
+// The tevm facade re-exports the runtime packages and commits its emit for npm and JSR.
 const packageJson = S.file('package.json')
 const tsconfig = S.file('tsconfig.json')
 const tsupConfig = S.file('tsup.config.js')

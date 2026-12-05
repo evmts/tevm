@@ -17,6 +17,7 @@ export const resolveServerChain = (chainId: string): Common => {
 	return getCommonByChainId(id) ?? { ...tevmDefault, id, name: `ZEVM ${id}` }
 }
 
+/** Start a JSON-RPC server backed by a local or forked memory client. */
 export async function initializeServer({
 	port,
 	host,

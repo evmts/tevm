@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useStore } from './Store.js'
 
-describe('CLI wizard Zustand store (useStore)', () => {
+describe('CLI wizard store (useStore)', () => {
 	beforeEach(() => {
 		useStore.setState({
 			name: '',

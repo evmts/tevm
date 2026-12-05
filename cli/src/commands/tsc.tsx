@@ -1,14 +1,12 @@
 import { type ChildProcessWithoutNullStreams, spawn } from 'node:child_process'
-import { createRequire } from 'node:module'
 import { Box, Text } from 'ink'
-import Spinner from 'ink-spinner'
 import { option } from 'pastel'
 import { useEffect, useRef, useState } from 'react'
 import zod from 'zod'
 import RawOutput from '../components/RawOutput.js'
+import Spinner from '../components/Spinner.js'
 import { formatJsonFailure, formatJsonSuccess } from '../utils/output.js'
-
-const require = createRequire(import.meta.url)
+import { resolveProjectTsc } from '../utils/project-tool.js'
 
 // Add command description for help output
 export const description =
@@ -69,7 +67,14 @@ export default function Tsc({ options }: Props) {
 			args.push('--noEmit')
 		}
 
-		const tscPath = require.resolve('typescript/bin/tsc')
+		let tscPath: string
+		try {
+			tscPath = resolveProjectTsc(process.cwd(), options.project)
+		} catch (error) {
+			process.exitCode = 1
+			setState({ status: 'error', lines: [error instanceof Error ? error.message : String(error)], exitCode: 1 })
+			return
+		}
 		const child = spawn(process.execPath, [tscPath, ...args])
 		processRef.current = child
 
@@ -112,7 +117,7 @@ export default function Tsc({ options }: Props) {
 		return (
 			<Box flexDirection="column">
 				<Text>
-					<Spinner type="dots" /> Running TypeScript compiler...
+					<Spinner /> Running TypeScript compiler...
 				</Text>
 				{output ? <Text>{output}</Text> : null}
 			</Box>

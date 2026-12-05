@@ -11,20 +11,23 @@ Instead of running a separate Solidity compile step, copying ABI JSON files, and
 
 1. ### Install TEVM and viem
 
-   All bundler plugins ship inside the umbrella `tevm` package under `tevm/bundler/*`:
+   Install the runtime and add your bundler plugin as a development dependency. This example uses Vite:
 
    ```bash
    pnpm add tevm viem
+   pnpm add -D vite @tevm/vite-plugin@rc @tevm/ts-plugin@rc
    ```
 
 2. ### Register your bundler plugin
+
+   Install the plugin package shown in the import when using a different bundler.
 
    <Tabs>
    <TabItem label="Vite">
 
    ```ts title="vite.config.ts"
    import { defineConfig } from 'vite'
-   import { vitePluginTevm } from 'tevm/bundler/vite-plugin'
+   import { vitePluginTevm } from '@tevm/vite-plugin'
 
    export default defineConfig({
    	plugins: [vitePluginTevm()],
@@ -36,7 +39,7 @@ Instead of running a separate Solidity compile step, copying ABI JSON files, and
 
    ```ts title="build.ts"
    import { build } from 'esbuild'
-   import { esbuildPluginTevm } from 'tevm/bundler/esbuild-plugin'
+   import { esbuildPluginTevm } from '@tevm/esbuild-plugin'
 
    await build({
    	entryPoints: ['src/index.ts'],
@@ -50,7 +53,7 @@ Instead of running a separate Solidity compile step, copying ABI JSON files, and
    <TabItem label="Rollup">
 
    ```ts title="rollup.config.ts"
-   import { rollupPluginTevm } from 'tevm/bundler/rollup-plugin'
+   import { rollupPluginTevm } from '@tevm/rollup-plugin'
 
    export default {
    	input: 'src/index.ts',
@@ -63,7 +66,7 @@ Instead of running a separate Solidity compile step, copying ABI JSON files, and
    <TabItem label="Webpack">
 
    ```ts title="webpack.config.ts"
-   import { WebpackPluginTevm } from 'tevm/bundler/webpack-plugin'
+   import { WebpackPluginTevm } from '@tevm/webpack-plugin'
 
    export default {
    	plugins: [new WebpackPluginTevm()],
@@ -74,7 +77,7 @@ Instead of running a separate Solidity compile step, copying ABI JSON files, and
    <TabItem label="Rspack">
 
    ```ts title="rspack.config.ts"
-   import { rspackPluginTevm } from 'tevm/bundler/rspack-plugin'
+   import { rspackPluginTevm } from '@tevm/rspack-plugin'
 
    export default {
    	plugins: [rspackPluginTevm()],
@@ -86,7 +89,7 @@ Instead of running a separate Solidity compile step, copying ABI JSON files, and
 
    ```ts title="plugins.ts"
    import { plugin } from 'bun'
-   import { bunPluginTevm } from 'tevm/bundler/bun-plugin'
+   import { bunPluginTevm } from '@tevm/bun-plugin'
 
    plugin(bunPluginTevm({}))
    ```
@@ -169,7 +172,8 @@ Instead of running a separate Solidity compile step, copying ABI JSON files, and
    If your framework runs strict type-checking outside the bundler (such as Next.js `tsc` builds), generate `.ts` contract modules alongside your `.sol` files instead:
 
    ```bash
-   npx tevm gen
+   pnpm add -D @tevm/base-bundler@rc @tevm/bundler-cache@rc @tevm/config@rc solc
+   pnpm exec tevm generate contract
    ```
 
 </Steps>

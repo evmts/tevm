@@ -5,6 +5,10 @@ description: Command-line reference for the TEVM CLI (npx tevm) — sessions, RP
 
 The TEVM CLI (`tevm` / `@tevm/cli`) exposes local and forked ZEVM sessions, a JSON-RPC server, contract calls, and state cheatcodes directly from your terminal. Reach for it when a shell command or script is faster than writing a TypeScript file.
 
+Solidity commands use development tools installed in the project. Install `solc` for `tevm compile` and `tevm sol`. For `tevm generate contract`, also install `@tevm/base-bundler`, `@tevm/bundler-cache`, and `@tevm/config`. See the [bundler reference](/reference/bundler/).
+
+`tevm sol` uses the compiler from the working directory's project even when the source file is elsewhere. `tevm tsc` resolves `typescript` from the working directory or from the project selected by `--project`.
+
 ## Install & quick start
 
 Run via `npx` (bundled inside `tevm`) or install `@tevm/cli` globally:

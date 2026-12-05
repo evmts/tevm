@@ -8,7 +8,6 @@ Thin Ethereum development toolkit wrapping [ZEVM](https://github.com/evmts/zevm)
 - Thin wrapper over ZEVM's native Node-API addon (`>=24`) or any pluggable WASM-based EVM (`backend: { rpc(json), close() }`)
 - Full [viem](https://viem.sh) public, wallet, test, and TEVM convenience actions via `createMemoryClient`
 - HTTP, WebSocket, and IPC JSON-RPC server via `tevm/server` (or in-process WASM execution via `backend`)
-- Direct Solidity imports and type generation via `tevm/bundler/*` plugins
 
 ## Installation
 
@@ -55,7 +54,10 @@ try {
 - `tevm/errors` — Structured JSON-RPC, EVM, and client error classes
 - `tevm/predeploys` — Type-safe predeploy contract definitions
 - `tevm/utils` — Shared ABI, hex, and prefunded-account utilities
-- `tevm/bundler/*` — Solidity bundler plugins (Vite, esbuild, Rollup, Webpack, Rspack, Bun)
+
+## Solidity build tooling
+
+Starting in TEVM 2.0, install the Solidity compiler from [evmts/compiler](https://github.com/evmts/compiler) and any bundler plugins from [evmts/tevm-bundler](https://github.com/evmts/tevm-bundler) as project `devDependencies`. The `tevm` runtime no longer installs these tools or exports `tevm/bundler/*`. The planned integration for bundling is a VibeLang plugin.
 
 ## Documentation
 

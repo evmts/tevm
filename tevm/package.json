@@ -134,116 +134,6 @@
 				"types": "./server/index.d.cts",
 				"default": "./server/index.cjs"
 			}
-		},
-		"./bundler": {
-			"import": {
-				"types": "./bundler/index.d.ts",
-				"default": "./bundler/index.js"
-			},
-			"require": {
-				"types": "./bundler/index.d.cts",
-				"default": "./bundler/index.cjs"
-			}
-		},
-		"./bundler/base-bundler": {
-			"import": {
-				"types": "./bundler/base-bundler/index.d.ts",
-				"default": "./bundler/base-bundler/index.js"
-			},
-			"require": {
-				"types": "./bundler/base-bundler/index.d.cts",
-				"default": "./bundler/base-bundler/index.cjs"
-			}
-		},
-		"./bundler/bun-plugin": {
-			"import": {
-				"types": "./bundler/bun-plugin/index.d.ts",
-				"default": "./bundler/bun-plugin/index.js"
-			},
-			"require": {
-				"types": "./bundler/bun-plugin/index.d.cts",
-				"default": "./bundler/bun-plugin/index.cjs"
-			}
-		},
-		"./bundler/esbuild-plugin": {
-			"import": {
-				"types": "./bundler/esbuild-plugin/index.d.ts",
-				"default": "./bundler/esbuild-plugin/index.js"
-			},
-			"require": {
-				"types": "./bundler/esbuild-plugin/index.d.cts",
-				"default": "./bundler/esbuild-plugin/index.cjs"
-			}
-		},
-		"./bundler/rollup-plugin": {
-			"import": {
-				"types": "./bundler/rollup-plugin/index.d.ts",
-				"default": "./bundler/rollup-plugin/index.js"
-			},
-			"require": {
-				"types": "./bundler/rollup-plugin/index.d.cts",
-				"default": "./bundler/rollup-plugin/index.cjs"
-			}
-		},
-		"./bundler/rspack-plugin": {
-			"import": {
-				"types": "./bundler/rspack-plugin/index.d.ts",
-				"default": "./bundler/rspack-plugin/index.js"
-			},
-			"require": {
-				"types": "./bundler/rspack-plugin/index.d.cts",
-				"default": "./bundler/rspack-plugin/index.cjs"
-			}
-		},
-		"./bundler/vite-plugin": {
-			"import": {
-				"types": "./bundler/vite-plugin/index.d.ts",
-				"default": "./bundler/vite-plugin/index.js"
-			},
-			"require": {
-				"types": "./bundler/vite-plugin/index.d.cts",
-				"default": "./bundler/vite-plugin/index.cjs"
-			}
-		},
-		"./bundler/webpack-plugin": {
-			"import": {
-				"types": "./bundler/webpack-plugin/index.d.ts",
-				"default": "./bundler/webpack-plugin/index.js"
-			},
-			"require": {
-				"types": "./bundler/webpack-plugin/index.d.cts",
-				"default": "./bundler/webpack-plugin/index.cjs"
-			}
-		},
-		"./bundler/compiler": {
-			"import": {
-				"types": "./bundler/compiler/index.d.ts",
-				"default": "./bundler/compiler/index.js"
-			},
-			"require": {
-				"types": "./bundler/compiler/index.d.cts",
-				"default": "./bundler/compiler/index.cjs"
-			}
-		},
-		"./bundler/config": {
-			"import": {
-				"types": "./bundler/config/index.d.ts",
-				"default": "./bundler/config/index.js"
-			},
-			"require": {
-				"types": "./bundler/config/index.d.cts",
-				"default": "./bundler/config/index.cjs"
-			}
-		},
-		"./bundler/solc": {
-			"import": {
-				"types": "./bundler/solc/index.d.ts",
-				"default": "./bundler/solc/index.js"
-			},
-			"require": {
-				"types": "./bundler/solc/index.d.cts",
-				"default": "./bundler/solc/index.cjs"
-			}
 		}
 	},
 	"main": "index.cjs",
@@ -265,17 +155,6 @@
 		"http-client",
 		"server",
 		"utils",
-		"bundler/index*",
-		"bundler/base-bundler",
-		"bundler/bun-plugin",
-		"bundler/compiler",
-		"bundler/config",
-		"bundler/solc",
-		"bundler/esbuild-plugin",
-		"bundler/rollup-plugin",
-		"bundler/rspack-plugin",
-		"bundler/vite-plugin",
-		"bundler/webpack-plugin",
 		"JSR.md",
 		"jsr.json"
 	],
@@ -297,32 +176,16 @@
 	},
 	"dependencies": {
 		"@tevm/actions": "workspace:^",
-		"@tevm/base-bundler": "^1.0.0-rc.151",
-		"@tevm/bun-plugin": "^1.0.0-rc.151",
-		"@tevm/bundler-cache": "^1.0.0-rc.151",
 		"@tevm/cli": "workspace:^",
 		"@tevm/common": "workspace:^",
-		"@tevm/compiler": "^1.0.0-rc.151",
-		"@tevm/config": "^1.0.0-rc.151",
 		"@tevm/contract": "workspace:^",
 		"@tevm/errors": "workspace:^",
-		"@tevm/esbuild-plugin": "^1.0.0-rc.151",
 		"@tevm/http-client": "workspace:^",
 		"@tevm/memory-client": "workspace:^",
 		"@tevm/node": "workspace:^",
 		"@tevm/predeploys": "workspace:^",
-		"@tevm/rollup-plugin": "^1.0.0-rc.151",
-		"@tevm/rspack-plugin": "^1.0.0-rc.151",
 		"@tevm/server": "workspace:^",
-		"@tevm/solc": "^1.0.0-rc.151",
-		"@tevm/ts-plugin": "^1.0.0-rc.151",
-		"@tevm/utils": "workspace:^",
-		"@tevm/vite-plugin": "^1.0.0-rc.151",
-		"@tevm/webpack-plugin": "^1.0.0-rc.151",
-		"commander": "^14.0.3",
-		"effect": "3.22.5",
-		"glob": "^13.0.7",
-		"solc": "^0.8.39"
+		"@tevm/utils": "workspace:^"
 	},
 	"devDependencies": {
 		"@tevm/tsconfig": "workspace:^",

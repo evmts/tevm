@@ -1,26 +1,26 @@
 ---
 title: Bundler plugins
-description: Reference for tevm/bundler/* plugins (Vite, esbuild, Rollup, Webpack, Rspack, Bun), @tevm/ts-plugin, tevm.config.json, and codegen.
+description: Reference for standalone Solidity bundler plugins (Vite, esbuild, Rollup, Webpack, Rspack, Bun), @tevm/ts-plugin, tevm.config.json, and codegen.
 ---
 
-TEVM bundler plugins compile `.sol` and `.s.sol` imports into typed ES modules at build time using `@tevm/base-bundler` and `solc`. The bundler packages live in [evmts/tevm-bundler](https://github.com/evmts/tevm-bundler) and are re-exported under `tevm/bundler/*`.
+TEVM bundler plugins compile `.sol` and `.s.sol` imports into typed ES modules at build time using `@tevm/base-bundler` and `solc`. In TEVM 2.0, add tooling from [evmts/compiler](https://github.com/evmts/compiler) and [evmts/tevm-bundler](https://github.com/evmts/tevm-bundler) as project `devDependencies`. The core runtime installs neither the compiler nor the bundler packages. A VibeLang plugin is planned for the bundler integration.
 
 ## Available plugins
 
-| Bundler | Umbrella subpath | Export | Usage |
+| Bundler | Development dependency | Export | Usage |
 | --- | --- | --- | --- |
-| **Vite** | `tevm/bundler/vite-plugin` | `vitePluginTevm` | `vitePluginTevm()` |
-| **esbuild** | `tevm/bundler/esbuild-plugin` | `esbuildPluginTevm` | `esbuildPluginTevm()` |
-| **Rollup** | `tevm/bundler/rollup-plugin` | `rollupPluginTevm` | `rollupPluginTevm()` |
-| **Webpack** | `tevm/bundler/webpack-plugin` | `WebpackPluginTevm` | `new WebpackPluginTevm()` |
-| **Rspack** | `tevm/bundler/rspack-plugin` | `rspackPluginTevm` | `rspackPluginTevm()` |
-| **Bun** | `tevm/bundler/bun-plugin` | `bunPluginTevm` | `plugin(bunPluginTevm({}))` |
+| **Vite** | `@tevm/vite-plugin` | `vitePluginTevm` | `vitePluginTevm()` |
+| **esbuild** | `@tevm/esbuild-plugin` | `esbuildPluginTevm` | `esbuildPluginTevm()` |
+| **Rollup** | `@tevm/rollup-plugin` | `rollupPluginTevm` | `rollupPluginTevm()` |
+| **Webpack** | `@tevm/webpack-plugin` | `WebpackPluginTevm` | `new WebpackPluginTevm()` |
+| **Rspack** | `@tevm/rspack-plugin` | `rspackPluginTevm` | `rspackPluginTevm()` |
+| **Bun** | `@tevm/bun-plugin` | `bunPluginTevm` | `plugin(bunPluginTevm({}))` |
 
-Additional lower-level subpaths re-exported from `tevm`:
-- `tevm/bundler/base-bundler`
-- `tevm/bundler/compiler`
-- `tevm/bundler/config`
-- `tevm/bundler/solc`
+Additional standalone packages:
+- `@tevm/base-bundler`
+- `@tevm/compiler`
+- `@tevm/config`
+- `@tevm/solc`
 
 :::caution[Webpack uses a class constructor]
 Every bundler plugin is a lowercase factory function **except** Webpack, which exports the class `WebpackPluginTevm` and must be constructed with `new WebpackPluginTevm()`.
@@ -71,13 +71,16 @@ In VS Code, select **Use Workspace Version** under **TypeScript: Select TypeScri
 - **`*.sol`**: Emits ABI and typed `read` / `write` / `events` action creators only (smallest bundle for frontend apps).
 - **`*.s.sol`**: Includes deployable creation `bytecode` and `deployedBytecode` alongside ABI types (for tests, scripts, and in-process deployment).
 
-## Codegen alternative (`npx tevm gen`)
+## Static code generation
 
 If your build pipeline runs standalone `tsc` checks that do not load TypeScript language service plugins (such as Next.js production builds), pre-generate `.ts` modules next to each Solidity file:
 
 ```bash
-npx tevm gen
+pnpm add -D @tevm/base-bundler@rc @tevm/bundler-cache@rc @tevm/config@rc solc
+pnpm exec tevm generate contract
 ```
+
+The `tevm compile` command uses the project's `solc` devDependency and writes JSON artifacts under `artifacts/`.
 
 ## Troubleshooting
 

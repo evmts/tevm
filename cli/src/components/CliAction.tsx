@@ -1,7 +1,7 @@
 import { Box, Text, useApp } from 'ink'
-import Spinner from 'ink-spinner'
 import { useEffect } from 'react'
 import RawOutput from './RawOutput.js'
+import Spinner from './Spinner.js'
 
 export interface CliActionProps {
 	// Results
@@ -18,7 +18,7 @@ export interface CliActionProps {
 	actionError?: Error | null
 
 	// Options and context
-	options?: Record<string, any>
+	options?: Record<string, unknown>
 	actionName?: string
 	targetName?: string // Name of the target (address, contract, etc.)
 	successMessage?: string
@@ -63,7 +63,7 @@ export default function CliAction({
 		return (
 			<Box>
 				<Text>
-					<Spinner type="dots" /> Installing dependencies...
+					<Spinner /> Installing dependencies...
 				</Text>
 			</Box>
 		)
@@ -74,7 +74,7 @@ export default function CliAction({
 		return (
 			<Box>
 				<Text>
-					<Spinner type="dots" /> {isActionLoading && targetName ? `Processing ${targetName}...` : 'Processing...'}
+					<Spinner /> {isActionLoading && targetName ? `Processing ${targetName}...` : 'Processing...'}
 				</Text>
 			</Box>
 		)

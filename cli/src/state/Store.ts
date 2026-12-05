@@ -1,4 +1,4 @@
-import { create } from 'zustand'
+import { createStore } from './createStore.js'
 import type { State } from './State.js'
 
 export type Store = State & {
@@ -7,7 +7,7 @@ export type Store = State & {
 	selectAndContinue: (params: { name: keyof State; value: string | boolean; nextPage?: boolean }) => void
 }
 
-export const useStore = create<Store>((set) => ({
+export const useStore = createStore<Store>((set) => ({
 	name: '',
 	currentStep: 0,
 	path: '.',

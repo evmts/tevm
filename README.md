@@ -140,7 +140,9 @@ This repository holds the native engine host: `packages/*`, `extensions/viem`, t
 | `@tevm/ethers`                                                                                                                                                                                                                                                                                                                                                      | [evmts/tevm-ethers](https://github.com/evmts/tevm-ethers)     |
 | Example apps                                                                                                                                                                                                                                                                                                                                                        | [evmts/tevm-examples](https://github.com/evmts/tevm-examples) |
 
-The `tevm` facade and `cli/` consume the bundler packages from the npm registry (`^1.0.0-rc.151`), so `tevm/bundler/*` keeps working without a workspace copy. This repository has no Cargo workspace. The Rust toolchain is still required because ZEVM's addon build runs `cargo` for Voltaire's Rust crypto.
+In TEVM 2.0, install Solidity compilers from [evmts/compiler](https://github.com/evmts/compiler) and bundler plugins from [evmts/tevm-bundler](https://github.com/evmts/tevm-bundler) as project `devDependencies`. The core runtime no longer installs these tools or exports `tevm/bundler/*`. The planned integration for Solidity bundling is a VibeLang plugin. See the [TEVM 2.0 migration guide](docs/node/src/content/docs/guides/migration.mdx).
+
+The Rust toolchain is required because ZEVM's addon build runs `cargo` for Voltaire's Rust crypto.
 
 ### Copies still kept here
 

@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
 import { argument, option } from 'pastel'
 import { z } from 'zod'
 import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
+import { compileSoliditySource } from '../utils/compile-solidity.js'
 
 export const description =
 	'Compile a Solidity file, deploy it locally, and call one function\nExample: tevm sol Counter.sol --function number --json'
@@ -90,6 +89,7 @@ function parseArray(value: string, label: string): unknown[] {
 	return parsed
 }
 
+/** Compile a Solidity file with the project's compiler, deploy the contract, and call a function. */
 export default function Sol({ args: [source], options }: Props) {
 	const actionResult = useAction<SolParams, SolResult>({
 		actionName: 'sol',
@@ -112,36 +112,10 @@ export default function Sol({ args: [source], options }: Props) {
 			from: options.from as `0x${string}`,
 		}),
 		executeAction: async (client, params: SolParams): Promise<SolResult> => {
-			const solc = (await import('solc')).default
-			const absoluteSource = path.resolve(params.source)
-			const sourceName = path.basename(absoluteSource)
-			const input = {
-				language: 'Solidity',
-				sources: {
-					[sourceName]: { content: readFileSync(absoluteSource, 'utf8') },
-				},
-				settings: {
-					outputSelection: {
-						'*': {
-							'*': ['abi', 'evm.bytecode'],
-						},
-					},
-				},
-			}
-			const output = JSON.parse(solc.compile(JSON.stringify(input)))
-			const errors = (output.errors ?? []).filter((error: { severity?: string }) => error.severity === 'error')
-			if (errors.length > 0) {
-				throw new Error(errors.map((error: { formattedMessage?: string }) => error.formattedMessage).join('\n'))
-			}
-			const contracts = output.contracts?.[sourceName] as Record<string, any> | undefined
-			const contractName = params.contract ?? Object.keys(contracts ?? {})[0]
-			const artifact = contractName ? contracts?.[contractName] : undefined
-			if (!contractName || !artifact) {
-				throw new Error(`No compiled contract found in ${params.source}`)
-			}
+			const { contractName, abi, bytecode } = compileSoliditySource(process.cwd(), params.source, params.contract)
 			const deployment = await client.tevmDeploy({
-				abi: artifact.abi,
-				bytecode: `0x${artifact.evm.bytecode.object}`,
+				abi,
+				bytecode,
 				args: params.constructorArgs,
 				from: params.from,
 				skipBalance: true,
@@ -149,9 +123,9 @@ export default function Sol({ args: [source], options }: Props) {
 			if (!deployment.createdAddress) {
 				throw new Error('Deployment did not return a contract address')
 			}
-			await client.tevmMine({ blockCount: 1 })
+			await client.tevmMine({ blocks: 1 })
 			const call = await client.tevmContract({
-				abi: artifact.abi,
+				abi,
 				functionName: params.functionName,
 				args: params.args,
 				to: deployment.createdAddress,

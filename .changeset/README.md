@@ -7,9 +7,10 @@ find the full documentation for it [in our repository](https://github.com/change
 We have a quick list of common questions to get you started engaging with this project in
 [our documentation](https://github.com/changesets/changesets/blob/main/docs/common-questions.md)
 
-## Promote the current RC to 1.0.0
+## Cut the TEVM 2.0.0 GA release
 
-1. Confirm that npm serves `@evmts/zevm@0.1.0` and the platform packages listed in its optional dependencies. The native release is tracked in [evmts/tevm#2103](https://github.com/evmts/tevm/issues/2103).
-2. Open [prerelease-exit](https://github.com/evmts/tevm/actions/workflows/prerelease-exit.yml), choose **Run workflow**, and select `main` for both the workflow ref and the release branch. The workflow installs the published native dependency in an isolated directory, verifies pending transaction lookup and block filter support, and opens a PR that changes the pre-mode marker to `exit`.
-3. Review and merge the exit PR. The next `prerelease` run on `main` opens or refreshes the Changesets version PR. Confirm that it removes `.changeset/pre.json`, sets `tevm` and its fixed group to `1.0.0`, and synchronizes `tevm/jsr.json` and the lockfile. Merge after the checks pass.
-4. Open [release](https://github.com/evmts/tevm/actions/workflows/release.yml), choose **Run workflow** on the versioned `main`, and approve the `npm-release` environment when prompted. Verify `npm view tevm@latest version` returns `1.0.0`. JSR publication has its own workflow.
+The current fixed group starts at `1.0.0-rc.156`. Under Changesets' semver rules a major bump directly from that prerelease produces `1.0.0`. The GA version commit starts from a local `1.0.0` baseline and applies the queued major changeset in the same reviewed commit.
+
+1. In the release integration checkout, set the version of `tevm` and each public workspace package named in `tevm-two-ga.md` to `1.0.0`. Keep `workspace:^` dependencies and the sibling ZEVM manifests intact. Do not land this intermediate baseline on a release branch.
+2. After all four v2 tracks merge, update `evals/package.json` to use `workspace:^` for `tevm` and derive eval prompts and result metadata from the installed version. Update the `sites/core` API example and run its sample verifier against the packed GA candidate in an isolated install. Run `pnpm release:version` in the release checkout. Review all 17 public TEVM manifests and `tevm/jsr.json` for `2.0.0`, then land the manifests, generated changelogs, eval and core-site changes, and regenerated `pnpm-lock.yaml` in one integration commit. Changesets consumes the GA changeset in that commit.
+3. Run a frozen install, `pnpm release:verify`, and `pnpm release:verify:test` against the versioned candidate. The release workflow needs the protected `npm-release` environment and the published native packages listed in `@evmts/zevm`'s optional dependencies.

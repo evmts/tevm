@@ -1,8 +1,7 @@
 import { relative } from 'node:path'
 import { Box, Text } from 'ink'
-import Spinner from 'ink-spinner'
-
 import type { Store } from '../state/Store.js'
+import Spinner from './Spinner.js'
 import Table from './Table.js'
 
 type Props = {
@@ -23,7 +22,7 @@ export const Creating: React.FC<Props> = ({ store }) => {
 			/>
 			<Box>
 				<Text>
-					<Spinner type="dots" /> Creating project...
+					<Spinner /> Creating project...
 				</Text>
 			</Box>
 		</Box>

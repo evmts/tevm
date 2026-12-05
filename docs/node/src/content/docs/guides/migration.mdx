@@ -1,11 +1,22 @@
 ---
-title: Migrating from the JS engine
+title: Migrating to TEVM 2.0
 description: Complete before-and-after mapping from the legacy EthereumJS-based TEVM engine to the native ZEVM and WebAssembly engine.
 ---
 
 TEVM replaced its legacy JavaScript (EthereumJS) execution engine with **ZEVM** (Voltaire primitives/state + Guillotine Mini bytecode execution), running natively via Node-API in Node.js (`>= 22.12`) and via WebAssembly (`@evmts/zevm/browser`) in browsers and workers.
 
 This guide maps every changed option, action signature, and removed internal package to its current replacement.
+
+## Automate the literal option updates
+
+From a TEVM source checkout, preview edits to your project's JavaScript and TypeScript sources:
+
+```bash
+node scripts/codemod/v1-to-v2.mjs --dry-run /path/to/project/src
+node scripts/codemod/v1-to-v2.mjs /path/to/project/src
+```
+
+The second command writes the changes. The codemod follows TEVM imports and recognizable client bindings to update literal factory options and action arguments. It reports full-storage replacement, ambiguous options, mining interval units, `getVm()`, `fork.transport`, and old bundler imports with their source locations for manual migration.
 
 ## Configuration changes
 
@@ -14,9 +25,12 @@ This guide maps every changed option, action signature, and removed internal pac
 | `miningConfig: { type: 'manual' }` | `mining: { auto: false }` | Automining is `true` by default. |
 | `miningConfig: { type: 'auto' }` | `mining: { auto: true }` *(default)* | Omit `mining` for automining. |
 | `miningConfig: { type: 'interval', blockTime: 5 }` | `mining: { auto: false, interval: 5 }` | `interval` is whole seconds (`0` disables the timer). |
+| `mining: { interval: 5_000 }` | `mining: { auto: false, interval: 5 }` | V1 `mining.interval` used milliseconds. Divide legacy values by 1,000 and choose a supported whole-second interval if needed. |
 | `fork: { transport: http(url)({}), blockTag: 20_000_000n }` | `fork: { url, blockNumber: 20_000_000 }` | `blockNumber` is an unsigned safe integer `number`. Local chain starts at height `0`. |
 | `client.tevmMine({ blockCount: 2 })` | `client.tevmMine({ blocks: 2 })` | Matches viem's `client.mine({ blocks: 2 })`. |
 | *(no cleanup required)* | `await client.tevmClose()` | Required to free native/WASM handles and stop interval threads. |
+
+The `mining.interval` spelling exists in both versions. The codemod reports this option for review and preserves its value. Copying `5_000` from v1 into v2 would change a five-second interval to 5,000 seconds.
 
 ## State, tracing & action changes
 
@@ -26,11 +40,17 @@ This guide maps every changed option, action signature, and removed internal pac
 | `await client.tevmLoadState({ state })` | `await client.tevmLoadState(blob)` | Takes the hex string directly. Incompatible with v1 JS dumps. |
 | `tevmCall({ createTrace: true, onStep })` | `client.transport.tevm.request({ method: 'debug_traceCall', ... })` | Native Guillotine Mini opcode trace (`structLogs`, capped at 100,000 steps). |
 | `tevmCall({ stateOverrideSet })` | `tevmCall({ stateOverride })` | Uses standard `eth_call` wire override shape. |
-| `tevmSetAccount({ state: { ... } })` | `tevmSetAccount({ storage: { ... } })` | Dispatches per-field native setters; wrap in `snapshot()`/`revert()` for atomicity. |
+| `tevmSetAccount({ stateDiff })` | `tevmSetAccount({ storage: stateDiff })` | Patches the supplied slots and preserves the other slots. |
+| `tevmSetAccount({ state })` | Clear the account's existing storage explicitly before applying the replacement slots. | V1 cleared every slot before applying `state`, including when `state` was empty. V2 `storage` only applies individual slot updates. |
 | `tevmDeal({ account, amount })` | `tevmDeal({ address, amount })` | Sets native ETH balance via `anvil_setBalance`. |
+| `tevmDeal({ erc20, account, amount })` | `tevmDeal({ erc20, address, amount })` | Sets the ERC-20 token balance for the address. |
 | `callHandler(node)(params)` | `tevmCall(client, params)` | Standalone actions live in `tevm` and `tevm/actions` and accept any `RpcClient`. |
 | `createTevmNode().extend(requestEip1193())` | `createZevmEngine()` / `createTevmNode()` | `request()` and `rpc()` are built directly into the engine; decorators were removed. |
 | `new BrowserProvider(client)` | `TevmProvider.createMemoryProvider()` (`@tevm/ethers`) | `new BrowserProvider(client, undefined, { cacheTimeout: -1 })` also works. |
+
+## Solidity build tooling
+
+TEVM 2.0 removes the `tevm/bundler/*` entry points and compiler and bundler packages from the core runtime. Install the Solidity compiler from [evmts/compiler](https://github.com/evmts/compiler) and the plugins from [evmts/tevm-bundler](https://github.com/evmts/tevm-bundler) as project `devDependencies`. Replace imports such as `tevm/bundler/vite-plugin` with `@tevm/vite-plugin`. The planned integration for bundling is a VibeLang plugin. See the [bundler reference](/reference/bundler/) for package names and CLI setup.
 
 ## Browser execution
 

@@ -1,6 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
 import { Box, Text, useInput } from 'ink'
-import Spinner from 'ink-spinner'
 import { option } from 'pastel'
 import { useState } from 'react'
 import zod from 'zod'
@@ -9,6 +7,8 @@ import ActionTab from '../components/ActionTab.js'
 import HomeTab from '../components/HomeTab.js'
 import LogViewer from '../components/LogViewer.js'
 import RawOutput from '../components/RawOutput.js'
+import Spinner from '../components/Spinner.js'
+import { useCommandTask } from '../hooks/useCommandTask.js'
 import { formatJsonFailure, formatJsonSuccess } from '../utils/output.js'
 import { initializeServer } from '../utils/server.js'
 // Import action components
@@ -120,27 +120,7 @@ export default function Serve({ options }: Props) {
 		{ name: 'Logs', component: LogViewer },
 	]
 
-	// Use React Query to start and manage the server
-	const { isLoading, isError, error } = useQuery({
-		queryKey: ['server', options],
-		queryFn: async () => {
-			return initializeServer({
-				port: options.port,
-				host: options.host,
-				chainId: options.chainId,
-				fork: options.fork,
-				forkBlockNumber: options.forkBlockNumber,
-				loggingLevel: options.loggingLevel,
-				verbose: options.verbose,
-			})
-		},
-		retry: false,
-		refetchOnWindowFocus: false,
-		refetchOnReconnect: false,
-		enabled: true,
-		staleTime: Infinity,
-		gcTime: 0,
-	})
+	const { isLoading, error } = useCommandTask(JSON.stringify(options), () => initializeServer(options))
 
 	// Handle keyboard navigation and interaction
 	useInput(
@@ -175,7 +155,7 @@ export default function Serve({ options }: Props) {
 			<Box>
 				<Text>
 					<Text color="green">
-						<Spinner type="dots" />
+						<Spinner />
 					</Text>
 					{' Starting server...'}
 				</Text>
@@ -184,7 +164,7 @@ export default function Serve({ options }: Props) {
 	}
 
 	// Display error state if server failed to start
-	if (isError) {
+	if (error) {
 		if (json) {
 			return <RawOutput value={formatJsonFailure('serve', error)} exitCode={1} />
 		}

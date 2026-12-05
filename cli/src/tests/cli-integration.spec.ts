@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -13,12 +13,12 @@ const packageDirectory = fileURLToPath(new URL('../../', import.meta.url))
 type CliOutput = {
 	ok: boolean
 	command: string
-	result?: any
+	result?: unknown
 	error?: { message: string }
 	session?: string
 }
 
-function runCli(args: string[], cwd: string, sessionDirectory: string): CliOutput {
+function runCliProcess(args: string[], cwd: string, sessionDirectory: string) {
 	const result = spawnSync(process.execPath, [cliPath, ...args], {
 		cwd,
 		encoding: 'utf8',
@@ -33,6 +33,11 @@ function runCli(args: string[], cwd: string, sessionDirectory: string): CliOutpu
 	if (result.error) {
 		throw result.error
 	}
+	return result
+}
+
+function runCli(args: string[], cwd: string, sessionDirectory: string): CliOutput {
+	const result = runCliProcess(args, cwd, sessionDirectory)
 	const output = result.stdout.trim()
 	if (!output) {
 		throw new Error(`CLI produced no JSON. stderr: ${result.stderr}`)
@@ -54,9 +59,9 @@ const answerAbi = JSON.stringify([
 	},
 ])
 
-function expectOk(output: CliOutput, command: string) {
-	expect(output).toMatchObject({ ok: true, command })
-	return output.result
+function expectOk<Result = unknown>(output: CliOutput, command: string): Result {
+	expect(output, output.error?.message).toMatchObject({ ok: true, command })
+	return output.result as Result
 }
 
 async function freePort() {
@@ -204,10 +209,31 @@ describe('CLI integration', () => {
 		)
 	}, 180_000)
 
-	it('creates, compiles, generates, and type-checks a real Solidity project', () => {
+	it.for([
+		{ args: ['compile'], tool: 'solc' },
+		{ args: ['generate', 'contract'], tool: '@tevm/base-bundler' },
+	])(
+		'exits with status 1 in human output when $tool is missing',
+		({ args, tool }, { onTestFinished }) => {
+			const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-missing-tools-'))
+			onTestFinished(() => rmSync(scratch, { recursive: true, force: true }))
+			mkdirSync(path.join(scratch, 'src'))
+			writeFileSync(path.join(scratch, 'package.json'), JSON.stringify({ private: true }))
+			writeFileSync(path.join(scratch, 'src', 'Counter.sol'), 'pragma solidity ^0.8.20; contract Counter {}')
+
+			const result = runCliProcess(args, scratch, path.join(scratch, 'sessions'))
+			const output = result.stdout + result.stderr
+			expect(result.status, output).toBe(1)
+			expect(output).toContain(`Install ${tool} in the project devDependencies`)
+		},
+		60_000,
+	)
+
+	it('creates, compiles, generates, and type-checks a real Solidity project', ({ onTestFinished }) => {
 		const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-create-'))
 		const sessions = path.join(scratch, 'sessions')
 		const project = path.join(scratch, 'app')
+		onTestFinished(() => rmSync(scratch, { recursive: true, force: true }))
 		const output = runCli(['create', project, '--json'], packageDirectory, sessions)
 
 		expect(output).toMatchObject({
@@ -217,36 +243,66 @@ describe('CLI integration', () => {
 		})
 		expect(existsSync(path.join(project, 'src', 'Counter.sol'))).toBe(true)
 
-		const compile = expectOk(runCli(['compile', '--json'], project, sessions), 'compile')
+		const manifest = JSON.parse(readFileSync(path.join(project, 'package.json'), 'utf8'))
+		const tools = ['solc', '@tevm/base-bundler', '@tevm/bundler-cache', '@tevm/config']
+		for (const tool of tools) {
+			expect(manifest.devDependencies).toHaveProperty([tool])
+			expect(manifest.dependencies).not.toHaveProperty([tool])
+		}
+		expect(runCli(['compile', '--json'], project, sessions)).toMatchObject({
+			ok: false,
+			error: { message: expect.stringContaining('Install solc in the project devDependencies') },
+		})
+		for (const tool of tools) {
+			const installed = path.join(project, 'node_modules', tool)
+			mkdirSync(path.dirname(installed), { recursive: true })
+			symlinkSync(path.join(packageDirectory, 'node_modules', tool), installed, 'junction')
+		}
+
+		const compile = expectOk<{ artifacts: string[] }>(runCli(['compile', '--json'], project, sessions), 'compile')
 		expect(compile.artifacts).toContain('artifacts/Counter.json')
 		const artifact = JSON.parse(readFileSync(path.join(project, 'artifacts', 'Counter.json'), 'utf8'))
-		expect(artifact.abi.some((item: any) => item.name === 'increment')).toBe(true)
+		expect(artifact.abi.some((item: { name?: string }) => item.name === 'increment')).toBe(true)
 		expect(artifact.bytecode).toMatch(/^0x[0-9a-f]+$/)
 
-		const generated = expectOk(
+		const generated = expectOk<{ files: string[] }>(
 			runCli(['generate', 'contract', 'Counter', '--dir', project, '--force', '--json'], project, sessions),
 			'generate',
 		)
 		expect(generated.files).toContain(path.join(project, 'src', 'Counter.sol.ts'))
 		expect(readFileSync(path.join(project, 'src', 'Counter.sol.ts'), 'utf8')).toContain('createContract')
+		const externalSource = path.join(scratch, 'Counter.sol')
+		writeFileSync(externalSource, readFileSync(path.join(project, 'src', 'Counter.sol')))
+		expect(
+			expectOk(runCli(['sol', externalSource, '--function', 'number', '--json'], project, sessions), 'sol'),
+		).toMatchObject({ contract: 'Counter', address: expect.stringMatching(/^0x[0-9a-f]{40}$/i), data: '0' })
 
+		symlinkSync(
+			path.join(packageDirectory, 'node_modules', 'typescript'),
+			path.join(project, 'node_modules', 'typescript'),
+			'junction',
+		)
 		writeFileSync(
 			path.join(project, 'tsconfig.cli.json'),
 			`${JSON.stringify({ compilerOptions: { noEmit: true, strict: true }, include: ['check.ts'] }, null, 2)}\n`,
 		)
 		writeFileSync(path.join(project, 'check.ts'), 'const answer: number = 42\nvoid answer\n')
-		const tsc = expectOk(
-			runCli(['tsc', '--project', 'tsconfig.cli.json', '--check', '--json'], project, sessions),
+		const tsc = expectOk<{ exitCode: number }>(
+			runCli(['tsc', '--project', 'app/tsconfig.cli.json', '--check', '--json'], scratch, sessions),
 			'tsc',
 		)
 		expect(tsc.exitCode).toBe(0)
+		expect(runCli(['tsc', '--check', '--json'], scratch, sessions)).toMatchObject({
+			ok: false,
+			error: { message: expect.stringContaining('Install typescript in the project devDependencies') },
+		})
 	}, 180_000)
 
 	it('deploys and exercises contracts, filters, access lists, simulations, and multicalls', () => {
 		const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-contracts-'))
 		const sessions = path.join(scratch, 'sessions')
 		runCli(['session', 'local', '--local', '--json'], packageDirectory, sessions)
-		const deployed = expectOk(
+		const deployed = expectOk<{ createdAddress: string }>(
 			runCli(
 				[
 					'deploy',
@@ -265,13 +321,13 @@ describe('CLI integration', () => {
 		expect(deployed.createdAddress).toMatch(/^0x[0-9A-Fa-f]{40}$/)
 		const address = deployed.createdAddress
 
-		const call = expectOk(
+		const call = expectOk<{ rawData: string }>(
 			runCli(['call', '--to', address, '--session', 'local', '--run', '--json'], packageDirectory, sessions),
 			'call',
 		)
 		expect(call.rawData).toBe(`0x${'0'.repeat(62)}2a`)
 
-		const contract = expectOk(
+		const contract = expectOk<{ data: string }>(
 			runCli(
 				[
 					'contract',
@@ -316,7 +372,7 @@ describe('CLI integration', () => {
 		).toBe('42')
 
 		const contracts = JSON.stringify([{ address, abi: JSON.parse(answerAbi), functionName: 'answer' }])
-		const multicall = expectOk(
+		const multicall = expectOk<string[]>(
 			runCli(
 				['multicall', '--contracts', contracts, '--session', 'local', '--run', '--json'],
 				packageDirectory,
@@ -327,7 +383,7 @@ describe('CLI integration', () => {
 		expect(multicall[0]).toBe('42')
 
 		expect(
-			expectOk(
+			expectOk<{ gasUsed: string }>(
 				runCli(
 					['action', 'create-access-list', '--to', address, '--session', 'local', '--run', '--json'],
 					packageDirectory,
@@ -336,7 +392,7 @@ describe('CLI integration', () => {
 				'create-access-list',
 			).gasUsed,
 		).toMatch(/^\d+$/)
-		const simulated = expectOk(
+		const simulated = expectOk<{ results: { status: string; data: string }[] }>(
 			runCli(
 				[
 					'action',
@@ -360,7 +416,7 @@ describe('CLI integration', () => {
 			['create-event-filter', ['--address', address, '--from-block', 'latest', '--to-block', 'latest']],
 			['create-contract-event-filter', ['--address', address, '--from-block', 'latest', '--to-block', 'latest']],
 		] as const) {
-			const filter = expectOk(
+			const filter = expectOk<{ id: string }>(
 				runCli([command, ...extra, '--session', 'local', '--run', '--json'], packageDirectory, sessions),
 				command,
 			)
@@ -393,7 +449,7 @@ describe('CLI integration', () => {
 		() => {
 			const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-rpc-'))
 			const sessions = path.join(scratch, 'sessions')
-			const block = expectOk(
+			const block = expectOk<{ hash: string }>(
 				runCli(
 					['get-block', '--block-number', '130000000', '--rpc', optimismRpc, '--run', '--json'],
 					packageDirectory,
@@ -465,7 +521,7 @@ describe('CLI integration', () => {
 			).toBe(10)
 			expect(
 				BigInt(
-					expectOk(
+					expectOk<string>(
 						runCli(['get-gas-price', '--rpc', optimismRpc, '--run', '--json'], packageDirectory, sessions),
 						'get-gas-price',
 					),
@@ -473,7 +529,7 @@ describe('CLI integration', () => {
 			).toBeGreaterThan(0n)
 			expect(
 				BigInt(
-					expectOk(
+					expectOk<string>(
 						runCli(
 							['estimate-gas', '--to', weth, '--data', '0x06fdde03', '--rpc', optimismRpc, '--run', '--json'],
 							packageDirectory,
@@ -483,7 +539,7 @@ describe('CLI integration', () => {
 					),
 				),
 			).toBeGreaterThan(21_000n)
-			const fees = expectOk(
+			const fees = expectOk<{ maxFeePerGas: string }>(
 				runCli(['estimate-fees-per-gas', '--rpc', optimismRpc, '--run', '--json'], packageDirectory, sessions),
 				'estimate-fees-per-gas',
 			)
@@ -499,7 +555,7 @@ describe('CLI integration', () => {
 			const sessions = path.join(scratch, 'sessions')
 			const blockArgs = ['--block-number', '23100000', '--rpc', mainnetRpc, '--run', '--json']
 			expect(
-				expectOk(
+				expectOk<string>(
 					runCli(['get-ens-address', '--name', 'vitalik.eth', ...blockArgs], packageDirectory, sessions),
 					'get-ens-address',
 				).toLowerCase(),

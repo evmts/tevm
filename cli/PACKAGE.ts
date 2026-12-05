@@ -4,7 +4,6 @@ const S = Smithers
 import { vitestBench } from '../factory/bench.js'
 import { scopedShell } from '../factory/scoped-shell.js'
 import { Package as pkg_actions } from '../packages/actions/PACKAGE.js'
-import { Package as pkg_common } from '../packages/common/PACKAGE.js'
 import { Package as pkg_contract } from '../packages/contract/PACKAGE.js'
 import { Package as pkg_memory_client } from '../packages/memory-client/PACKAGE.js'
 import { Package as pkg_server } from '../packages/server/PACKAGE.js'
@@ -33,14 +32,11 @@ const benches = S.Filegroup({
 	srcs: S.glob(['bench/**']),
 })
 
-// @tevm/base-bundler, @tevm/bundler-cache and @tevm/config come from the
-// registry (evmts/tevm-bundler publishes them), so they are part of the
-// installed node_modules layer, not workspace build edges.
+// The compile and generate commands load the target project's Solidity tools.
 const deps = S.Filegroup({
 	srcs: [
 		packageJson,
 		pkg_actions.build,
-		pkg_common.build,
 		pkg_contract.build,
 		pkg_memory_client.build,
 		pkg_server.build,
@@ -56,7 +52,6 @@ const compile = Shell.Build({
 		srcs,
 		deps,
 		pkg_actions.types,
-		pkg_common.types,
 		pkg_contract.types,
 		pkg_memory_client.types,
 		pkg_server.types,
