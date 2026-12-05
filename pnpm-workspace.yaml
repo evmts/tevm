@@ -62,6 +62,6 @@ overrides:
 # it lists @types/d3-force only as a devDependency, so consumers that type-check
 # it (sites/contributor) fail with TS7016. Remove once @smthrs/ui ships the types.
 packageExtensions:
-  "@smthrs/ui@0.33.0":
+  "@smthrs/ui@0.35.0":
     dependencies:
       "@types/d3-force": "^3.0.10"

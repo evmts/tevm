@@ -45,7 +45,7 @@
 		"fast-check": "^4.11.0",
 		"tevm": "workspace:*",
 		"typescript": "^6.0.3",
-		"viem": "^2.58.6",
+		"viem": "^2.58.10",
 		"vitest": "^4.1.12",
 		"ws": "^8.23.0"
 	}

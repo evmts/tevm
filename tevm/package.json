@@ -329,7 +329,7 @@
 		"@tevm/tsupconfig": "workspace:^"
 	},
 	"peerDependencies": {
-		"viem": "^2.58.6"
+		"viem": "^2.58.10"
 	},
 	"publishConfig": {
 		"access": "public"

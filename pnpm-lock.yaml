@@ -13,7 +13,7 @@ overrides:
   braces@<3.0.3: ^3.0.3
   bun: 1.4.5
 
-packageExtensionsChecksum: sha256-TfveUifUfSvTV1QWsvpRiYZo54GWfi/y2N411krC0k0=
+packageExtensionsChecksum: sha256-3K1pkoRFeoo8xndiMkzKeBEMBYKMD4WUrrusaRa9n3w=
 
 importers:
 
@@ -56,8 +56,8 @@ importers:
         specifier: ^1.4.7
         version: 1.4.7
       dotenv:
-        specifier: ^17.4.2
-        version: 17.4.2
+        specifier: ^18.0.10
+        version: 18.0.10
       gitmoji-cli:
         specifier: ^9.7.0
         version: 9.7.0(@types/node@24.19.4)
@@ -68,8 +68,8 @@ importers:
         specifier: ^0.3.25
         version: 0.3.25
       sort-package-json:
-        specifier: ^3.7.1
-        version: 3.7.1
+        specifier: ^4.1.0
+        version: 4.1.0
       tsup:
         specifier: ^9.0.0
         version: 9.0.0(jiti@2.7.0)(postcss@8.5.34)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)
@@ -83,8 +83,8 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
       viem:
-        specifier: ^2.58.6
-        version: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@6.0.3)(zod@4.6.7)
       vite:
         specifier: ^8.3.8
         version: 8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
@@ -160,10 +160,10 @@ importers:
         version: link:../packages/actions
       '@tevm/base-bundler':
         specifier: ^1.0.0-rc.151
-        version: 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)
+        version: 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)
       '@tevm/bundler-cache':
         specifier: ^1.0.0-rc.151
-        version: 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)
+        version: 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)
       '@tevm/common':
         specifier: workspace:^
         version: link:../packages/common
@@ -228,8 +228,8 @@ importers:
         specifier: ^0.8.39
         version: 0.8.39
       viem:
-        specifier: ^2.58.6
-        version: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@6.0.3)(zod@4.6.7)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -307,8 +307,8 @@ importers:
         specifier: workspace:^
         version: link:../../tevm
       viem:
-        specifier: ^2.58.6
-        version: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@6.0.3)(zod@4.6.7)
       vitest:
         specifier: ^4.1.12
         version: 4.1.12(@types/node@25.9.12)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(vite@8.4.1(@types/node@25.9.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
@@ -324,7 +324,7 @@ importers:
     dependencies:
       '@tevm/vite-plugin':
         specifier: 1.0.0-rc.151
-        version: 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@5.9.3)(viem@2.58.6(typescript@5.9.3)(zod@4.6.7))(vite@8.3.8(@types/node@25.9.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
+        version: 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@5.9.3)(viem@2.58.10(typescript@5.9.3)(zod@4.6.7))(vite@8.3.8(@types/node@25.9.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
       solc:
         specifier: 0.8.39
         version: 0.8.39
@@ -338,8 +338,8 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
       viem:
-        specifier: 2.58.6
-        version: 2.58.6(typescript@5.9.3)(zod@4.6.7)
+        specifier: 2.58.10
+        version: 2.58.10(typescript@5.9.3)(zod@4.6.7)
       vite:
         specifier: ^8.3.8
         version: 8.3.8(@types/node@25.9.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)
@@ -353,8 +353,8 @@ importers:
         specifier: workspace:^
         version: link:../../packages/actions
       viem:
-        specifier: ^2.58.6
-        version: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@6.0.3)(zod@4.6.7)
     devDependencies:
       '@tevm/memory-client':
         specifier: workspace:^
@@ -372,8 +372,8 @@ importers:
         specifier: workspace:^
         version: link:../node
       viem:
-        specifier: ^2.58.6
-        version: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@6.0.3)(zod@4.6.7)
       zod:
         specifier: ^4.1.11
         version: 4.6.7
@@ -388,8 +388,8 @@ importers:
   packages/common:
     dependencies:
       viem:
-        specifier: ^2.58.6
-        version: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@6.0.3)(zod@4.6.7)
     devDependencies:
       '@tevm/tsconfig':
         specifier: workspace:^
@@ -409,7 +409,7 @@ importers:
     devDependencies:
       '@evmts/core':
         specifier: 1.0.0-next.12
-        version: 1.0.0-next.12(viem@2.58.6(typescript@6.0.3)(zod@4.6.7))
+        version: 1.0.0-next.12(viem@2.58.10(typescript@6.0.3)(zod@4.6.7))
       '@evmts/ts-plugin':
         specifier: 1.0.0-next.18
         version: 1.0.0-next.18(fast-check@4.11.0)(typescript@6.0.3)
@@ -432,8 +432,8 @@ importers:
   packages/errors:
     dependencies:
       viem:
-        specifier: ^2.58.6
-        version: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@6.0.3)(zod@4.6.7)
     devDependencies:
       '@tevm/tsconfig':
         specifier: workspace:^
@@ -454,8 +454,8 @@ importers:
         specifier: workspace:^
         version: link:../../extensions/viem
       viem:
-        specifier: ^2.58.6
-        version: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@6.0.3)(zod@4.6.7)
     devDependencies:
       '@tevm/server':
         specifier: workspace:^
@@ -471,10 +471,10 @@ importers:
     dependencies:
       '@ponder/utils':
         specifier: ^0.2.18
-        version: 0.2.18(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@4.6.7))
+        version: 0.2.18(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@4.6.7))
       viem:
-        specifier: ^2.58.6
-        version: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@6.0.3)(zod@4.6.7)
     devDependencies:
       '@tevm/errors':
         specifier: workspace:^
@@ -507,8 +507,8 @@ importers:
         specifier: 0.8.39
         version: 0.8.39
       viem:
-        specifier: ^2.58.6
-        version: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@6.0.3)(zod@4.6.7)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -532,8 +532,8 @@ importers:
         specifier: workspace:^
         version: link:../node
       viem:
-        specifier: ^2.58.6
-        version: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@6.0.3)(zod@4.6.7)
     devDependencies:
       '@tevm/common':
         specifier: workspace:^
@@ -570,8 +570,8 @@ importers:
         specifier: workspace:^
         version: link:../../configs/tsupconfig
       viem:
-        specifier: ^2.58.6
-        version: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@6.0.3)(zod@4.6.7)
     optionalDependencies:
       '@evmts/zevm':
         specifier: workspace:*
@@ -633,8 +633,8 @@ importers:
         specifier: ^16.4.6
         version: 16.4.6(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       viem:
-        specifier: ^2.58.6
-        version: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@6.0.3)(zod@4.6.7)
 
   packages/utils:
     dependencies:
@@ -648,8 +648,8 @@ importers:
         specifier: ^1.3.0
         version: 1.3.0(typescript@6.0.3)(zod@4.6.7)
       viem:
-        specifier: ^2.58.6
-        version: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@6.0.3)(zod@4.6.7)
     devDependencies:
       '@tevm/tsconfig':
         specifier: workspace:^
@@ -667,8 +667,8 @@ importers:
   sites/contributor:
     dependencies:
       '@smthrs/ui':
-        specifier: 0.33.0
-        version: 0.33.0(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.44.0)(@shikijs/themes@4.6.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.0)(react-dom@19.3.1(react@19.3.1))(react-is@17.0.2)(react@19.3.1)(redux@5.0.1)(typescript@6.0.3)
+        specifier: 0.35.0
+        version: 0.35.0(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.44.0)(@shikijs/themes@4.6.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.0)(react-dom@19.3.1(react@19.3.1))(react-is@17.0.2)(react@19.3.1)(redux@5.0.1)(typescript@6.0.3)
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -713,8 +713,8 @@ importers:
         specifier: workspace:*
         version: link:../../tevm
       viem:
-        specifier: ^2.58.6
-        version: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@6.0.3)(zod@4.6.7)
       vocs:
         specifier: ^2.14.1
         version: 2.14.1(@cfworker/json-schema@4.1.6)(@types/react@19.3.3)(@vue/compiler-sfc@3.5.46)(axios@1.21.1)(change-case@5.4.4)(esbuild@0.28.2)(next@16.4.6(@babel/core@7.29.13)(@types/node@25.9.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-server-dom-webpack@19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34)))(react@19.3.1)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(vite@8.3.8(@types/node@25.9.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(waku@1.0.0-rc.5(@types/node@25.9.12)(esbuild@0.28.2)(jiti@2.7.0)(react-dom@19.3.1(react@19.3.1))(react-server-dom-webpack@19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34)))(react@19.3.1)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
@@ -753,8 +753,8 @@ importers:
         specifier: ^6.0.2
         version: 6.0.2
       viem:
-        specifier: ^2.58.6
-        version: 2.58.6(typescript@5.9.3)(zod@4.6.7)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@5.9.3)(zod@4.6.7)
     devDependencies:
       typescript:
         specifier: ^5.9.3
@@ -835,8 +835,8 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
       viem:
-        specifier: ^2.58.6
-        version: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@6.0.3)(zod@4.6.7)
       vitest:
         specifier: ^4.1.12
         version: 4.1.12(@types/node@24.19.4)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(vite@8.4.1(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
@@ -851,13 +851,13 @@ importers:
         version: link:../packages/actions
       '@tevm/base-bundler':
         specifier: ^1.0.0-rc.151
-        version: 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
+        version: 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
       '@tevm/bun-plugin':
         specifier: ^1.0.0-rc.151
-        version: 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
+        version: 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
       '@tevm/bundler-cache':
         specifier: ^1.0.0-rc.151
-        version: 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
+        version: 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
       '@tevm/cli':
         specifier: workspace:^
         version: link:../cli
@@ -866,7 +866,7 @@ importers:
         version: link:../packages/common
       '@tevm/compiler':
         specifier: ^1.0.0-rc.151
-        version: 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
+        version: 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
       '@tevm/config':
         specifier: ^1.0.0-rc.151
         version: 1.0.0-rc.151
@@ -878,7 +878,7 @@ importers:
         version: link:../packages/errors
       '@tevm/esbuild-plugin':
         specifier: ^1.0.0-rc.151
-        version: 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
+        version: 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
       '@tevm/http-client':
         specifier: workspace:^
         version: link:../packages/http-client
@@ -893,10 +893,10 @@ importers:
         version: link:../packages/predeploys
       '@tevm/rollup-plugin':
         specifier: ^1.0.0-rc.151
-        version: 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
+        version: 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
       '@tevm/rspack-plugin':
         specifier: ^1.0.0-rc.151
-        version: 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
+        version: 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
       '@tevm/server':
         specifier: workspace:^
         version: link:../packages/server
@@ -905,16 +905,16 @@ importers:
         version: 1.0.0-rc.151(typescript@6.0.3)(zod@3.25.76)
       '@tevm/ts-plugin':
         specifier: ^1.0.0-rc.151
-        version: 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
+        version: 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
       '@tevm/utils':
         specifier: workspace:^
         version: link:../packages/utils
       '@tevm/vite-plugin':
         specifier: ^1.0.0-rc.151
-        version: 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
+        version: 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
       '@tevm/webpack-plugin':
         specifier: ^1.0.0-rc.151
-        version: 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
+        version: 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
       commander:
         specifier: ^14.0.3
         version: 14.0.3
@@ -928,8 +928,8 @@ importers:
         specifier: ^0.8.39
         version: 0.8.39
       viem:
-        specifier: ^2.58.6
-        version: 2.58.6(typescript@6.0.3)(zod@3.25.76)
+        specifier: ^2.58.10
+        version: 2.58.10(typescript@6.0.3)(zod@3.25.76)
     devDependencies:
       '@tevm/tsconfig':
         specifier: workspace:^
@@ -4512,11 +4512,11 @@ packages:
     peerDependencies:
       effect: 4.1.1
 
-  '@smthrs/ui-styleguide@0.33.0':
-    resolution: {integrity: sha512-Abttww3uxtcjFUeai35j+ytQmXLRvDffyAFO051zKQQuV2NNywsjpmbowEyeINU0+xqKWxx9qkl89Dj5mRKkDw==}
+  '@smthrs/ui-styleguide@0.35.0':
+    resolution: {integrity: sha512-SAgI8zBddWSy1goPBSvlXhXf11mkrVe8VDLLjwVXlUQ4kjDB6zrVP2IoF6Z2Sc7w9yVcuiAV5O37LKFyyZpsig==}
 
-  '@smthrs/ui@0.33.0':
-    resolution: {integrity: sha512-20Rp7+12sB+MFr46krN6SnMnS3gQ3qvitISvStnhOQRexcovmu9bZZjSQle73izDDhzt6NSjRP92dyd9Imta1g==}
+  '@smthrs/ui@0.35.0':
+    resolution: {integrity: sha512-/Wtr2KyQGD7+7z3dT0K7/f8X9F+cl9BsjcEkINz4j0uX+IpXLhRqGsekDU4Hj5olrbtSG2CibFiE6IQUnxqt0w==}
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
@@ -6647,10 +6647,6 @@ packages:
 
   dotenv@16.6.1:
     resolution: {integrity: sha512-uBq4egWHTcTt33a72vpSG0z3HnPuIl6NqYcTrKEg2azoEyl2hpW0zqlxysq2pK9HlDIHyHyakeYaYnSAwd8bow==}
-    engines: {node: '>=12'}
-
-  dotenv@17.4.2:
-    resolution: {integrity: sha512-nI4U3TottKAcAD9LLud4Cb7b2QztQMUEfHbvhTH09bqXTxnSie8WnjPALV/WMCrJZ6UV/qHJ6L03OqO3LcdYZw==}
     engines: {node: '>=12'}
 
   dotenv@18.0.10:
@@ -10366,9 +10362,9 @@ packages:
   sort-object-keys@2.1.0:
     resolution: {integrity: sha512-SOiEnthkJKPv2L6ec6HMwhUcN0/lppkeYuN1x63PbyPRrgSPIuBJCiYxYyvWRTtjMlOi14vQUCGUJqS6PLVm8g==}
 
-  sort-package-json@3.7.1:
-    resolution: {integrity: sha512-ssk1HG7whF8N/T1IsNAQrtHG5Cbdi0rAgRJZXYBr9hF5xaHnBNzUx/W6LcthEW7FhOwvZssbESZuO+GxssqAyA==}
-    engines: {node: '>=20'}
+  sort-package-json@4.1.0:
+    resolution: {integrity: sha512-CI7HgkV5rCE5dbYYJMuXkxgiSLc3uJczff9ic3kHuY5QRYKUbfsDSKN4DjTpvqejdJEkKLusQ64ykTte5ypr1A==}
+    engines: {node: '>=22'}
     hasBin: true
 
   source-map-js@1.2.4:
@@ -11245,8 +11241,8 @@ packages:
       typescript:
         optional: true
 
-  viem@2.58.6:
-    resolution: {integrity: sha512-dBxl7nsHrENzD3HR/wOeeH2NcfXSwoEibTSZKJR7kcQOyqIDa50O27H2JU2ZMAQqS1QrEojaYCy6dLWIsdb9cA==}
+  viem@2.58.10:
+    resolution: {integrity: sha512-/jbUhu/aKTMT7E//ooGfW1UH2kcGgs42INvx1+HhsY4DHeGFiom/NU5rI/Fzl01GsMuLaMc/TflEX425AGxe4A==}
     peerDependencies:
       mppx: '>=0.17.0'
       typescript: '>=5.0.4'
@@ -11738,6 +11734,18 @@ packages:
 
   ws@8.23.0:
     resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -13313,9 +13321,9 @@ snapshots:
       - utf-8-validate
       - zod
 
-  '@evmts/core@1.0.0-next.12(viem@2.58.6(typescript@6.0.3)(zod@4.6.7))':
+  '@evmts/core@1.0.0-next.12(viem@2.58.10(typescript@6.0.3)(zod@4.6.7))':
     dependencies:
-      viem: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+      viem: 2.58.10(typescript@6.0.3)(zod@4.6.7)
 
   '@evmts/effect@1.0.0-next.9(esbuild@0.19.5)(fast-check@4.11.0)(solc@0.8.23-fixed)(typescript@6.0.3)(zod@3.25.76)':
     dependencies:
@@ -14706,9 +14714,9 @@ snapshots:
 
   '@polka/url@1.0.0-next.29': {}
 
-  '@ponder/utils@0.2.18(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@4.6.7))':
+  '@ponder/utils@0.2.18(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@4.6.7))':
     dependencies:
-      viem: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+      viem: 2.58.10(typescript@6.0.3)(zod@4.6.7)
     optionalDependencies:
       typescript: 6.0.3
 
@@ -15485,7 +15493,7 @@ snapshots:
       immer: 11.2.10
       redux: 5.0.1
       redux-thunk: 3.1.0(redux@5.0.1)
-      reselect: 5.2.0
+      reselect: 5.3.0
     optionalDependencies:
       '@types/react': 19.3.3
       react: 19.3.1
@@ -16214,15 +16222,15 @@ snapshots:
     dependencies:
       effect: 4.1.1
 
-  '@smthrs/ui-styleguide@0.33.0': {}
+  '@smthrs/ui-styleguide@0.35.0': {}
 
-  '@smthrs/ui@0.33.0(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.44.0)(@shikijs/themes@4.6.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.0)(react-dom@19.3.1(react@19.3.1))(react-is@17.0.2)(react@19.3.1)(redux@5.0.1)(typescript@6.0.3)':
+  '@smthrs/ui@0.35.0(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.44.0)(@shikijs/themes@4.6.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.0)(react-dom@19.3.1(react@19.3.1))(react-is@17.0.2)(react@19.3.1)(redux@5.0.1)(typescript@6.0.3)':
     dependencies:
       '@milkdown/crepe': 7.21.2(prosemirror-model@1.25.13)(prosemirror-state@1.4.4)(prosemirror-view@1.44.0)(typescript@6.0.3)
       '@milkdown/kit': 7.21.2(@codemirror/language@6.13.1)(@codemirror/state@6.7.6)(@codemirror/view@6.44.0)(typescript@6.0.3)
       '@milkdown/plugin-listener': 7.21.2
       '@pierre/diffs': 1.7.1(@shikijs/themes@4.6.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@smthrs/ui-styleguide': 0.33.0
+      '@smthrs/ui-styleguide': 0.35.0
       '@types/d3-force': 3.0.10
       '@xterm/addon-fit': 0.11.0
       '@xterm/xterm': 6.0.0
@@ -16469,10 +16477,10 @@ snapshots:
       '@tanstack/virtual-core': 3.19.13
       vue: 3.5.46(typescript@6.0.3)
 
-  '@tevm/base-bundler@1.0.0-rc.151(typescript@5.9.3)(viem@2.58.6(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)':
+  '@tevm/base-bundler@1.0.0-rc.151(typescript@5.9.3)(viem@2.58.10(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)':
     dependencies:
-      '@tevm/bundler-cache': 1.0.0-rc.151(typescript@5.9.3)(viem@2.58.6(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)
-      '@tevm/compiler': 1.0.0-rc.151(typescript@5.9.3)(viem@2.58.6(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)
+      '@tevm/bundler-cache': 1.0.0-rc.151(typescript@5.9.3)(viem@2.58.10(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)
+      '@tevm/compiler': 1.0.0-rc.151(typescript@5.9.3)(viem@2.58.10(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)
       '@tevm/config': 1.0.0-rc.151
       '@tevm/runtime': 1.0.0-rc.151
       '@tevm/solc': 1.0.0-rc.151(typescript@5.9.3)(zod@4.6.7)
@@ -16489,10 +16497,10 @@ snapshots:
       - viem
       - zod
 
-  '@tevm/base-bundler@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)':
+  '@tevm/base-bundler@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)':
     dependencies:
-      '@tevm/bundler-cache': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
-      '@tevm/compiler': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
+      '@tevm/bundler-cache': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
+      '@tevm/compiler': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
       '@tevm/config': 1.0.0-rc.151
       '@tevm/runtime': 1.0.0-rc.151
       '@tevm/solc': 1.0.0-rc.151(typescript@6.0.3)(zod@3.25.76)
@@ -16509,10 +16517,10 @@ snapshots:
       - viem
       - zod
 
-  '@tevm/base-bundler@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)':
+  '@tevm/base-bundler@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)':
     dependencies:
-      '@tevm/bundler-cache': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)
-      '@tevm/compiler': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)
+      '@tevm/bundler-cache': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)
+      '@tevm/compiler': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)
       '@tevm/config': 1.0.0-rc.151
       '@tevm/runtime': 1.0.0-rc.151
       '@tevm/solc': 1.0.0-rc.151(typescript@6.0.3)(zod@4.6.7)
@@ -16529,10 +16537,10 @@ snapshots:
       - viem
       - zod
 
-  '@tevm/base-bundler@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)':
+  '@tevm/base-bundler@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)':
     dependencies:
-      '@tevm/bundler-cache': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)
-      '@tevm/compiler': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)
+      '@tevm/bundler-cache': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)
+      '@tevm/compiler': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)
       '@tevm/config': 1.0.0-rc.151
       '@tevm/runtime': 1.0.0-rc.151
       '@tevm/solc': 1.0.0-rc.151(typescript@6.0.3)(zod@4.6.7)
@@ -16549,10 +16557,10 @@ snapshots:
       - viem
       - zod
 
-  '@tevm/bun-plugin@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)':
+  '@tevm/bun-plugin@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)':
     dependencies:
-      '@tevm/base-bundler': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
-      '@tevm/bundler-cache': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
+      '@tevm/base-bundler': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
+      '@tevm/bundler-cache': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
       '@tevm/config': 1.0.0-rc.151
       '@tevm/solc': 1.0.0-rc.151(typescript@6.0.3)(zod@3.25.76)
       effect: 3.21.2
@@ -16564,9 +16572,9 @@ snapshots:
       - viem
       - zod
 
-  '@tevm/bundler-cache@1.0.0-rc.151(typescript@5.9.3)(viem@2.58.6(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)':
+  '@tevm/bundler-cache@1.0.0-rc.151(typescript@5.9.3)(viem@2.58.10(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)':
     dependencies:
-      '@tevm/compiler': 1.0.0-rc.151(typescript@5.9.3)(viem@2.58.6(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)
+      '@tevm/compiler': 1.0.0-rc.151(typescript@5.9.3)(viem@2.58.10(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)
       '@tevm/tsconfig': 1.0.0-rc.151
       '@tevm/tsupconfig': 1.0.0-rc.151
       '@types/node': 25.9.12
@@ -16577,9 +16585,9 @@ snapshots:
       - viem
       - zod
 
-  '@tevm/bundler-cache@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)':
+  '@tevm/bundler-cache@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)':
     dependencies:
-      '@tevm/compiler': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
+      '@tevm/compiler': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
       '@tevm/tsconfig': 1.0.0-rc.151
       '@tevm/tsupconfig': 1.0.0-rc.151
       '@types/node': 25.9.12
@@ -16590,9 +16598,9 @@ snapshots:
       - viem
       - zod
 
-  '@tevm/bundler-cache@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)':
+  '@tevm/bundler-cache@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)':
     dependencies:
-      '@tevm/compiler': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)
+      '@tevm/compiler': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)
       '@tevm/tsconfig': 1.0.0-rc.151
       '@tevm/tsupconfig': 1.0.0-rc.151
       '@types/node': 25.9.12
@@ -16603,9 +16611,9 @@ snapshots:
       - viem
       - zod
 
-  '@tevm/bundler-cache@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)':
+  '@tevm/bundler-cache@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)':
     dependencies:
-      '@tevm/compiler': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)
+      '@tevm/compiler': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)
       '@tevm/tsconfig': 1.0.0-rc.151
       '@tevm/tsupconfig': 1.0.0-rc.151
       '@types/node': 25.9.12
@@ -16616,13 +16624,13 @@ snapshots:
       - viem
       - zod
 
-  '@tevm/compiler@1.0.0-rc.151(typescript@5.9.3)(viem@2.58.6(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)':
+  '@tevm/compiler@1.0.0-rc.151(typescript@5.9.3)(viem@2.58.10(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)':
     dependencies:
       '@tevm/config': 1.0.0-rc.151
       '@tevm/logger': 1.0.0-rc.151
       '@tevm/resolutions': 1.0.0-rc.151
       '@tevm/solc': 1.0.0-rc.151(typescript@5.9.3)(zod@4.6.7)
-      '@tevm/utils': 1.0.0-rc.151(typescript@5.9.3)(viem@2.58.6(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)
+      '@tevm/utils': 1.0.0-rc.151(typescript@5.9.3)(viem@2.58.10(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)
       '@types/node': 25.9.12
       abitype: 1.3.0(typescript@5.9.3)(zod@4.6.7)
       effect: 3.21.2
@@ -16636,13 +16644,13 @@ snapshots:
       - viem
       - zod
 
-  '@tevm/compiler@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)':
+  '@tevm/compiler@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)':
     dependencies:
       '@tevm/config': 1.0.0-rc.151
       '@tevm/logger': 1.0.0-rc.151
       '@tevm/resolutions': 1.0.0-rc.151
       '@tevm/solc': 1.0.0-rc.151(typescript@6.0.3)(zod@3.25.76)
-      '@tevm/utils': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
+      '@tevm/utils': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
       '@types/node': 25.9.12
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
       effect: 3.21.2
@@ -16656,13 +16664,13 @@ snapshots:
       - viem
       - zod
 
-  '@tevm/compiler@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)':
+  '@tevm/compiler@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)':
     dependencies:
       '@tevm/config': 1.0.0-rc.151
       '@tevm/logger': 1.0.0-rc.151
       '@tevm/resolutions': 1.0.0-rc.151
       '@tevm/solc': 1.0.0-rc.151(typescript@6.0.3)(zod@4.6.7)
-      '@tevm/utils': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)
+      '@tevm/utils': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)
       '@types/node': 25.9.12
       abitype: 1.3.0(typescript@6.0.3)(zod@4.6.7)
       effect: 3.21.2
@@ -16676,13 +16684,13 @@ snapshots:
       - viem
       - zod
 
-  '@tevm/compiler@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)':
+  '@tevm/compiler@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)':
     dependencies:
       '@tevm/config': 1.0.0-rc.151
       '@tevm/logger': 1.0.0-rc.151
       '@tevm/resolutions': 1.0.0-rc.151
       '@tevm/solc': 1.0.0-rc.151(typescript@6.0.3)(zod@4.6.7)
-      '@tevm/utils': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)
+      '@tevm/utils': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)
       '@types/node': 25.9.12
       abitype: 1.3.0(typescript@6.0.3)(zod@4.6.7)
       effect: 3.21.2
@@ -16710,30 +16718,30 @@ snapshots:
       jsonc-parser: 3.3.1
       resolve: 1.22.14
 
-  '@tevm/errors@1.0.0-rc.151(viem@2.58.6(typescript@5.9.3)(zod@4.6.7))':
+  '@tevm/errors@1.0.0-rc.151(viem@2.58.10(typescript@5.9.3)(zod@4.6.7))':
     dependencies:
       '@evmts/zevm': 0.0.0
-      viem: 2.58.6(typescript@5.9.3)(zod@4.6.7)
+      viem: 2.58.10(typescript@5.9.3)(zod@4.6.7)
     transitivePeerDependencies:
       - supports-color
 
-  '@tevm/errors@1.0.0-rc.151(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))':
+  '@tevm/errors@1.0.0-rc.151(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))':
     dependencies:
       '@evmts/zevm': 0.0.0
-      viem: 2.58.6(typescript@6.0.3)(zod@3.25.76)
+      viem: 2.58.10(typescript@6.0.3)(zod@3.25.76)
     transitivePeerDependencies:
       - supports-color
 
-  '@tevm/errors@1.0.0-rc.151(viem@2.58.6(typescript@6.0.3)(zod@4.6.7))':
+  '@tevm/errors@1.0.0-rc.151(viem@2.58.10(typescript@6.0.3)(zod@4.6.7))':
     dependencies:
       '@evmts/zevm': 0.0.0
-      viem: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+      viem: 2.58.10(typescript@6.0.3)(zod@4.6.7)
     transitivePeerDependencies:
       - supports-color
 
-  '@tevm/esbuild-plugin@1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))':
+  '@tevm/esbuild-plugin@1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))':
     dependencies:
-      '@tevm/unplugin': 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
+      '@tevm/unplugin': 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@rsbuild/core'
@@ -16762,9 +16770,9 @@ snapshots:
       effect: 3.21.2
       resolve: 1.22.14
 
-  '@tevm/rollup-plugin@1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))':
+  '@tevm/rollup-plugin@1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))':
     dependencies:
-      '@tevm/unplugin': 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
+      '@tevm/unplugin': 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@rsbuild/core'
@@ -16781,9 +16789,9 @@ snapshots:
       - vite
       - webpack
 
-  '@tevm/rspack-plugin@1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))':
+  '@tevm/rspack-plugin@1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))':
     dependencies:
-      '@tevm/unplugin': 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
+      '@tevm/unplugin': 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@rsbuild/core'
@@ -16836,10 +16844,10 @@ snapshots:
       - typescript
       - zod
 
-  '@tevm/ts-plugin@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)':
+  '@tevm/ts-plugin@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)':
     dependencies:
-      '@tevm/base-bundler': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
-      '@tevm/bundler-cache': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
+      '@tevm/base-bundler': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
+      '@tevm/bundler-cache': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)
       effect: 3.21.2
       glob: 13.0.7
       minimatch: 10.2.6
@@ -16859,10 +16867,10 @@ snapshots:
       '@tevm/tsconfig': 1.0.0-rc.151
       '@types/node': 25.9.12
 
-  '@tevm/unplugin@1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@5.9.3)(viem@2.58.6(typescript@5.9.3)(zod@4.6.7))(vite@8.3.8(@types/node@25.9.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))':
+  '@tevm/unplugin@1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@5.9.3)(viem@2.58.10(typescript@5.9.3)(zod@4.6.7))(vite@8.3.8(@types/node@25.9.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))':
     dependencies:
-      '@tevm/base-bundler': 1.0.0-rc.151(typescript@5.9.3)(viem@2.58.6(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)
-      '@tevm/bundler-cache': 1.0.0-rc.151(typescript@5.9.3)(viem@2.58.6(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)
+      '@tevm/base-bundler': 1.0.0-rc.151(typescript@5.9.3)(viem@2.58.10(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)
+      '@tevm/bundler-cache': 1.0.0-rc.151(typescript@5.9.3)(viem@2.58.10(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)
       '@tevm/config': 1.0.0-rc.151
       '@tevm/solc': 1.0.0-rc.151(typescript@5.9.3)(zod@4.6.7)
       effect: 3.21.2
@@ -16885,10 +16893,10 @@ snapshots:
       - vite
       - webpack
 
-  '@tevm/unplugin@1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))':
+  '@tevm/unplugin@1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))':
     dependencies:
-      '@tevm/base-bundler': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)
-      '@tevm/bundler-cache': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)
+      '@tevm/base-bundler': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)
+      '@tevm/bundler-cache': 1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)
       '@tevm/config': 1.0.0-rc.151
       '@tevm/solc': 1.0.0-rc.151(typescript@6.0.3)(zod@4.6.7)
       effect: 3.21.2
@@ -16911,53 +16919,53 @@ snapshots:
       - vite
       - webpack
 
-  '@tevm/utils@1.0.0-rc.151(typescript@5.9.3)(viem@2.58.6(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)':
+  '@tevm/utils@1.0.0-rc.151(typescript@5.9.3)(viem@2.58.10(typescript@5.9.3)(zod@4.6.7))(zod@4.6.7)':
     dependencies:
       '@evmts/zevm': 0.0.0
-      '@tevm/errors': 1.0.0-rc.151(viem@2.58.6(typescript@5.9.3)(zod@4.6.7))
+      '@tevm/errors': 1.0.0-rc.151(viem@2.58.10(typescript@5.9.3)(zod@4.6.7))
       abitype: 1.3.0(typescript@5.9.3)(zod@4.6.7)
-      viem: 2.58.6(typescript@5.9.3)(zod@4.6.7)
+      viem: 2.58.10(typescript@5.9.3)(zod@4.6.7)
     transitivePeerDependencies:
       - supports-color
       - typescript
       - zod
 
-  '@tevm/utils@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)':
+  '@tevm/utils@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@3.25.76)':
     dependencies:
       '@evmts/zevm': 0.0.0
-      '@tevm/errors': 1.0.0-rc.151(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))
+      '@tevm/errors': 1.0.0-rc.151(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))
       abitype: 1.3.0(typescript@6.0.3)(zod@3.25.76)
-      viem: 2.58.6(typescript@6.0.3)(zod@3.25.76)
+      viem: 2.58.10(typescript@6.0.3)(zod@3.25.76)
     transitivePeerDependencies:
       - supports-color
       - typescript
       - zod
 
-  '@tevm/utils@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)':
+  '@tevm/utils@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(zod@4.6.7)':
     dependencies:
       '@evmts/zevm': 0.0.0
-      '@tevm/errors': 1.0.0-rc.151(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))
+      '@tevm/errors': 1.0.0-rc.151(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))
       abitype: 1.3.0(typescript@6.0.3)(zod@4.6.7)
-      viem: 2.58.6(typescript@6.0.3)(zod@3.25.76)
+      viem: 2.58.10(typescript@6.0.3)(zod@3.25.76)
     transitivePeerDependencies:
       - supports-color
       - typescript
       - zod
 
-  '@tevm/utils@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)':
+  '@tevm/utils@1.0.0-rc.151(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@4.6.7))(zod@4.6.7)':
     dependencies:
       '@evmts/zevm': 0.0.0
-      '@tevm/errors': 1.0.0-rc.151(viem@2.58.6(typescript@6.0.3)(zod@4.6.7))
+      '@tevm/errors': 1.0.0-rc.151(viem@2.58.10(typescript@6.0.3)(zod@4.6.7))
       abitype: 1.3.0(typescript@6.0.3)(zod@4.6.7)
-      viem: 2.58.6(typescript@6.0.3)(zod@4.6.7)
+      viem: 2.58.10(typescript@6.0.3)(zod@4.6.7)
     transitivePeerDependencies:
       - supports-color
       - typescript
       - zod
 
-  '@tevm/vite-plugin@1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@5.9.3)(viem@2.58.6(typescript@5.9.3)(zod@4.6.7))(vite@8.3.8(@types/node@25.9.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))':
+  '@tevm/vite-plugin@1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@5.9.3)(viem@2.58.10(typescript@5.9.3)(zod@4.6.7))(vite@8.3.8(@types/node@25.9.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))':
     dependencies:
-      '@tevm/unplugin': 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@5.9.3)(viem@2.58.6(typescript@5.9.3)(zod@4.6.7))(vite@8.3.8(@types/node@25.9.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
+      '@tevm/unplugin': 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@5.9.3)(viem@2.58.10(typescript@5.9.3)(zod@4.6.7))(vite@8.3.8(@types/node@25.9.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@rsbuild/core'
@@ -16974,9 +16982,9 @@ snapshots:
       - vite
       - webpack
 
-  '@tevm/vite-plugin@1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))':
+  '@tevm/vite-plugin@1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))':
     dependencies:
-      '@tevm/unplugin': 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
+      '@tevm/unplugin': 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@rsbuild/core'
@@ -16993,9 +17001,9 @@ snapshots:
       - vite
       - webpack
 
-  '@tevm/webpack-plugin@1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))':
+  '@tevm/webpack-plugin@1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))':
     dependencies:
-      '@tevm/unplugin': 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.6(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
+      '@tevm/unplugin': 1.0.0-rc.151(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(typescript@6.0.3)(viem@2.58.10(typescript@6.0.3)(zod@3.25.76))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
       webpack: 5.113.0(esbuild@0.28.2)(postcss@8.5.34)
     transitivePeerDependencies:
       - '@farmfe/core'
@@ -19037,13 +19045,11 @@ snapshots:
 
   dotenv-expand@12.0.3:
     dependencies:
-      dotenv: 16.4.7
+      dotenv: 16.6.1
 
   dotenv@16.4.7: {}
 
   dotenv@16.6.1: {}
-
-  dotenv@17.4.2: {}
 
   dotenv@18.0.10: {}
 
@@ -20949,9 +20955,9 @@ snapshots:
     dependencies:
       ws: 8.13.0
 
-  isows@1.0.7(ws@8.21.0):
+  isows@1.0.7(ws@8.23.1):
     dependencies:
-      ws: 8.21.0
+      ws: 8.23.1
 
   istanbul-lib-coverage@3.2.2: {}
 
@@ -24036,7 +24042,7 @@ snapshots:
 
   sort-object-keys@2.1.0: {}
 
-  sort-package-json@3.7.1:
+  sort-package-json@4.1.0:
     dependencies:
       detect-indent: 7.0.2
       detect-newline: 4.0.1
@@ -24958,16 +24964,16 @@ snapshots:
       - utf-8-validate
       - zod
 
-  viem@2.58.6(typescript@5.9.3)(zod@4.6.7):
+  viem@2.58.10(typescript@5.9.3)(zod@4.6.7):
     dependencies:
       '@noble/curves': 1.9.1
       '@noble/hashes': 1.8.0
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.3(typescript@5.9.3)(zod@4.6.7)
-      isows: 1.0.7(ws@8.21.0)
+      isows: 1.0.7(ws@8.23.1)
       ox: 0.14.67(typescript@5.9.3)(zod@4.6.7)
-      ws: 8.21.0
+      ws: 8.23.1
     optionalDependencies:
       typescript: 5.9.3
     transitivePeerDependencies:
@@ -24975,16 +24981,16 @@ snapshots:
       - utf-8-validate
       - zod
 
-  viem@2.58.6(typescript@6.0.3)(zod@3.25.76):
+  viem@2.58.10(typescript@6.0.3)(zod@3.25.76):
     dependencies:
       '@noble/curves': 1.9.1
       '@noble/hashes': 1.8.0
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.3(typescript@6.0.3)(zod@3.25.76)
-      isows: 1.0.7(ws@8.21.0)
+      isows: 1.0.7(ws@8.23.1)
       ox: 0.14.67(typescript@6.0.3)(zod@3.25.76)
-      ws: 8.21.0
+      ws: 8.23.1
     optionalDependencies:
       typescript: 6.0.3
     transitivePeerDependencies:
@@ -24992,16 +24998,16 @@ snapshots:
       - utf-8-validate
       - zod
 
-  viem@2.58.6(typescript@6.0.3)(zod@4.6.7):
+  viem@2.58.10(typescript@6.0.3)(zod@4.6.7):
     dependencies:
       '@noble/curves': 1.9.1
       '@noble/hashes': 1.8.0
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.3(typescript@6.0.3)(zod@4.6.7)
-      isows: 1.0.7(ws@8.21.0)
+      isows: 1.0.7(ws@8.23.1)
       ox: 0.14.67(typescript@6.0.3)(zod@4.6.7)
-      ws: 8.21.0
+      ws: 8.23.1
     optionalDependencies:
       typescript: 6.0.3
     transitivePeerDependencies:
@@ -25730,6 +25736,8 @@ snapshots:
   ws@8.21.0: {}
 
   ws@8.23.0: {}
+
+  ws@8.23.1: {}
 
   wsl-utils@1.0.1:
     dependencies:

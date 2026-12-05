@@ -44,7 +44,7 @@
     "**/coverage"
   ],
   "imports": {
-    "viem": "npm:viem@^2.58.6",
+    "viem": "npm:viem@^2.58.10",
     "@tevm/actions": "npm:@tevm/actions@^1.0.0-rc.156",
     "@tevm/base-bundler": "npm:@tevm/base-bundler@^1.0.0-rc.151",
     "@tevm/bun-plugin": "npm:@tevm/bun-plugin@^1.0.0-rc.151",

@@ -7,6 +7,10 @@ updates:
       time: "16:30"
       timezone: "America/New_York"
     versioning-strategy: auto
+    ignore:
+      # Ignore historical 2024 2.0.0-next.* prereleases that semver-sort above 1.0.0-rc.*
+      - dependency-name: "@tevm/*"
+        versions: [">= 2.0.0-next.0, < 2.0.0"]
 
   - package-ecosystem: 'github-actions'
     directory: '/'

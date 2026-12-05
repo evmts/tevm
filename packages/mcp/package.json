@@ -69,7 +69,7 @@
 		"@tevm/common": "workspace:^",
 		"@tevm/memory-client": "workspace:^",
 		"solc": "0.8.39",
-		"viem": "^2.58.6",
+		"viem": "^2.58.10",
 		"zod": "^4.6.7"
 	},
 	"devDependencies": {

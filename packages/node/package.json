@@ -68,7 +68,7 @@
 	"devDependencies": {
 		"@tevm/tsconfig": "workspace:^",
 		"@tevm/tsupconfig": "workspace:^",
-		"viem": "^2.58.6"
+		"viem": "^2.58.10"
 	},
 	"optionalDependencies": {
 		"@evmts/zevm": "workspace:*"
