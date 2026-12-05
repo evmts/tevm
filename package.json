@@ -118,7 +118,7 @@
 		"bun-types": "^1.4.5",
 		"concurrently": "^9.2.5",
 		"depcheck": "^1.4.7",
-		"dotenv": "^17.4.2",
+		"dotenv": "^18.0.10",
 		"gitmoji-cli": "^9.7.0",
 		"nx": "22.7.12",
 		"publint": "^0.3.25",
