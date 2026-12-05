@@ -8,7 +8,7 @@
 
 > **toJsonValue**(`value`): `unknown`
 
-Defined in: [packages/mcp/src/toJsonValue.js:15](https://github.com/evmts/tevm/blob/main/packages/mcp/src/toJsonValue.js#L15)
+Defined in: packages/mcp/src/toJsonValue.js:15
 
 Converts Tevm and viem values into JSON-safe data without losing integer precision.
 

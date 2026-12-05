@@ -21,11 +21,17 @@ const biomeConfig = S.file('biome.json')
 const rootBiomeConfig = S.file('//biome.json')
 
 const srcs = S.Filegroup({
-	srcs: S.glob(['src/**', '!src/**/*.spec.ts', '!src/**/*.test.ts', '!src/**/__snapshots__/**']),
+	srcs: S.glob([
+		'src/**',
+		'!src/**/*.spec.ts',
+		'!src/**/*.test.ts',
+		'!src/**/__snapshots__/**',
+		'!src/**/__fixtures__/**',
+	]),
 })
 
 const tests = S.Filegroup({
-	srcs: S.glob(['src/**/*.spec.ts', 'src/**/*.test.ts', 'src/**/__snapshots__/**']),
+	srcs: S.glob(['src/**/*.spec.ts', 'src/**/*.test.ts', 'src/**/__snapshots__/**', 'src/**/__fixtures__/**']),
 })
 
 const benches = S.Filegroup({

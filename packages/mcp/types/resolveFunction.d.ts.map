@@ -1,0 +1,1 @@
+{"version":3,"file":"resolveFunction.d.ts","sourceRoot":"","sources":["../src/resolveFunction.js"],"names":[],"mappings":"AAmBO,6CAbI,aAAa,CAAC,OAAO,CAAC,GAAG,SAAS,aAClC,MAAM,GAAG,SAAS,gBAClB,MAAM,GAAG,SAAS,QAClB,OAAO,EAAE,GACP;IAAC,GAAG,EAAE,CAAC,OAAO,MAAM,EAAE,WAAW,CAAC,CAAC;IAAC,YAAY,EAAE,MAAM,CAAC;IAAC,IAAI,EAAE,KAAK,MAAM,EAAE,CAAA;CAAC,CAsC1F"}

@@ -1,42 +1,12 @@
 import { z } from 'zod'
+import { agentToolSchemas } from './agentToolSchemas.js'
+import { schemaPrimitives } from './schemaPrimitives.js'
 
-const handle = z.string().uuid().describe('Session handle returned by evm_create_session or evm_fork_chain')
-const address = z
-	.string()
-	.regex(/^0x[0-9a-fA-F]{40}$/)
-	.describe('20-byte EVM address')
-const hex = z
-	.string()
-	.regex(/^0x(?:[0-9a-fA-F]{2})*$/)
-	.describe('0x-prefixed, even-length hexadecimal bytes')
-const storageWord = z
-	.string()
-	.regex(/^0x(?:[0-9a-fA-F]{2}){1,32}$/, 'Expected 1 to 32 bytes of hexadecimal storage data')
-const quantity = z
-	.string()
-	.regex(/^(0|[1-9][0-9]*)$/)
-	.describe('Non-negative base-10 integer encoded as a string')
-const abi = z.array(z.record(z.string(), z.unknown())).min(1).describe('JSON ABI array')
-const jsonArgs = z.array(z.unknown()).default([])
-const signature = z
-	.string()
-	.regex(
-		/^(?:function\s+)?[A-Za-z_$][A-Za-z0-9_$]*\s*\(.*\)/s,
-		'Signature must name a function and its parameter list, for example "balanceOf(address)"',
-	)
-	.describe('Human-readable function signature, for example "balanceOf(address) view returns (uint256)"')
+const { handle, address, hex, storageWord, quantity, abi, jsonArgs, signature, contractTarget } = schemaPrimitives
 
-const contractTarget = {
-	session: handle,
-	address,
-	abi: abi.optional(),
-	signature: signature.optional(),
-	functionName: z.string().min(1).optional(),
-	args: jsonArgs,
-	from: address.optional(),
-	value: quantity.optional(),
-	gasLimit: quantity.optional(),
-}
+const remapping = z
+	.string()
+	.regex(/^(?:[^:=\s]+:)?[^=\s]+=\S*$/, 'Expected a remapping such as "@oz/=lib/openzeppelin-contracts/"')
 
 /**
  * Runtime Zod schemas for every exposed MCP tool.
@@ -142,6 +112,14 @@ export const toolSchemas = {
 			value: quantity.optional(),
 			gasLimit: quantity.optional(),
 			maxSteps: z.number().int().min(10).max(2000).default(200),
+			tracer: z
+				.enum(['structLogger', 'callTracer', 'prestateTracer'])
+				.default('structLogger')
+				.describe('structLogger returns bounded opcode steps; callTracer a call tree; prestateTracer touched state'),
+			diffMode: z
+				.boolean()
+				.default(false)
+				.describe('With prestateTracer, return pre and post state of changed accounts'),
 		})
 		.strict()
 		.refine((input) => input.data || input.abi || input.signature, {
@@ -149,9 +127,25 @@ export const toolSchemas = {
 		}),
 	evm_compile_solidity: z
 		.object({
-			source: z.string().min(1),
-			contractName: z.string().min(1).optional(),
+			source: z.string().min(1).optional().describe('One Solidity file, compiled as Contract.sol'),
+			sources: z
+				.record(z.string().min(1), z.string())
+				.optional()
+				.describe('Multi-file sources keyed by source unit path, for example {"src/Token.sol": "..."}'),
+			contractName: z.string().min(1).optional().describe('Contract name, or "path/File.sol:Name"'),
 			optimize: z.boolean().default(true),
+			remappings: z.array(remapping).optional().describe('Import remappings applied after foundry.toml'),
+			projectRoot: z
+				.string()
+				.min(1)
+				.optional()
+				.describe(
+					"Absolute project directory inside the server's working directory or allowedProjectRoots. Only .sol imports inside it resolve.",
+				),
 		})
-		.strict(),
+		.strict()
+		.refine((input) => input.source !== undefined || (input.sources && Object.keys(input.sources).length > 0), {
+			message: 'Provide source or sources',
+		}),
+	...agentToolSchemas,
 }

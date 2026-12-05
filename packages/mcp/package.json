@@ -44,8 +44,10 @@
 		"dist",
 		"src",
 		"!src/**/*.spec.ts",
+		"!src/**/__fixtures__",
 		"types",
-		"README.md"
+		"README.md",
+		"SKILL.md"
 	],
 	"scripts": {
 		"all": "bun run build && bun lint && bun format && bun test:run && bun generate:docs",

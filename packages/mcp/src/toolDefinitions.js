@@ -28,9 +28,19 @@ const descriptions = {
 	evm_get_txpool:
 		'Inspect pending and queued transactions plus txpool counts. Use before mining to reason about writes waiting for inclusion.',
 	evm_trace_call:
-		'Trace a contract call at opcode-step level. Use for control-flow and gas debugging, including calls that revert: a failing call still returns its trace plus the decoded error instead of throwing. The trace returns a bounded head and tail so it remains useful in an agent context window.',
+		"Trace a contract call. tracer 'structLogger' (default) returns opcode steps as a bounded head and tail; 'callTracer' returns the call tree with logs; 'prestateTracer' returns touched accounts, or pre and post state with diffMode. A failing call still returns its trace plus the decoded Error, Panic, or ABI custom error instead of throwing. When the engine lacks a tracer for debug_traceCall, the call is replayed as a mined transaction inside a reverted snapshot and the result says so in source and diagnostic.",
 	evm_compile_solidity:
-		'Compile one Solidity source file to ABI, creation bytecode, and runtime bytecode. Use this before deployment or when starting from a contract snippet.',
+		"Compile Solidity to ABI, creation bytecode, and runtime bytecode. Pass one file as source, several files as sources keyed by path, and projectRoot to resolve imports and foundry.toml, remappings.txt, or lib/ remappings from a local Foundry project. projectRoot must be inside the server's working directory (or its allowedProjectRoots), and only .sol files inside projectRoot can be imported.",
+	evm_impersonate:
+		'Start or stop impersonating any address so eth_sendTransaction accepts it as sender without its key. Use on forks to act as whales, DAOs, multisigs, or protocol owners.',
+	evm_snapshot:
+		'Capture the session state, blocks, and txpool and return a snapshot id. Use before trying a hypothesis, exploit, or fix so evm_revert can restore it without re-forking. The engine keeps at most 64 snapshots and drops the oldest when full; evm_deal_erc20, evm_simulate_bundle, and replayed traces each take internal snapshots, so revert or re-take old snapshots before they age out.',
+	evm_revert:
+		'Restore a snapshot taken by evm_snapshot. Reverting consumes that snapshot and drops every snapshot taken after it; take a new one to branch again. Returns reverted: false for unknown, consumed, or evicted ids (the engine keeps at most 64 snapshots).',
+	evm_deal_erc20:
+		"Set an account's ERC-20 balance by finding the storage slot behind balanceOf(holder) and overwriting it. Discovery uses eth_createAccessList and probes Solidity and Vyper mapping slots, verifying each in a reverted snapshot. Pass slot to skip discovery. totalSupply is unchanged.",
+	evm_simulate_bundle:
+		'Simulate an ordered list of calls or deployments as mined transactions, then restore the session exactly. Returns each receipt status, gas used, logs, decoded output or revert reason, ERC-20 Transfer logs and top-level ETH value transfers, and their net per token and holder (gas fees, internal ETH transfers, and ERC-721/1155 transfers are not counted). Senders are impersonated and replays are fee-free, so unfunded senders work.',
 }
 
 /**

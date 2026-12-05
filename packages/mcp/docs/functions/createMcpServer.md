@@ -8,7 +8,7 @@
 
 > **createMcpServer**(`options?`): `Server`\<\{ `method`: `string`; `params?`: \{\[`key`: `string`\]: `unknown`; `_meta?`: \{\[`key`: `string`\]: `unknown`; `io.modelcontextprotocol/related-task?`: \{ `taskId`: `string`; \}; `progressToken?`: `string` \| `number`; \}; \}; \}, \{ `method`: `string`; `params?`: \{\[`key`: `string`\]: `unknown`; `_meta?`: \{\[`key`: `string`\]: `unknown`; `io.modelcontextprotocol/related-task?`: \{ `taskId`: `string`; \}; `progressToken?`: `string` \| `number`; \}; \}; \}, \{\[`key`: `string`\]: `unknown`; `_meta?`: \{\[`key`: `string`\]: `unknown`; `io.modelcontextprotocol/related-task?`: \{ `taskId`: `string`; \}; `progressToken?`: `string` \| `number`; \}; \}\>
 
-Defined in: [packages/mcp/src/createMcpServer.js:23](https://github.com/evmts/tevm/blob/main/packages/mcp/src/createMcpServer.js#L23)
+Defined in: packages/mcp/src/createMcpServer.js:25
 
 Creates the Tevm MCP protocol server and its isolated session store.
 
@@ -16,7 +16,8 @@ Creates the Tevm MCP protocol server and its isolated session store.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options?` | \{ `idleTtlMs?`: `number`; `maximumSessions?`: `number`; \} | Session lifetime and capacity. |
+| `options?` | \{ `allowedProjectRoots?`: readonly `string`[]; `idleTtlMs?`: `number`; `maximumSessions?`: `number`; \} | Session lifetime and capacity, and the directories `evm_compile_solidity` may read as `projectRoot` (default `[process.cwd()]`). |
+| `options.allowedProjectRoots?` | readonly `string`[] | - |
 | `options.idleTtlMs?` | `number` | - |
 | `options.maximumSessions?` | `number` | - |
 

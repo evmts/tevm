@@ -6,20 +6,21 @@
 
 # Function: compileSolidity()
 
-> **compileSolidity**(`input`): `object`
+> **compileSolidity**(`input`, `options?`): `object`
 
-Defined in: [packages/mcp/src/compileSolidity.js:20](https://github.com/evmts/tevm/blob/main/packages/mcp/src/compileSolidity.js#L20)
+Defined in: packages/mcp/src/compileSolidity.js:91
 
-Compiles one Solidity source file with the bundled solc compiler.
+Compiles Solidity with the bundled solc compiler. Accepts one `source` file, a `sources` map for
+multi-file projects, and a `projectRoot` whose `.sol` files, `foundry.toml`, `remappings.txt`, and `lib/`
+satisfy imports. `projectRoot` must lie inside one of `allowedProjectRoots` (default: `process.cwd()`),
+and imports never resolve outside `projectRoot` or to non-`.sol` files.
 
 ## Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `input` | \{ `contractName?`: `string`; `optimize?`: `boolean`; `source`: `string`; \} | Solidity source and compiler options. |
-| `input.contractName?` | `string` | - |
-| `input.optimize?` | `boolean` | - |
-| `input.source` | `string` | - |
+| `input` | `CompileInput` | Solidity sources and compiler options. |
+| `options?` | `CompileOptions` | Directories a `projectRoot` may name. Defaults to `[process.cwd()]`. |
 
 ## Returns
 
@@ -46,6 +47,10 @@ The selected contract artifact.
 ### deployedBytecode
 
 > **deployedBytecode**: `` `0x${string}` ``
+
+### sourceName
+
+> **sourceName**: `string`
 
 ### warnings
 

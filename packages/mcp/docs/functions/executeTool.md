@@ -6,9 +6,9 @@
 
 # Function: executeTool()
 
-> **executeTool**(`name`, `input`, `sessions`): `Promise`\<`unknown`\>
+> **executeTool**(`name`, `input`, `sessions`, `options?`): `Promise`\<`unknown`\>
 
-Defined in: [packages/mcp/src/executeTool.js:128](https://github.com/evmts/tevm/blob/main/packages/mcp/src/executeTool.js#L128)
+Defined in: packages/mcp/src/executeTool.js:48
 
 Executes one validated Tevm MCP tool against an isolated session manager.
 
@@ -25,6 +25,7 @@ Executes one validated Tevm MCP tool against an isolated session manager.
 | `sessions.createLocal` | () => `Promise`\<\{ `blockNumber`: `bigint`; `chainId`: `number`; `expiresAt`: `string`; `handle`: `string`; \}\> | - |
 | `sessions.get` | (`handle`) => `MemoryClient` | - |
 | `sessions.size` | () => `number` | - |
+| `options?` | `ToolOptions` | Server policy. `allowedProjectRoots` bounds `projectRoot` and defaults to `[process.cwd()]`. |
 
 ## Returns
 

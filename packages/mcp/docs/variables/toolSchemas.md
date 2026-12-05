@@ -8,7 +8,7 @@
 
 > `const` **toolSchemas**: `Record`\<`string`, `ZodType`\<`any`, `any`, `$ZodTypeInternals`\<`any`, `any`\>\>\>
 
-Defined in: [packages/mcp/src/toolSchemas.js:51](https://github.com/evmts/tevm/blob/main/packages/mcp/src/toolSchemas.js#L51)
+Defined in: packages/mcp/src/toolSchemas.js:24
 
 Runtime Zod schemas for every exposed MCP tool.
 

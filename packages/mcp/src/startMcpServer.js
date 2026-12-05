@@ -4,7 +4,8 @@ import { createMcpServer } from './createMcpServer.js'
 /**
  * Starts the Tevm MCP server over standard input and output.
  *
- * @param {{idleTtlMs?: number, maximumSessions?: number}} [options] - Session lifetime and capacity.
+ * @param {{idleTtlMs?: number, maximumSessions?: number, allowedProjectRoots?: readonly string[]}} [options] - Session
+ *   lifetime and capacity, and the directories a compile `projectRoot` may name (default `[process.cwd()]`).
  * @returns {Promise<void>} Resolves after the stdio transport is connected.
  *
  * @example

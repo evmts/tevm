@@ -8,7 +8,7 @@
 
 > `const` **toolDefinitions**: `object`[]
 
-Defined in: [packages/mcp/src/toolDefinitions.js:48](https://github.com/evmts/tevm/blob/main/packages/mcp/src/toolDefinitions.js#L48)
+Defined in: packages/mcp/src/toolDefinitions.js:58
 
 MCP tool metadata with agent-oriented names, descriptions, and JSON Schemas.
 

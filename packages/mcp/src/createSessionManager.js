@@ -10,6 +10,65 @@ const chainByName = {
 }
 
 /**
+ * Builds a forked memory client, discovering the chain id from the RPC when the chain is `auto`.
+ *
+ * @param {{url: string, blockNumber?: string, chain?: 'auto' | 'mainnet' | 'optimism' | 'base'}} input - Fork target.
+ * @returns {Promise<import('@tevm/memory-client').MemoryClient>} An unready forked client.
+ */
+const createForkClient = async (input) => {
+	const common = input.chain && input.chain !== 'auto' ? chainByName[input.chain] : undefined
+	const chainId =
+		common?.id ??
+		(await createPublicClient({ transport: http(input.url, { retryCount: 0, timeout: 10000 }) }).getChainId())
+	return createMemoryClient({
+		...(common ? { common } : { chainId }),
+		fork: {
+			url: input.url,
+			...(input.blockNumber ? { blockNumber: Number(input.blockNumber) } : {}),
+		},
+		mining: { auto: false },
+	})
+}
+
+/**
+ * Creates a client, waits until it is ready, and reads its chain id and head. Closes it on failure.
+ *
+ * @param {() => import('@tevm/memory-client').MemoryClient | Promise<import('@tevm/memory-client').MemoryClient>} create - Client factory.
+ * @param {() => boolean} isLive - False once the manager closed every session.
+ * @returns {Promise<{client: import('@tevm/memory-client').MemoryClient, chainId: number, blockNumber: bigint}>} The ready client.
+ */
+const openClient = async (create, isLive) => {
+	let client
+	try {
+		if (!isLive()) throw new Error('Session closed during creation')
+		client = await create()
+		await client.tevmReady()
+		const chainId = await client.getChainId()
+		const blockNumber = await client.getBlockNumber()
+		if (!isLive()) throw new Error('Session closed during creation')
+		return { client, chainId, blockNumber }
+	} catch (error) {
+		await client?.tevmClose()
+		throw error
+	}
+}
+
+/**
+ * Removes and closes sessions whose idle lifetime has ended.
+ *
+ * @param {Map<string, {client: import('@tevm/memory-client').MemoryClient, expiresAt: number}>} sessions - Live sessions.
+ * @param {number} currentTime - Current time in milliseconds.
+ */
+const pruneExpired = (sessions, currentTime) => {
+	for (const [handle, session] of sessions) {
+		if (session.expiresAt <= currentTime) {
+			sessions.delete(handle)
+			void session.client.tevmClose().catch(() => {})
+		}
+	}
+}
+
+/**
  * Creates an isolated Tevm session manager with idle expiration.
  *
  * @param {{idleTtlMs?: number, maximumSessions?: number, now?: () => number}} [options] - Session limits.
@@ -42,15 +101,7 @@ export const createSessionManager = (options = {}) => {
 	/** @type {Set<Promise<unknown>>} */
 	const pending = new Set()
 	let generation = 0
-	const prune = () => {
-		const currentTime = now()
-		for (const [handle, session] of sessions) {
-			if (session.expiresAt <= currentTime) {
-				sessions.delete(handle)
-				void session.client.tevmClose().catch(() => {})
-			}
-		}
-	}
+	const prune = () => pruneExpired(sessions, now())
 
 	/** @param {() => import('@tevm/memory-client').MemoryClient | Promise<import('@tevm/memory-client').MemoryClient>} create */
 	const add = async (create) => {
@@ -61,22 +112,12 @@ export const createSessionManager = (options = {}) => {
 
 		// Reserve capacity before fork discovery or engine construction can yield.
 		const starting = Promise.resolve().then(async () => {
-			let client
 			try {
-				if (generation !== startedIn) throw new Error('Session closed during creation')
-				client = await create()
-				await client.tevmReady()
-				const chainId = await client.getChainId()
-				const blockNumber = await client.getBlockNumber()
-				if (generation !== startedIn) throw new Error('Session closed during creation')
+				const { client, chainId, blockNumber } = await openClient(create, () => generation === startedIn)
 				const handle = randomUUID()
 				const expiresAt = now() + idleTtlMs
-				const result = { handle, chainId, blockNumber, expiresAt: new Date(expiresAt).toISOString() }
 				sessions.set(handle, { client, expiresAt })
-				return result
-			} catch (error) {
-				await client?.tevmClose()
-				throw error
+				return { handle, chainId, blockNumber, expiresAt: new Date(expiresAt).toISOString() }
 			} finally {
 				pending.delete(starting)
 			}
@@ -87,21 +128,7 @@ export const createSessionManager = (options = {}) => {
 
 	return {
 		createLocal: () => add(() => createMemoryClient({ mining: { auto: false } })),
-		createFork: (input) =>
-			add(async () => {
-				const common = input.chain && input.chain !== 'auto' ? chainByName[input.chain] : undefined
-				const chainId =
-					common?.id ??
-					(await createPublicClient({ transport: http(input.url, { retryCount: 0, timeout: 10000 }) }).getChainId())
-				return createMemoryClient({
-					...(common ? { common } : { chainId }),
-					fork: {
-						url: input.url,
-						...(input.blockNumber ? { blockNumber: Number(input.blockNumber) } : {}),
-					},
-					mining: { auto: false },
-				})
-			}),
+		createFork: (input) => add(() => createForkClient(input)),
 		get: (handle) => {
 			prune()
 			const session = sessions.get(handle)
