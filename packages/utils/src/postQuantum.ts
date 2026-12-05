@@ -7,7 +7,7 @@ import { bytesToHex, fromRlp, hexToBytes, keccak256, toRlp } from './viem.js'
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 function keccakBytes(data: Uint8Array): Uint8Array {
-	return hexToBytes(keccak256(data))
+	return keccak256(data, 'bytes')
 }
 
 function concatBytes(...parts: Uint8Array[]): Uint8Array {
@@ -257,7 +257,7 @@ export const Eip8288Claim = {
 			throw new RangeError(`Expected 65-byte EIP-8288 claim, got ${bytes.length}`)
 		}
 		return {
-			scheme: bytes[0] ?? 0,
+			scheme: bytes[0] as number,
 			dataHash: bytesToHex(bytes.subarray(1, 33)),
 			vkHash: bytesToHex(bytes.subarray(33, 65)),
 		}

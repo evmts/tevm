@@ -279,7 +279,12 @@ it('agrees with native storage reads and preserves predeploy state across overri
 })
 
 it('checks the chain metadata for the complete viem export set and the Foundry alias', () => {
-	const { tevmDefault, ...chains } = common
+	const {
+		tevmDefault,
+		POST_QUANTUM_HARDFORKS: _pqHardforks,
+		POST_QUANTUM_PRECOMPILES: _pqPrecompiles,
+		...chains
+	} = common
 	expect(tevmDefault).toBe(chains.foundry)
 	expect(Object.keys(chains).sort()).toEqual(Object.keys(viemChains).sort())
 	for (const [name, upstream] of Object.entries(viemChains) as [keyof typeof chains, Chain][]) {

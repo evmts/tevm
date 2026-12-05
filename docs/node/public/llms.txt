@@ -26,6 +26,7 @@
 - [MCP server for AI agents](https://node.tevm.sh/guides/mcp-server.md): Give Claude Code, Codex, Cursor, or Antigravity isolated native EVM sessions via @tevm/mcp and connect to TEVM
 - [Migrating from the JS engine](https://node.tevm.sh/guides/migration.md): Complete before-and-after mapping from the legacy EthereumJS-based TEVM engine to the native ZEVM and WebAssembly engine.
 - [Mining & block production](https://node.tevm.sh/guides/mining-and-blocks.md): Configure automining, manual mining, interval mining, block timestamps, and live block observation in TEVM.
+- [Post-quantum cryptography & EIP-8141](https://node.tevm.sh/guides/post-quantum.md): Use FIPS-204 ML-DSA, FIPS-203 ML-KEM, Keccak-256 LeanSphincs, and EIP-8141 Frame Transactions across TEVM and @tevm/effect.
 - [Accounts, storage & snapshots](https://node.tevm.sh/guides/state-and-snapshots.md): Inspect and mutate account balances, nonces, bytecode, and storage slots, rewind state with snapshots, and serialize portable ZEVM state blobs.
 - [Testing with Vitest](https://node.tevm.sh/guides/testing-with-vitest.md): Write fast, isolated Ethereum contract tests in Vitest using in-process TEVM clients, snapshot fixtures, and Solidity console.log.
 - [Tracing, console.log & events](https://node.tevm.sh/guides/tracing-and-events.md): Capture Guillotine Mini opcode traces with debug_traceCall, stream Solidity console.log output, and subscribe to ZevmEngine lifecycle events.
