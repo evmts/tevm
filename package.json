@@ -122,7 +122,7 @@
 		"gitmoji-cli": "^9.7.0",
 		"nx": "22.7.12",
 		"publint": "^0.3.25",
-		"sort-package-json": "^3.7.1",
+		"sort-package-json": "^4.1.0",
 		"tsup": "^9.0.0",
 		"typedoc": "^0.28.20",
 		"typedoc-plugin-markdown": "4.14.1",
