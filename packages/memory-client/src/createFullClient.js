@@ -12,7 +12,12 @@ import { createMemoryClient } from './createMemoryClient.js'
  * await client.tevmClose()
  */
 export function createFullClient(options) {
-	if (options === null || typeof options !== 'object' || typeof options.datadir !== 'string' || options.datadir.trim() === '') {
+	if (
+		options === null ||
+		typeof options !== 'object' ||
+		typeof options.datadir !== 'string' ||
+		options.datadir.trim() === ''
+	) {
 		throw new TypeError('createFullClient requires a non-empty datadir path')
 	}
 	return createMemoryClient({

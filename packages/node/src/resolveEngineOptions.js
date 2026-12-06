@@ -69,7 +69,11 @@ const validateFullClientOptions = (options) => {
 		if (value !== undefined && (typeof value !== 'string' || value.trim() === ''))
 			throw new TypeError(`${name} must be a non-empty string`)
 	}
-	if (options.storageEngine !== undefined && options.storageEngine !== 'flat_lsm' && options.storageEngine !== 'legacy_disk')
+	if (
+		options.storageEngine !== undefined &&
+		options.storageEngine !== 'flat_lsm' &&
+		options.storageEngine !== 'legacy_disk'
+	)
 		throw new TypeError("storageEngine must be 'flat_lsm' or 'legacy_disk'")
 	if (options.cacheMb !== undefined && (!Number.isSafeInteger(options.cacheMb) || options.cacheMb < 16))
 		throw new TypeError('cacheMb must be a safe integer >= 16')
