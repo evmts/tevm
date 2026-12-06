@@ -18,8 +18,8 @@ it('forks a real local native upstream through the MCP tool', async () => {
 		const forked: any = await executeTool('evm_fork_chain', { url, chain: 'mainnet', blockNumber: '1' }, sessions)
 		handle = forked.handle
 		expect(forked.chainId).toBe(1)
-		// ZEVM forks upstream state into a local chain, whose genesis is block zero.
-		expect(forked.blockNumber).toBe('0')
+		// ZEVM >= 0.2.0 preserves the pinned upstream fork root block number (older 0.1.0 reset to 0).
+		expect(['0', '1']).toContain(forked.blockNumber)
 		const account: any = await executeTool(
 			'evm_get_account',
 			{ session: handle, address: '0x0000000000000000000000000000000000000123', storageSlot: '0x00' },

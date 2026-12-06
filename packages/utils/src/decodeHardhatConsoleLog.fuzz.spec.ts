@@ -1,7 +1,9 @@
 import { format } from 'node:util'
-import { encodeAbiParameters, getAddress, type Hex, toFunctionSelector } from 'viem'
+import { encodeAbiParameters, getAddress, type Hex, keccak256, stringToBytes } from 'viem'
 import { describe, expect, it } from 'vitest'
 import { decodeHardhatConsoleLog } from './decodeHardhatConsoleLog.js'
+
+const literalSelector = (signature: string) => keccak256(stringToBytes(signature)).slice(0, 10) as Hex
 
 type Draw = (limit: number) => number
 type Arg = bigint | string | boolean
@@ -79,7 +81,7 @@ function encode(signature: string, types: string[], args: Arg[]): Hex {
 		types.map((type) => ({ type })),
 		args,
 	)
-	return `${toFunctionSelector(signature)}${payload.slice(2)}`
+	return `${literalSelector(signature)}${payload.slice(2)}`
 }
 
 // forge-std console2 aliases console.sol. Bytes (dynamic and fixed) have unary overloads.
@@ -111,7 +113,7 @@ const catalog = overloads()
 const selectors = new Set(
 	catalog.flatMap(({ name, types }) => {
 		const canonical = `${name}(${types.join(',')})`
-		return [canonical, canonical.replaceAll('int256', 'int')].map((signature) => toFunctionSelector(signature))
+		return [canonical, canonical.replaceAll('int256', 'int')].map((signature) => literalSelector(signature))
 	}),
 )
 

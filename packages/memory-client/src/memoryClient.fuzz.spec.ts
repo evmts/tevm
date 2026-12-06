@@ -281,6 +281,8 @@ it('agrees with native storage reads and preserves predeploy state across overri
 it('checks the chain metadata for the complete viem export set and the Foundry alias', () => {
 	const {
 		tevmDefault,
+		chainsById: _chainsById,
+		getCommonByChainId: _getCommonByChainId,
 		POST_QUANTUM_HARDFORKS: _pqHardforks,
 		POST_QUANTUM_PRECOMPILES: _pqPrecompiles,
 		...chains

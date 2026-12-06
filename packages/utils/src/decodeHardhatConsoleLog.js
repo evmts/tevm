@@ -1,4 +1,13 @@
-import { decodeAbiParameters, hexToBytes, toFunctionSelector } from 'viem'
+import { decodeAbiParameters, hexToBytes, keccak256, stringToBytes } from 'viem'
+
+/**
+ * Hash a literal ABI signature string without canonicalizing `uint`/`int` aliases.
+ * viem >= 2.58.10 canonicalizes `uint` -> `uint256` inside `toFunctionSelector`,
+ * whereas legacy Hardhat `console.sol` contracts hashed the unnormalized string.
+ * @param {string} signature
+ * @returns {string}
+ */
+const literalSelector = (signature) => keccak256(stringToBytes(signature)).slice(0, 10)
 
 /** Argument types used by `log(...)` overloads with one to four arguments. */
 const LOG_TYPES = ['uint256', 'int256', 'string', 'bool', 'address']
@@ -36,9 +45,9 @@ const buildSelectorTable = () => {
 	for (const { name, types } of entries) {
 		const signature = `${name}(${types.join(',')})`
 		const entry = { signature, types }
-		table.set(toFunctionSelector(signature), entry)
+		table.set(literalSelector(signature), entry)
 		const legacy = `${name}(${types.map((type) => type.replace(/^(u?int)256$/, '$1')).join(',')})`
-		const legacySelector = toFunctionSelector(legacy)
+		const legacySelector = literalSelector(legacy)
 		if (!table.has(legacySelector)) table.set(legacySelector, entry)
 	}
 	return table

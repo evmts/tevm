@@ -224,9 +224,51 @@ describe('evm_simulate_bundle and evm_trace_call tracers', () => {
 			{ ...call, from: carol, tracer: 'prestateTracer', diffMode: true },
 			sessions,
 		)
-		expect(diff).toMatchObject({ source: 'snapshotReplay', failed: false })
+		expect(diff).toMatchObject({ failed: false })
+		expect(['native', 'snapshotReplay']).toContain(diff.source)
 		expect(diff.result.post[carol.toLowerCase()]).toEqual({ nonce: 1 })
 		expect(BigInt((await ethBalance()) as string)).toBe(0n)
+	})
+
+	it('falls back to snapshotReplay when native callTracer and prestateTracer are unavailable', async () => {
+		const native = engine().request.bind(engine())
+		const spy = vi
+			.spyOn(engine(), 'request')
+			.mockImplementation((payload: any) =>
+				payload.method === 'debug_traceCall' && payload.params[2]?.tracer
+					? Promise.reject(Object.assign(new Error('Invalid params'), { code: -32602 }))
+					: native(payload),
+			)
+		try {
+			const call = { session, address: router, signature: 'forward(address,address,uint256)', args: [token, bob, '5'] }
+			const tree: any = await executeTool('evm_trace_call', { ...call, from: alice, tracer: 'callTracer' }, sessions)
+			expect(tree).toMatchObject({ source: 'snapshotReplay', failed: false })
+			const pre: any = await executeTool('evm_trace_call', { ...call, from: alice, tracer: 'prestateTracer' }, sessions)
+			expect(pre).toMatchObject({ source: 'snapshotReplay', failed: false })
+			const diff: any = await executeTool(
+				'evm_trace_call',
+				{ ...call, from: carol, tracer: 'prestateTracer', diffMode: true },
+				sessions,
+			)
+			expect(diff).toMatchObject({ source: 'snapshotReplay', failed: false })
+			const reverted: any = await executeTool(
+				'evm_trace_call',
+				{
+					session,
+					address: token,
+					abi: tokenAbi,
+					functionName: 'transfer',
+					args: [bob, '500'],
+					from: alice,
+					tracer: 'callTracer',
+				},
+				sessions,
+			)
+			expect(reverted).toMatchObject({ source: 'snapshotReplay', failed: true })
+			expect(await balanceOf(bob)).toBe('1')
+		} finally {
+			spy.mockRestore()
+		}
 	})
 
 	it('uses a native tracer result when the engine supports it', async () => {

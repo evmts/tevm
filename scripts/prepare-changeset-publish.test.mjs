@@ -410,7 +410,14 @@ describe('publish preflight & lifecycle', () => {
 		// test-utils packages moved to their standalone repositories.
 		assert.ok(res.publishableCount >= 17)
 		assert.ok(res.chainCount > 100)
-		assert.ok(res.rewrites.some((r) => r.pkgName === '@tevm/node' && r.depName === '@evmts/zevm' && r.to === '0.1.0'))
+		const expectedZevmVersion = JSON.parse(
+			readFileSync(join(REPO_ROOT, '../zevm/npm/zevm/package.json'), 'utf8'),
+		).version
+		assert.ok(
+			res.rewrites.some(
+				(r) => r.pkgName === '@tevm/node' && r.depName === '@evmts/zevm' && r.to === expectedZevmVersion,
+			),
+		)
 	})
 })
 

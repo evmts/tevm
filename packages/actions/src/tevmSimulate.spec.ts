@@ -67,7 +67,14 @@ describe.each([
 		expect(result.totalGasUsed).toBe(result.calls.reduce((sum, call) => sum + call.gasUsed, 0n))
 		expect(result.assetChanges).toEqual([{ type: 'erc20', token, from: owner, to: recipient, amount: 25n }])
 		expect(result.calls[1]!.logs).toHaveLength(1)
-		expect([result.stateDiff, result.callTrace]).toEqual([null, null])
+		if (_name === 'eth_simulateV1') {
+			expect([result.stateDiff, result.callTrace]).toEqual([null, null])
+		} else if (result.stateDiff !== null) {
+			expect(result.stateDiff).toHaveLength(3)
+			expect(result.callTrace).toHaveLength(3)
+		} else {
+			expect(result.callTrace).toBeNull()
+		}
 		expect(await chainState()).toEqual(before)
 	})
 
@@ -218,9 +225,17 @@ describe('tevmSimulate tracing', () => {
 		expect(result.callTrace).toBeNull()
 	})
 
-	it('degrades to null traces on the real backend and skips tracing when disabled', async () => {
+	it('degrades to null traces when unsupported and skips tracing when disabled', async () => {
+		const withoutTracer = intercept({ debug_traceCall: methodNotFound })
+		const degraded = await tevmSimulate(withoutTracer, { calls: [{ to: recipient }] })
+		expect([degraded.stateDiff, degraded.calls[0]!.callTrace]).toEqual([null, null])
 		const traced = await tevmSimulate(engine, { calls: [{ to: recipient }] })
-		expect([traced.stateDiff, traced.calls[0]!.callTrace]).toEqual([null, null])
+		if (traced.stateDiff !== null) {
+			expect(traced.stateDiff).toHaveLength(1)
+			expect(traced.calls[0]!.callTrace).toBeTruthy()
+		} else {
+			expect(traced.calls[0]!.callTrace).toBeNull()
+		}
 		const { client, seen } = tracing()
 		const untraced = await tevmSimulate(client, { calls: [{ to: recipient }], trace: false })
 		expect([untraced.stateDiff, untraced.callTrace, seen]).toEqual([null, null, []])

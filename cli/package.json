@@ -31,7 +31,7 @@
 		"format": "biome format . --write",
 		"lint": "biome check . --write --unsafe",
 		"lint:check": "biome check . --verbose",
-		"lint:deps": "bunx depcheck --ignores=@tevm/contract",
+		"lint:deps": "bunx depcheck --ignores=@tevm/contract,@tevm/bundler-cache,@tevm/config,effect,solc",
 		"test": "prettier --check . && xo && ava",
 		"test:coverage": "pnpm run build:app && vitest run --coverage",
 		"test:run": "vitest run"

@@ -1,8 +1,10 @@
 import { format } from 'node:util'
-import { encodeAbiParameters, encodeFunctionData, type Hex, parseAbi, toFunctionSelector } from 'viem'
+import { encodeAbiParameters, encodeFunctionData, type Hex, keccak256, parseAbi, stringToBytes } from 'viem'
 import { describe, expect, it } from 'vitest'
 import { decodeHardhatConsoleLog } from './decodeHardhatConsoleLog.js'
 import { HARDHAT_CONSOLE_ADDRESS } from './HARDHAT_CONSOLE_ADDRESS.js'
+
+const literalSelector = (signature: string) => keccak256(stringToBytes(signature)).slice(0, 10) as Hex
 
 const encode = (signature: string, args: readonly unknown[]) =>
 	encodeFunctionData({ abi: parseAbi([`function ${signature}`] as readonly string[]) as any, args: args as any }) as Hex
@@ -31,8 +33,8 @@ describe('decodeHardhatConsoleLog', () => {
 
 	it('decodes legacy uint/int selector spellings as uint256/int256', () => {
 		const data = encodeAbiParameters([{ type: 'string' }, { type: 'uint256' }], ['n', 5n]).slice(2)
-		expect(toFunctionSelector('log(string,uint)')).not.toBe(toFunctionSelector('log(string,uint256)'))
-		expect(decodeHardhatConsoleLog(`${toFunctionSelector('log(string,uint)')}${data}`)).toEqual({
+		expect(literalSelector('log(string,uint)')).not.toBe(literalSelector('log(string,uint256)'))
+		expect(decodeHardhatConsoleLog(`${literalSelector('log(string,uint)')}${data}`)).toEqual({
 			formatted: 'n 5',
 			args: ['n', 5n],
 			signature: 'log(string,uint256)',
@@ -43,7 +45,7 @@ describe('decodeHardhatConsoleLog', () => {
 		})
 		expect(
 			decodeHardhatConsoleLog(
-				`${toFunctionSelector('logInt(int)')}${encodeAbiParameters([{ type: 'int256' }], [-3n]).slice(2)}`,
+				`${literalSelector('logInt(int)')}${encodeAbiParameters([{ type: 'int256' }], [-3n]).slice(2)}`,
 			)?.signature,
 		).toBe('logInt(int256)')
 	})
