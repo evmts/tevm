@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { existsSync, lstatSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const buildOnly = process.argv.includes('--build-only')
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const pins = JSON.parse(readFileSync(resolve(root, 'factory/native-dependencies.json'), 'utf8'))
-for (const name of ['voltaire', 'guillotine-mini', 'zevm']) {
+const zevmDeps = ['voltaire', 'guillotine-mini', 'guillotine']
+for (const name of [...zevmDeps, 'zevm']) {
 	const revision = pins[name]
 	if (!/^[a-f0-9]{40}$/.test(revision)) throw new Error(`Invalid ${name} revision`)
 	const cwd = resolve(root, '..', name)
@@ -17,7 +18,8 @@ for (const name of ['voltaire', 'guillotine-mini', 'zevm']) {
 		git('remote', 'add', 'origin', `https://github.com/evmts/${name}.git`)
 		git('fetch', '--depth', '1', 'origin', revision)
 		git('checkout', '--detach', 'FETCH_HEAD')
-		// Fetch build inputs; Voltaire's optional skills submodule requires SSH credentials.
+		// Fetch build inputs; Voltaire's optional skills submodule requires SSH credentials,
+		// and Guillotine's specs submodule is test-only.
 		if (name === 'voltaire')
 			git(
 				'submodule',
@@ -31,9 +33,21 @@ for (const name of ['voltaire', 'guillotine-mini', 'zevm']) {
 				'vendor/execution-apis',
 			)
 		// The npm addon needs Voltaire's C libraries; these other submodules are test fixtures and references.
-		else if (!buildOnly) git('submodule', 'update', '--init', '--recursive', '--depth', '1')
+		else if (!buildOnly && name !== 'guillotine') git('submodule', 'update', '--init', '--recursive', '--depth', '1')
 	}
 	if (git('rev-parse', 'HEAD') !== revision)
 		throw new Error(`${name} does not match its release pin; checkout preserved`)
 	console.log(`${name} ready at ${revision}`)
+}
+
+// ZEVM 0.2.0 resolves voltaire, guillotine-mini, and guillotine from ../.deps/ inside ../zevm.
+const zevmDepsDir = resolve(root, '..', 'zevm', '.deps')
+mkdirSync(zevmDepsDir, { recursive: true })
+for (const dep of zevmDeps) {
+	const linkPath = join(zevmDepsDir, dep)
+	try {
+		lstatSync(linkPath)
+	} catch {
+		symlinkSync(join('../..', dep), linkPath)
+	}
 }
