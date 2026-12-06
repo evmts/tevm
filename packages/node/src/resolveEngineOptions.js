@@ -59,6 +59,37 @@ const validateExecutionOptions = (options) => {
 	}
 }
 
+/** @param {import('./ZevmEngine.js').ZevmEngineOptions} options */
+const validateFullClientOptions = (options) => {
+	for (const [name, value] of Object.entries({
+		datadir: options.datadir,
+		era1Dir: options.era1Dir,
+		genesisAllocPath: options.genesisAllocPath,
+	})) {
+		if (value !== undefined && (typeof value !== 'string' || value.trim() === ''))
+			throw new TypeError(`${name} must be a non-empty string`)
+	}
+	if (options.storageEngine !== undefined && options.storageEngine !== 'flat_lsm' && options.storageEngine !== 'legacy_disk')
+		throw new TypeError("storageEngine must be 'flat_lsm' or 'legacy_disk'")
+	if (options.cacheMb !== undefined && (!Number.isSafeInteger(options.cacheMb) || options.cacheMb < 16))
+		throw new TypeError('cacheMb must be a safe integer >= 16')
+	if (
+		options.historyRetention !== undefined &&
+		(!Number.isSafeInteger(options.historyRetention) || options.historyRetention < 0)
+	)
+		throw new TypeError('historyRetention must be an unsigned safe integer')
+	if (options.allowEngineMethods !== undefined && typeof options.allowEngineMethods !== 'boolean')
+		throw new TypeError('allowEngineMethods must be a boolean')
+	const hasDisk =
+		options.datadir !== undefined ||
+		options.storageEngine !== undefined ||
+		options.cacheMb !== undefined ||
+		options.era1Dir !== undefined ||
+		options.genesisAllocPath !== undefined
+	if (hasDisk && options.wasm !== undefined && options.wasm !== false)
+		throw new TypeError('full-client disk storage options require the native backend and cannot be used with wasm')
+}
+
 /**
  * Validate engine options and derive the chain ID, the resolved post-quantum configuration, and the
  * configuration passed to the native and WASM backends. Hardfork and post-quantum fields reach a
@@ -75,6 +106,7 @@ export const resolveEngineOptions = (options) => {
 	validateIntegers(options)
 	validateBackendOptions(options)
 	validateExecutionOptions(options)
+	validateFullClientOptions(options)
 	const chainId = options.chainId ?? options.common?.id
 	const hardfork = (options.hardfork ?? 'osaka').trim().toLowerCase()
 	const isBogota = hardfork === 'bogota' || hardfork === 'hegota'
@@ -94,6 +126,13 @@ export const resolveEngineOptions = (options) => {
 					enable_pq_precompiles: postQuantum.enablePqPrecompiles,
 				}
 			: {}),
+		...(options.datadir === undefined ? {} : { datadir: options.datadir }),
+		...(options.storageEngine === undefined ? {} : { storage_engine: options.storageEngine }),
+		...(options.cacheMb === undefined ? {} : { cache_mb: options.cacheMb }),
+		...(options.historyRetention === undefined ? {} : { history_retention: options.historyRetention }),
+		...(options.era1Dir === undefined ? {} : { era1_dir: options.era1Dir }),
+		...(options.genesisAllocPath === undefined ? {} : { genesis_alloc_path: options.genesisAllocPath }),
+		...(options.allowEngineMethods === undefined ? {} : { allow_engine_methods: options.allowEngineMethods }),
 	}
 	const wasmSource = options.wasm === true || options.wasm === false ? undefined : options.wasm
 	const wasmOptions = {

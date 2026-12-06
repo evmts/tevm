@@ -1,7 +1,18 @@
 import { guardNulBytes } from './guardNulBytes.js'
 
 /** Config fields that `@evmts/zevm@0.1.0`'s `NativeNode` rejects. */
-const EXTENDED_FIELDS = ['hardfork', 'enable_eip8141', 'enable_pq_precompiles']
+const EXTENDED_FIELDS = [
+	'hardfork',
+	'enable_eip8141',
+	'enable_pq_precompiles',
+	'datadir',
+	'storage_engine',
+	'cache_mb',
+	'history_retention',
+	'era1_dir',
+	'genesis_alloc_path',
+	'allow_engine_methods',
+]
 
 // Recognize released hardfork names only for the compatibility diagnostic. Successful native
 // construction remains authoritative for newer hardforks and runtime-specific aliases.

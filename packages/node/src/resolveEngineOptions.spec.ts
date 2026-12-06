@@ -40,6 +40,29 @@ describe('resolveEngineOptions', () => {
 		expect(resolveEngineOptions({ wasm: false }).wasmOptions).toEqual({})
 	})
 
+	it('forwards persistent full-client flat_lsm options to nativeConfig', () => {
+		const resolved = resolveEngineOptions({
+			chainId: 1,
+			datadir: '/tmp/zevm-full',
+			storageEngine: 'flat_lsm',
+			cacheMb: 512,
+			historyRetention: 10064,
+			era1Dir: '/tmp/era1',
+			genesisAllocPath: '/tmp/genesis.json',
+			allowEngineMethods: true,
+		})
+		expect(resolved.nativeConfig).toEqual({
+			chain_id: 1,
+			datadir: '/tmp/zevm-full',
+			storage_engine: 'flat_lsm',
+			cache_mb: 512,
+			history_retention: 10064,
+			era1_dir: '/tmp/era1',
+			genesis_alloc_path: '/tmp/genesis.json',
+			allow_engine_methods: true,
+		})
+	})
+
 	it.each([
 		[{ chainId: -1 }, 'chainId must be an unsigned safe integer'],
 		[{ chainId: 1, common: { id: 2 } }, 'conflicts with common.id'],
@@ -50,6 +73,12 @@ describe('resolveEngineOptions', () => {
 		[{ hardfork: ' ' }, 'hardfork must be a non-empty string'],
 		[{ postQuantum: [] }, 'postQuantum must be an options object'],
 		[{ postQuantum: { enablePqPrecompiles: 1 } }, 'postQuantum.enablePqPrecompiles must be a boolean'],
+		[{ datadir: '' }, 'datadir must be a non-empty string'],
+		[{ storageEngine: 'rocksdb' }, "storageEngine must be 'flat_lsm' or 'legacy_disk'"],
+		[{ cacheMb: 8 }, 'cacheMb must be a safe integer >= 16'],
+		[{ historyRetention: -1 }, 'historyRetention must be an unsigned safe integer'],
+		[{ allowEngineMethods: 'yes' }, 'allowEngineMethods must be a boolean'],
+		[{ datadir: '/tmp/x', wasm: true }, 'full-client disk storage options require the native backend'],
 	])('rejects %j', (options, message) => {
 		expect(() => resolveEngineOptions(options as never)).toThrow(new TypeError(message).message)
 	})

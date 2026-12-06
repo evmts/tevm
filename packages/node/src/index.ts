@@ -14,6 +14,7 @@ export type {
 	ZevmEngine as TevmNode,
 	ZevmEngineOptions,
 	ZevmEngineOptions as TevmNodeOptions,
+	ZevmStorageEngine,
 } from './ZevmEngine.js'
 export type { ZevmEngineEvents } from './ZevmEngineEvents.js'
 export type { ZevmLightBackend } from './ZevmLightBackend.js'

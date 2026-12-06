@@ -21,6 +21,9 @@ export type ZevmBackend = {
 	close: () => void | Promise<void>
 }
 
+/** Persistent full-client disk storage engine supported by native `@evmts/zevm` >= 0.2.0. */
+export type ZevmStorageEngine = 'flat_lsm' | 'legacy_disk'
+
 /** Engine configuration. Each engine owns independent state. */
 export type ZevmEngineOptions = {
 	/**
@@ -74,6 +77,23 @@ export type ZevmEngineOptions = {
 	 * Mutually exclusive with `backend`.
 	 */
 	wasm?: boolean | ZevmWasmSource
+	/**
+	 * Persistent full-client data directory (native Node-API only; rejected by WASM).
+	 * Pair with `storageEngine: 'flat_lsm'` for Nethermind-style FlatDB + PathTrie + NativeFlatKv LSM storage.
+	 */
+	datadir?: string
+	/** Disk storage engine for `datadir` (`'flat_lsm'` or `'legacy_disk'`). */
+	storageEngine?: ZevmStorageEngine
+	/** Bounded RAM cache budget in MiB for `'flat_lsm'` (minimum 16). */
+	cacheMb?: number
+	/** Number of blocks of reverse historical state retained behind persisted head. */
+	historyRetention?: number
+	/** Optional directory of pre-Merge `.era1` archives to import on startup. */
+	era1Dir?: string
+	/** Optional custom genesis allocation JSON path. */
+	genesisAllocPath?: string
+	/** Enable Consensus Layer `engine_*` JSON-RPC methods on this node. */
+	allowEngineMethods?: boolean
 	/**
 	 * Print Hardhat `console.log` output from Solidity. `true` writes each message with
 	 * `console.info`; a function receives each message instead. Messages are drained after

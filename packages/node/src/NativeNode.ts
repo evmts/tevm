@@ -7,6 +7,13 @@ export type NativeNodeConfig = {
 	hardfork?: string
 	enable_eip8141?: boolean
 	enable_pq_precompiles?: boolean
+	datadir?: string
+	storage_engine?: 'flat_lsm' | 'legacy_disk'
+	cache_mb?: number
+	history_retention?: number
+	era1_dir?: string
+	genesis_alloc_path?: string
+	allow_engine_methods?: boolean
 }
 
 /**

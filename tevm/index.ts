@@ -32,6 +32,7 @@ export type {
 	ZevmLightClientOptions,
 	ZevmLightNetwork,
 	ZevmLightStatus,
+	ZevmStorageEngine,
 	ZevmWasmOptions,
 	ZevmWasmSource,
 } from '@tevm/node'

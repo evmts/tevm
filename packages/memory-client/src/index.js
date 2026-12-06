@@ -10,6 +10,7 @@ export {
 	tevmSetAccount,
 } from '@tevm/actions'
 export { createClient, publicActions, testActions, walletActions } from 'viem'
+export { createFullClient } from './createFullClient.js'
 export { createLightClient } from './createLightClient.js'
 export { createMemoryClient } from './createMemoryClient.js'
 export { createTevmTransport } from './createTevmTransport.js'
