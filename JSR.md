@@ -28,41 +28,41 @@ import { encodeFunctionData, parseAbi, decodeFunctionResult, parseEther } from '
 
 // Create a client as a fork of the Optimism mainnet
 const client = createMemoryClient({
-  fork: {
-    transport: http('https://mainnet.optimism.io')({}),
-    common: optimism,
-  },
+	fork: {
+		transport: http('https://mainnet.optimism.io')({}),
+		common: optimism,
+	},
 })
 
 await client.tevmReady()
 
 // Mint 1 ETH for our address
-const account = "0x" + "baD60A7".padStart(40, "0")
+const account = '0x' + 'baD60A7'.padStart(40, '0')
 await client.setBalance({
-  address: account,
-  value: parseEther("1")
+	address: account,
+	value: parseEther('1'),
 })
 
 // Interact with a smart contract
-const greeterContractAddress = "0x10ed0b176048c34d69ffc0712de06CbE95730748"
+const greeterContractAddress = '0x10ed0b176048c34d69ffc0712de06CbE95730748'
 const greeterAbi = parseAbi([
-  'function greet() view returns (string)',
-  'function setGreeting(string memory _greeting) public'
+	'function greet() view returns (string)',
+	'function setGreeting(string memory _greeting) public',
 ])
 
 // Send a transaction
 const txHash = await client.sendTransaction({
-  account,
-  to: greeterContractAddress,
-  data: encodeFunctionData({
-    abi: greeterAbi,
-    functionName: 'setGreeting',
-    args: ["Hello from Tevm!"]
-  })
+	account,
+	to: greeterContractAddress,
+	data: encodeFunctionData({
+		abi: greeterAbi,
+		functionName: 'setGreeting',
+		args: ['Hello from Tevm!'],
+	}),
 })
 
 // Mine the transaction
-await client.mine({blocks: 1})
+await client.mine({ blocks: 1 })
 ```
 
 ## Documentation

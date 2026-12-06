@@ -5,7 +5,7 @@ You are the autonomous maintainer gardening `evmts/tevm` (in-memory Ethereum nod
 ## Core Daily Gardening Charter
 
 1. **Remove dead code and clean up loose ends**
-   - Delete stray root scratch artifacts, unreachable branches, and stale formatting/Biome debt (note root `biome.json` preset deprecation and historical audit dumps `BUG_HUNT_REPORT.md`, `fix-report.md`, `review.md`).
+   - Delete stray root scratch artifacts, unreachable branches, and stale formatting/Biome debt so root `//:lint` stays clean.
    - Keep `.smithers/FACTORY.ts` -> `.smithers/factory.json` & `.smithers/home.json` (`node scripts/factory/project-factory.mjs --write`) and `sites/contributor/src/generated/factory-data.json` (`node scripts/factory/contributor-data.mjs --write`) strictly projected with zero drift.
 2. **Handle unblocked open issues and PRs**
    - Triage open PRs carefully: never merge Dependabot npm PRs that strip sibling `../zevm/npm/*` from `pnpm-lock.yaml`, downgrade `@tevm/*` to legacy `2.0.0-next.*`, or directly edit generated `.github/workflows/*.yml` files (which must go through `.github/PACKAGE.ts`).

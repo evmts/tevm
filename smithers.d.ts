@@ -2,4 +2,5 @@
 declare global {
 	const Smithers: typeof import('@smthrs/targets').Smithers
 }
+
 export {}

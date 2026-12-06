@@ -15,7 +15,7 @@
 		"@astrojs/starlight": "^0.43.2",
 		"astro": "^7.4.14",
 		"ethers": "^6.17.0",
-		"sharp": "^0.34.0",
+		"sharp": "^0.35.5",
 		"starlight-links-validator": "^0.27.1",
 		"tevm": "workspace:^",
 		"viem": "^2.58.10",
