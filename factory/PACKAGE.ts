@@ -218,6 +218,33 @@ const llmsTxtWrite = S.Shell.Diff({
 	changes: ['docs/node/public/llms.txt'],
 })
 
+const observabilityLint = S.Shell.Test({
+	bin: S.Runtime.bin,
+	args: ['scripts/observability-lint.mjs'],
+	data: [
+		S.file('//scripts/observability-lint.mjs'),
+		S.file('//scripts/agent-env.sh'),
+		S.file('//scripts/microarch-bench.mjs'),
+		S.file('//AGENTS.md'),
+		S.file('//PACKAGE.ts'),
+		S.file('//factory/PACKAGE.ts'),
+		S.file('//evals/PACKAGE.ts'),
+		S.file('//evals/validate-suite.mjs'),
+		S.file('//evals/suite.jsonl'),
+		S.glob(['//evals/checkers/**', '//evals/fixtures/**']),
+	],
+})
+
+const devxToolsTest = S.Shell.Test({
+	bin: S.Runtime.bin,
+	args: ['--test', 'scripts/devx-tools.test.mjs'],
+	data: [
+		S.file('//scripts/devx-tools.test.mjs'),
+		S.file('//scripts/microarch-bench.mjs'),
+		S.file('//scripts/agent-env.sh'),
+	],
+})
+
 const check = S.Suite({
 	tests: [
 		policyLint,
@@ -238,6 +265,8 @@ const check = S.Suite({
 		cloudWorkflowsTest,
 		wikiAndHistoryTest,
 		llmsTxtLint,
+		observabilityLint,
+		devxToolsTest,
 	],
 })
 
@@ -251,6 +280,7 @@ export const Package = S.Package({
 		contributorDataWrite,
 		declarations,
 		declarationsTypecheck,
+		devxToolsTest,
 		docsLlmsInputs,
 		issueForms,
 		issueIntakeTest,
@@ -260,6 +290,7 @@ export const Package = S.Package({
 		labelsTest,
 		llmsTxtLint,
 		llmsTxtWrite,
+		observabilityLint,
 		policy,
 		policyLint,
 		preflight,

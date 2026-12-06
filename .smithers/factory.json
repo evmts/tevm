@@ -165,6 +165,25 @@
         "on": "manual",
         "flow": "deps-rebuild",
         "title": "Run Daily native pin, viem & factory check"
+      },
+      {
+        "on": "cron",
+        "flow": "microarch-audit",
+        "cron": "35 5 * * *",
+        "timezone": "America/Los_Angeles",
+        "overlap": "skip",
+        "catchUp": "none",
+        "title": "Daily V8 IC, cache-pressure, and branch-prediction audit"
+      },
+      {
+        "on": "manual",
+        "flow": "microarch-audit",
+        "title": "Run V8 IC, cache-pressure, and branch-prediction audit"
+      },
+      {
+        "on": "manual",
+        "flow": "opt-loop",
+        "title": "Run guided V8/RPC microarch optimization loop"
       }
     ]
   },
@@ -339,6 +358,34 @@
       "featured": true,
       "kind": "ts",
       "path": ".smithers/workflows/deps-rebuild.ts",
+      "capabilities": [
+        "sandbox:job"
+      ],
+      "model": null,
+      "modelInvocable": true,
+      "flows": []
+    },
+    {
+      "id": "microarch-audit",
+      "description": "Run V8 inline-cache, L1/L2/L3 cache-pressure, and branch-prediction regression probes plus observability lint and eval suite validation.",
+      "summary": "Run V8 IC, cache-pressure, branch-prediction regression probes, observability lint, and eval checks.",
+      "featured": true,
+      "kind": "ts",
+      "path": ".smithers/workflows/microarch-audit.ts",
+      "capabilities": [
+        "sandbox:job"
+      ],
+      "model": null,
+      "modelInvocable": true,
+      "flows": []
+    },
+    {
+      "id": "opt-loop",
+      "description": "Repeatable hypothesis -> V8 IC/cache/branch profiling -> Mann-Whitney U statistical gate optimization loop for evmts/tevm.",
+      "summary": "Run guided V8 IC/cache/branch profiling and statistical regression gate loop.",
+      "featured": true,
+      "kind": "ts",
+      "path": ".smithers/workflows/opt-loop.ts",
       "capabilities": [
         "sandbox:job"
       ],

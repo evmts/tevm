@@ -71,6 +71,22 @@ This file is the short, enforceable repository contract. `CONTRIBUTING.md` expla
 - `//workflows/issue-to-pr:implementIssue` applies a local candidate inside its declared write set. GitHub PR settlement is a separate, environment-approved action.
 - If live issue content changes, its body digest invalidates the queued plan and the issue must be triaged again.
 
+## Agent DevX, V8 Microarch Telemetry & Evals
+
+Bootstrap the environment and run V8 inline-cache (IC), L1/L2/L3 cache-pressure, branch-prediction, observability lint, and eval checks:
+
+```sh
+bash scripts/agent-env.sh --doctor                               # Verify Node, pnpm, bun, smthrs, V8 flags, xctrace/perf
+node scripts/observability-lint.mjs                              # Cache hygiene, workflow hygiene, AGENTS.md drift, evals suite
+node --test scripts/devx-tools.test.mjs                          # Microarch comparator, procedural generator, and env tests
+node scripts/microarch-bench.mjs run --iterations 15 --warmup 3 --check-invariants --json-out benchmarks/microarch-baselines/latest.json
+node scripts/microarch-bench.mjs compare <base.json> <cand.json> # Mann-Whitney U + 95% bootstrap CI regression gate
+node scripts/microarch-bench.mjs generate --seed 1337 --count 12 # Deterministic procedural EVM/RPC stress workloads
+node evals/validate-suite.mjs                                    # Validate all 25 one-shot TEVM eval cases
+```
+
+Smithers Cloud workflows `microarch-audit` (`.smithers/workflows/microarch-audit.ts`) and `opt-loop` (`.smithers/workflows/opt-loop.ts`, `.smithers/prompts/opt-loop.md`) encode the repeatable profiling and optimization loop.
+
 ## Completion
 
 A change is not done until the requested behavior exists, focused tests and relevant gates pass, generated/public surfaces are synchronized, outward actions remain approval-gated, and remaining limitations are stated plainly.

@@ -18,8 +18,8 @@
 		"publicTodos": true,
 		"publicFactory": true,
 		"githubMirror": "two-way",
-		"flowCount": 16,
-		"triggerCount": 24,
+		"flowCount": 18,
+		"triggerCount": 27,
 		"triggers": [
 			{
 				"on": "github.push",
@@ -207,6 +207,27 @@
 				"on": "manual",
 				"flow": "deps-rebuild",
 				"title": "Run Daily native pin, viem & factory check",
+				"branches": null,
+				"cron": null
+			},
+			{
+				"on": "cron",
+				"flow": "microarch-audit",
+				"title": "Daily V8 IC, cache-pressure, and branch-prediction audit",
+				"branches": null,
+				"cron": "35 5 * * *"
+			},
+			{
+				"on": "manual",
+				"flow": "microarch-audit",
+				"title": "Run V8 IC, cache-pressure, and branch-prediction audit",
+				"branches": null,
+				"cron": null
+			},
+			{
+				"on": "manual",
+				"flow": "opt-loop",
+				"title": "Run guided V8/RPC microarch optimization loop",
 				"branches": null,
 				"cron": null
 			}
