@@ -133,17 +133,17 @@
         {
           "type": "hero",
           "title": "TEVM",
-          "tagline": "In-memory Ethereum Virtual Machine and full node for TypeScript, powered by Zig (ZEVM) and native Viem.",
-          "text": "Deploy contracts, fork mainnet, inspect opcodes, and run Ethereum specs at native speed in Node, Bun, and browsers. Built publicly on Smithers Cloud.",
-          "install": "npm install tevm",
+          "tagline": "TypeScript Ethereum execution node and developer toolkit powered by ZEVM (in-memory, flat_lsm full client, and WASM light client) and native Viem.",
+          "text": "Deploy contracts, fork mainnet, run persistent flat_lsm nodes, verify light proofs, and trace opcodes in Node, Bun, Deno, and browsers.",
+          "install": "pnpm add tevm viem",
           "actions": [
             {
               "label": "Get started",
-              "url": "https://node.tevm.sh/start/quickstart/"
+              "url": "https://tevm.sh/start/quickstart/"
             },
             {
               "label": "Docs",
-              "url": "https://node.tevm.sh"
+              "url": "https://tevm.sh"
             },
             {
               "label": "Browse on GitHub",
@@ -151,8 +151,8 @@
             }
           ],
           "announcement": {
-            "label": "Public Smithers Cloud factory with MCP and Uphill audit",
-            "url": "https://smithers.sh/evmts/tevm/workbench"
+            "label": "tevm@2.0.0 with ZEVM 0.2.0 flat_lsm full client, light client, and 19-tool MCP",
+            "url": "https://tevm.sh/reference/memory-client/"
           }
         },
         {
@@ -198,20 +198,20 @@
             },
             {
               "label": "@tevm/memory-client",
-              "title": "Viem Memory Client",
-              "text": "Drop-in Viem client backed by an in-memory Ethereum node with forking and instant mining.",
+              "title": "Memory, Full & Light Clients",
+              "text": "Drop-in Viem clients: createMemoryClient, persistent flat_lsm createFullClient, and proof-backed createLightClient.",
               "url": "https://www.npmjs.com/package/@tevm/memory-client"
             },
             {
               "label": "@tevm/node",
-              "title": "Native ZEVM Node",
-              "text": "Full Ethereum execution node powered by ZEVM, Guillotine Mini, and Voltaire cryptography.",
+              "title": "Native & WASM ZEVM Engine",
+              "text": "Serialized engine over ZEVM, Guillotine Mini, and Voltaire with flat_lsm storage, WASM, and light backends.",
               "url": "https://www.npmjs.com/package/@tevm/node"
             },
             {
               "label": "@tevm/actions",
               "title": "JSON-RPC Actions",
-              "text": "Typed handlers for eth_*, tevm_*, anvil_*, and debug_* JSON-RPC methods.",
+              "text": "Typed handlers for tevmCall, tevmContract, tevmDeploy, tevmSimulate, ETH/ERC-20 tevmDeal, and state helpers.",
               "url": "https://www.npmjs.com/package/@tevm/actions"
             },
             {
@@ -223,7 +223,7 @@
             {
               "label": "@tevm/mcp",
               "title": "TEVM MCP Server",
-              "text": "Give AI coding agents an isolated in-memory Ethereum node for testing and simulation.",
+              "text": "19 stdio MCP tools giving AI coding agents isolated EVM sessions, Foundry solc, ERC-20 deals, and bundle simulation.",
               "url": "https://www.npmjs.com/package/@tevm/mcp"
             },
             {
@@ -246,43 +246,43 @@
         },
         {
           "type": "cards",
-          "title": "TEVM universe and public factory",
+          "title": "Tevm Ethereum stack",
           "cards": [
-            {
-              "label": "evmts/zevm",
-              "title": "ZEVM Native Engine",
-              "text": "Embeddable Zig Ethereum node with C and Node-API bindings dogfooded via Smithers.",
-              "url": "https://smithers.sh/evmts/zevm"
-            },
             {
               "label": "evmts/voltaire",
               "title": "Voltaire Primitives",
-              "text": "High-performance Ethereum cryptography and primitives in Zig and TypeScript.",
-              "url": "https://smithers.sh/evmts/voltaire"
+              "text": "Ethereum primitives, state structures, and native Zig/Rust/TS cryptography.",
+              "url": "https://voltaire.tevm.sh"
             },
             {
               "label": "evmts/guillotine",
-              "title": "Guillotine EVM",
-              "text": "Next-generation high-speed Ethereum Virtual Machine execution engine.",
-              "url": "https://github.com/evmts/guillotine"
+              "title": "Guillotine & guillotine-mini",
+              "text": "High-performance 3-tier Zig EVM (JIT, Block-STM, L2s) and minimal spec-first Zig/WASM reference EVM.",
+              "url": "https://guillotine.tevm.sh"
             },
             {
-              "label": "Wiki + History",
-              "title": "Engineering Wiki & Mythical History",
-              "text": "Obsidian-compatible architecture wiki and clean from-scratch epic timeline.",
-              "url": "https://github.com/evmts/tevm/blob/main/.smithers/wiki/README.md"
+              "label": "evmts/zevm",
+              "title": "ZEVM Execution Node",
+              "text": "Embeddable Zig full (flat_lsm) and light-client Ethereum node with JSON-RPC, Engine API, and ape-zevm.",
+              "url": "https://zevm.sh"
             },
             {
-              "label": "Backpressure",
-              "title": "Lighthouse Audit Report",
-              "text": "Continuous Uphill scoring across Footprint, Quality, Architecture, and Factory Health.",
-              "url": "https://github.com/evmts/tevm/blob/main/.agents/uphill/rules.md"
+              "label": "evmts/tevm-effect",
+              "title": "tevm-effect (@tevm/effect)",
+              "text": "Effect 4 dependency-injected Tevm node powered by ZEVM (flat_lsm) and Voltaire.",
+              "url": "https://github.com/evmts/tevm-effect"
             },
             {
-              "label": "BYOA MCP",
-              "title": "Public Authenticated MCP Server",
-              "text": "Connect Claude Code, Codex, or Antigravity to smithers.sh/evmts/tevm/mcp via OAuth 2.1.",
-              "url": "https://node.tevm.sh/guides/mcp-server/"
+              "label": "evmts/stax",
+              "title": "Stax Framework",
+              "text": "Local-first, agentic full-stack Ethereum framework, Simulator Studio, and trustless wallet browser.",
+              "url": "https://stack.tevm.sh"
+            },
+            {
+              "label": "evmts/tevm-games",
+              "title": "Tevm Games",
+              "text": "Local-first browser arcade with Zig/WASM games and verifiable state channels on Base.",
+              "url": "https://games.tevm.sh"
             }
           ]
         },
@@ -294,7 +294,7 @@
               "name": "tevm@2.0.0",
               "url": "https://github.com/evmts/tevm/releases",
               "date": "2026-12-05",
-              "summary": "GA release target with the native ZEVM engine and standalone Solidity build tooling."
+              "summary": "GA release with @evmts/zevm 0.2.0, flat_lsm createFullClient, createLightClient, tevmSimulate, and 19-tool MCP."
             },
             {
               "name": "tevm@1.0.0-rc.151",
@@ -310,23 +310,19 @@
         },
         {
           "type": "links",
-          "title": "Community and infrastructure",
+          "title": "Community and ecosystem",
           "links": [
             {
-              "label": "Smithers Cloud",
-              "url": "https://smithers.sh/evmts/tevm"
+              "label": "Documentation (tevm.sh)",
+              "url": "https://tevm.sh"
             },
             {
-              "label": "GitHub mirror",
+              "label": "GitHub repository",
               "url": "https://github.com/evmts/tevm"
             },
             {
-              "label": "Node documentation",
-              "url": "https://node.tevm.sh"
-            },
-            {
               "label": "MCP setup guide",
-              "url": "https://node.tevm.sh/guides/mcp-server/"
+              "url": "https://tevm.sh/guides/mcp-server/"
             },
             {
               "label": "Engineering wiki",
@@ -335,6 +331,10 @@
             {
               "label": "Mythical history",
               "url": "https://github.com/evmts/tevm/blob/main/.smithers/history/MYTHICAL.md"
+            },
+            {
+              "label": "Smithers Cloud CI",
+              "url": "https://smithers.sh/evmts/tevm"
             },
             {
               "label": "Telegram",

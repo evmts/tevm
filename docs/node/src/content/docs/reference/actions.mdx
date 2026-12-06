@@ -1,6 +1,6 @@
 ---
 title: Actions (@tevm/actions)
-description: API reference for browser-safe typed TEVM RPC actions — tevmCall, tevmContract, tevmDeploy, tevmDeal, tevmGetAccount, tevmSetAccount, tevmMine, tevmDumpState, and tevmLoadState.
+description: API reference for browser-safe typed TEVM RPC actions — tevmCall, tevmContract, tevmDeploy, tevmSimulate, tevmDeal (ETH & ERC-20), tevmGetAccount, tevmSetAccount, tevmMine, tevmDumpState, and tevmLoadState.
 ---
 
 `@tevm/actions` (re-exported from `tevm` and `tevm/actions`) provides browser-safe, tree-shakeable RPC helpers that operate on any `RpcClient` (`{ request }`) — including `MemoryClient`, `ZevmEngine`, or a viem client pointing at `@tevm/server`.
@@ -12,7 +12,8 @@ description: API reference for browser-safe typed TEVM RPC actions — tevmCall,
 - `tevmCall(client, params: CallParams): Promise<CallResult>`
 - `tevmContract(client, params): Promise<CallResult & { data?: ReturnType }>`
 - `tevmDeploy(client, params: DeployParams): Promise<CallResult & { createdAddress?: Address }>`
-- `tevmDeal(client, params: { address: Address; amount: bigint }): Promise<void>`
+- `tevmSimulate(client, params: SimulateParams): Promise<SimulateResult>`
+- `tevmDeal(client, params: DealParams): Promise<JsonValue | Erc20DealResult>` — sets native ETH balance (`NativeDealParams`) or ERC-20 token balance (`Erc20DealParams`)
 - `tevmGetAccount(client, params: GetAccountParams): Promise<GetAccountResult>`
 - `tevmSetAccount(client, params: SetAccountParams): Promise<void>`
 - `tevmMine(client, params?: MineParams): Promise<void>`
@@ -39,6 +40,22 @@ description: API reference for browser-safe typed TEVM RPC actions — tevmCall,
 | `addToBlockchain` | `boolean` | Submit, mine if needed, and require a mined successful receipt. Throws with the transaction hash if pending or reverted. |
 
 Returns `CallResult`: `{ rawData: Hex; txHash?: Hex; receipt?: JsonValue }`.
+
+### `SimulateParams` & `SimulateResult` (`tevmSimulate`)
+
+Simulates an ordered bundle of calls whose state writes are visible to later calls, returning per-call results, decoded reverts, `assetChanges` (`native`, `erc20`, `erc721`), `stateDiff`, `callTrace`, and `totalGasUsed` without persisting state changes:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `calls` | `readonly SimulateCall[]` | Ordered calls (`to?`, `from?`, `data?`, `value?`, `gas?`, `abi?`, `functionName?`, `args?`). |
+| `blockTag` | `string` | Target block (default `'latest'`). Backends without `eth_simulateV1` fall back to a reverted snapshot on `'latest'`. |
+| `stateOverride` | `Record<string, JsonValue>` | Account overrides applied before the first call. |
+| `trace` | `boolean` | Collect `prestateTracer` diffs and `callTracer` traces (default `true`). |
+
+### `DealParams` (`tevmDeal`)
+
+- **Native ETH (`NativeDealParams`)**: `{ address: Address; amount: bigint }` — sets the account's native balance via `anvil_setBalance`.
+- **ERC-20 balance (`Erc20DealParams`)**: `{ erc20: Address; address: Address; amount: bigint; slot?: Hex | bigint | number }` — locates or uses the balance storage slot, writes it, verifies via `balanceOf(address)`, and returns `Erc20DealResult` (`{ address, erc20, amount, slot }`).
 
 ### `DeployParams`
 
@@ -82,6 +99,28 @@ try {
 	})
 	console.log(rawData)
 	// '0x000000000000000000000000000000000000000000000000000000000000002a'
+} finally {
+	await client.tevmClose()
+}
+```
+
+### Simulate a multi-call bundle with `tevmSimulate`
+
+```ts
+import { createMemoryClient, parseEther, PREFUNDED_ACCOUNTS } from 'tevm'
+
+const client = createMemoryClient()
+try {
+	const sim = await client.tevmSimulate({
+		calls: [
+			{
+				from: PREFUNDED_ACCOUNTS[0].address,
+				to: '0x1111111111111111111111111111111111111111',
+				value: parseEther('1'),
+			},
+		],
+	})
+	console.log(sim.success, sim.assetChanges, sim.totalGasUsed)
 } finally {
 	await client.tevmClose()
 }

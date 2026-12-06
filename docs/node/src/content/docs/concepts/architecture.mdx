@@ -15,17 +15,17 @@ TEVM is structured as a thin TypeScript host layer over a native Zig (or WebAsse
 | --- | --- | --- |
 | **EVM interpreter** | Guillotine Mini (Zig) | Opcode execution, hardfork rules, gas accounting, `debug_traceCall` tracer |
 | **Primitives & state** | Voltaire (Zig) | Accounts, bytecode, storage slots, crypto, RLP, precompiles |
-| **Node runtime** | ZEVM (Zig) | `NodeRuntime`, chain, mempool, mining, receipts, filters, snapshots, fork backend, JSON-RPC router |
-| **Engine bridge** | `@tevm/node` | Native Node-API or WASM backend loader, serialized FIFO queue, `NativeRpcError`, `EngineEventEmitter`, `consoleLog` drain |
-| **Viem client** | `@tevm/memory-client` | `createMemoryClient`, `createTevmTransport`, `tevmViemActions` (`cacheTime: 0`) |
-| **Actions** | `@tevm/actions` | Browser-safe typed RPC helpers (`tevmCall`, `tevmContract`, `tevmDeploy`, `tevmSetAccount`, …) |
+| **Node runtime** | ZEVM (Zig) | `NodeRuntime`, `flat_lsm` persistent storage, consensus-verifying light client, mempool, mining, receipts, filters, snapshots, fork backend, JSON-RPC & Engine API router |
+| **Engine bridge** | `@tevm/node` | Native Node-API, WASM (`createWasmBackend`), or light (`createLightClientBackend`) backend loader, serialized FIFO queue, `NativeRpcError`, `EngineEventEmitter`, `consoleLog` drain |
+| **Viem client** | `@tevm/memory-client` | `createMemoryClient`, `createFullClient` (`flat_lsm`), `createLightClient`, `createTevmTransport`, `tevmViemActions` (`cacheTime: 0`) |
+| **Actions** | `@tevm/actions` | Browser-safe typed RPC helpers (`tevmCall`, `tevmContract`, `tevmDeploy`, `tevmSimulate`, `tevmDeal`, `tevmSetAccount`, …) |
 | **Servers** | `@tevm/server` | HTTP POST/batch, WebSocket subscriptions, Unix IPC framing, Express & Next.js adapters |
 
 Each `ZevmEngine` owns one isolated backend instance. Two engines never share state unless you explicitly pass the same `engine` into multiple clients.
 
 ## The `ZevmEngine` boundary
 
-`createZevmEngine(options)` (also exported as `createTevmNode`) wraps either the native Node-API addon, `@evmts/zevm/browser` WASM reactor, or a custom `ZevmBackend` with five members:
+`createZevmEngine(options)` (also exported as `createTevmNode`) wraps either the native Node-API addon, `@evmts/zevm/browser` WASM reactor, or a custom `ZevmBackend` with six members:
 
 | Member | Contract |
 | --- | --- |
@@ -33,6 +33,7 @@ Each `ZevmEngine` owns one isolated backend instance. Two engines never share st
 | `request({ method, params })` | Enqueues one JSON-RPC call, returns the parsed `result`, or throws `NativeRpcError` (`code`, `message`, optional `data`). |
 | `rpc(jsonString)` | Enqueues raw JSON-RPC 2.0 wire text (single request, batch array, or notification) and returns the exact response JSON string, or `null` for notifications. |
 | `events` | Zero-dependency `EngineEventEmitter` emitting `request`, `response`, `block`, `consoleLog`, `error`, and `close`. |
+| `postQuantum` | Readonly `ResolvedPostQuantumConfig` (`hardfork`, `enableEip8141`, `enablePqPrecompiles`). |
 | `close()` | Stops the block-poll timer, releases the backend handle, emits `close`, and removes all listeners. Idempotent. |
 
 ### Request serialization
@@ -54,7 +55,7 @@ When at least one `'block'` listener is registered on `engine.events`, `ZevmEngi
 1. viem `publicActions` (`getBlock`, `getBalance`, `getLogs`, `getTransactionReceipt`, `readContract`, …)
 2. viem `walletActions` (`sendTransaction`, `writeContract`, `deployContract`, …)
 3. viem `testActions({ mode: 'anvil' })` (`setBalance`, `setCode`, `mine`, `snapshot`, `revert`, `increaseTime`, …)
-4. `tevmViemActions()` (`tevmReady`, `tevmClose`, `tevmCall`, `tevmContract`, `tevmDeploy`, `tevmSetAccount`, `tevmGetAccount`, `tevmDeal`, `tevmMine`, `tevmDumpState`, `tevmLoadState`)
+4. `tevmViemActions()` (`tevmReady`, `tevmClose`, `tevmCall`, `tevmContract`, `tevmDeploy`, `tevmSimulate`, `tevmSetAccount`, `tevmGetAccount`, `tevmDeal`, `tevmMine`, `tevmDumpState`, `tevmLoadState`)
 
 Every layer dispatches through `client.transport.tevm`, so state changes made with one surface are immediately visible to all others.
 

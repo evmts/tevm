@@ -26,9 +26,10 @@ flowchart TB
     Predeploys["@tevm/predeploys"]
   end
   subgraph Native["Native Sibling Repositories"]
-    Zevm["evmts/zevm (N-API)"]
+    Zevm["evmts/zevm (N-API + flat_lsm + WASM)"]
     Voltaire["evmts/voltaire (Zig crypto)"]
-    Guillotine["evmts/guillotine-mini (EVM)"]
+    GuillotineMini["evmts/guillotine-mini (EVM)"]
+    Guillotine["evmts/guillotine (3-tier EVM)"]
   end
   Tevm --> Mem
   Tevm --> Node
@@ -44,14 +45,15 @@ flowchart TB
   Actions --> Errors
   Node --> Zevm
   Zevm --> Voltaire
+  Zevm --> GuillotineMini
   Zevm --> Guillotine
 ```
 
 ## Key Invariants
 
-1. **Synchronized facade**: Every public subpath in `tevm/package.json` maps to its facade directory and recursive barrel exports, verified continuously by Uphill's `tevm-facade-exports` metric ([[backpressure-and-uphill]]).
+1. **Synchronized facade**: Every public subpath in `tevm/package.json` maps to its facade directory and recursive barrel exports (`createMemoryClient`, `createFullClient`, `createLightClient`, `tevmSimulate`, `ZevmStorageEngine`, etc.), verified continuously by Uphill's `tevm-facade-exports` metric ([[backpressure-and-uphill]]).
 2. **One concept per module**: Production modules stay under 250 lines with functions at or under 70 lines (TigerStyle) and complete JSDoc on exported symbols.
-3. **Isolated node state**: Tests and the embedded playground create fresh `createMemoryClient()` instances and dispose native handles with `await client.tevmClose()`.
+3. **Isolated node state**: Tests and the embedded playground create fresh `createMemoryClient()` instances and dispose native handles with `await client.tevmClose()`. Persistent `flat_lsm` full clients (`createFullClient({ datadir })`) require the native Node-API backend.
 
 ## Related Pages
 

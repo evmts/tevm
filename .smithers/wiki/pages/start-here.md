@@ -1,6 +1,6 @@
 # Start Here
 
-TEVM is a Viem-native, in-memory Ethereum Virtual Machine and full node for TypeScript, backed by the native Zig engine **ZEVM** (combining Guillotine Mini execution with Voltaire cryptography) and built publicly on **Smithers Cloud** at [smithers.sh/evmts/tevm](https://smithers.sh/evmts/tevm).
+TEVM (`tevm@2.0.0`) is the viem-compatible TypeScript Ethereum execution node and toolkit in the Tevm stack (alongside **Voltaire**, **Guillotine**, **guillotine-mini**, **ZEVM**, **tevm-effect**, **Stax**, and **Tevm Games**). It wraps **ZEVM** (`@evmts/zevm`, combining **Guillotine Mini** execution, **Voltaire** primitives/state, persistent `flat_lsm` full-client storage, and a consensus-verifying WASM light client) and is maintained publicly via **Smithers Cloud** CI at [smithers.sh/evmts/tevm](https://smithers.sh/evmts/tevm).
 
 ```mermaid
 flowchart TD

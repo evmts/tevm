@@ -1,20 +1,23 @@
 ---
 title: Memory client (@tevm/memory-client)
-description: API reference for createMemoryClient, createTevmTransport, tevmViemActions, tevmReady, and MemoryClientOptions.
+description: API reference for createMemoryClient, createFullClient (flat_lsm), createLightClient, createTevmTransport, tevmViemActions, tevmReady, and client options.
 ---
 
-`@tevm/memory-client` (re-exported from `tevm` and `tevm/memory-client`) creates a viem v2 client backed by an in-process `ZevmEngine`.
+`@tevm/memory-client` (re-exported from `tevm` and `tevm/memory-client`) creates viem v2 clients backed by an in-process `ZevmEngine`: an ephemeral in-memory client (`createMemoryClient`), a persistent `flat_lsm` full client (`createFullClient`), or a consensus-verifying WASM light client (`createLightClient`).
 
 ## Reference
 
 ### Exports
 
 - `createMemoryClient(options?: MemoryClientOptions): MemoryClient`
+- `createFullClient(options: FullClientOptions): MemoryClient` — persistent native ZEVM full client (`storageEngine: 'flat_lsm'`, `allowEngineMethods: true` by default)
+- `createLightClient(options: LightClientOptions): LightClient` — read-only viem public client over `@evmts/zevm`'s consensus-verifying WASM light client (or injected `ZevmLightBackend`)
 - `createTevmTransport(options?: ZevmEngineOptions & { engine?: ZevmEngine }): Transport`
-- `tevmViemActions()` — viem client decorator attaching `tevmReady`, `tevmClose`, `tevmCall`, `tevmContract`, `tevmDeploy`, `tevmDeal`, `tevmGetAccount`, `tevmSetAccount`, `tevmMine`, `tevmDumpState`, `tevmLoadState`
+- `tevmViemActions()` — viem client decorator attaching `tevmReady`, `tevmClose`, `tevmCall`, `tevmContract`, `tevmDeploy`, `tevmSimulate`, `tevmDeal`, `tevmGetAccount`, `tevmSetAccount`, `tevmMine`, `tevmDumpState`, `tevmLoadState`
 - `tevmReady(client): Promise<void>`
-- Action re-exports from `@tevm/actions`: `tevmCall`, `tevmContract`, `tevmDeal`, `tevmDeploy`, `tevmDumpState`, `tevmGetAccount`, `tevmLoadState`, `tevmMine`, `tevmSetAccount`
+- Action re-exports from `@tevm/actions`: `tevmCall`, `tevmContract`, `tevmDeal`, `tevmDeploy`, `tevmDumpState`, `tevmGetAccount`, `tevmLoadState`, `tevmMine`, `tevmSetAccount`, `tevmSimulate`
 - Viem re-exports: `createClient`, `publicActions`, `walletActions`, `testActions`
+- Types: `MemoryClient`, `MemoryClientOptions`, `FullClientOptions`, `LightClient`, `LightClientActions`, `LightClientOptions`
 
 ### `MemoryClientOptions`
 
@@ -24,15 +27,35 @@ Extends [`ZevmEngineOptions`](/reference/engine/#zevmengineoptions):
 | --- | --- | --- | --- |
 | `chainId` | `number` | `common?.id ?? 31337` | Unsigned safe integer chain ID. Throws if it disagrees with `common.id`. |
 | `common` | `Chain` (viem) | `foundry` *(with `chainId`)* | Viem `Chain` metadata attached as `client.chain`. With an injected `backend` or `engine` and neither `common` nor `chainId`, `client.chain` is `undefined`. |
+| `hardfork` | `'osaka' \| 'amsterdam' \| 'bogota' \| string` | `'osaka'` | Execution hardfork selector (`'bogota'` / `'hegota'` enables EIP-8141 by default). |
+| `postQuantum` | `{ enableEip8141?: boolean; enablePqPrecompiles?: boolean }` | `undefined` | Post-quantum EIP-8141 and PQ precompile (`0x0200`–`0x0204`) flags. |
 | `mining` | `{ auto?: boolean; interval?: number }` | `{ auto: true }` | Automine flag and optional background interval in whole seconds (`0` disables timer). |
-| `fork` | `{ url: string; blockNumber?: number }` | `undefined` | Upstream JSON-RPC endpoint and optional pinned block number (unsigned safe integer). |
+| `fork` | `{ url: string; blockNumber?: number; cacheDir?: string }` | `undefined` | Upstream JSON-RPC endpoint, optional pinned block number, and optional native on-disk `cacheDir` (`@evmts/zevm >= 0.2.0`). |
+| `fetch` | `typeof fetch` | `globalThis.fetch` | Custom `fetch` forwarded to the `@evmts/zevm/browser` WASM backend. |
 | `backend` | `ZevmBackend` | `undefined` | Custom `{ rpc, close }` JSON-RPC backend. Mutually exclusive with `wasm`. |
-| `wasm` | `boolean \| ZevmWasmSource` | auto outside Node.js | Force (`true` / bytes / `WebAssembly.Module`) or disable (`false`) `@evmts/zevm/browser` WASM reactor. Mutually exclusive with `backend`. |
-| `consoleLog` | `boolean \| ConsoleLogHandler` | `false` | Capture Hardhat Solidity `console.log` calls. Ignored when `engine` is supplied directly. |
+| `wasm` | `boolean \| ZevmWasmSource` | auto outside server runtimes | Force (`true` / bytes / `WebAssembly.Module`) or disable (`false`) `@evmts/zevm/browser` WASM reactor. Mutually exclusive with `backend`. |
+| `datadir` | `string` | `undefined` | Persistent full-client data directory (native Node-API only; rejected with `wasm`). |
+| `storageEngine` | `'flat_lsm' \| 'legacy_disk'` | `undefined` (`'flat_lsm'` in `createFullClient`) | Persistent disk storage engine (`ZevmStorageEngine`). |
+| `cacheMb` | `number` | `undefined` | Bounded RAM cache budget in MiB for `'flat_lsm'` (safe integer `>= 16`). |
+| `historyRetention` | `number` | `undefined` | Blocks of reverse historical state retained behind persisted head. |
+| `era1Dir` | `string` | `undefined` | Directory of pre-Merge `.era1` archives to import on startup. |
+| `genesisAllocPath` | `string` | `undefined` | Path to a custom JSON genesis allocation file. |
+| `allowEngineMethods` | `boolean` | `undefined` (`true` in `createFullClient`) | Enable Consensus Layer `engine_*` JSON-RPC methods. |
+| `consoleLog` | `boolean \| ConsoleLogHandler` | `false` | Capture Hardhat Solidity `console.log` calls (`true` prints via `console.info`). Ignored when `engine` is supplied directly. |
 | `engine` | `ZevmEngine` | new engine | Supply an existing `ZevmEngine`. `client.tevmClose()` still closes it. |
 | `account` | `Account \| Hex` | `undefined` | Default account for viem wallet actions (`sendTransaction`, `writeContract`, `deployContract`). |
 | `name` | `string` | `'TEVM'` | Viem client display name. |
 | `key` | `string` | `'tevm'` | Viem client key. |
+
+### `FullClientOptions` (`createFullClient`)
+
+`FullClientOptions = Omit<MemoryClientOptions, 'datadir' | 'wasm'> & { datadir: string }`.
+
+`createFullClient(options)` requires a non-empty `datadir` path (throws `TypeError` otherwise) and calls `createMemoryClient` with defaults `storageEngine: 'flat_lsm'`, `allowEngineMethods: true`, `name: 'TEVM Full Client'`, and `key: 'tevm-full'`. Requires the native `@evmts/zevm >= 0.2.0` backend.
+
+### `LightClientOptions` & `LightClient` (`createLightClient`)
+
+`createLightClient(options)` returns a read-only viem `PublicActions` client extended with `tevmReady()`, `tevmClose()`, `tevmLightSync()`, and `tevmLightStatus()`. Pass either [`ZevmLightClientOptions`](/reference/engine/#zevmlightclientoptions) (`network`, `consensusRpcUrl`, `executionRpcUrl`, optional `checkpoint`, `fetch`, `wasm`, `autoSync`) or an existing `{ backend: ZevmLightBackend, network?, autoSync? }`.
 
 ### Client methods map
 
@@ -41,7 +64,7 @@ A `MemoryClient` exposes five namespaces on one object:
 | Surface | Key methods |
 | --- | --- |
 | **Lifecycle** | `tevmReady()`, `tevmClose()`, `transport.tevm` (`ZevmEngine`) |
-| **TEVM actions** | `tevmCall`, `tevmContract`, `tevmDeploy`, `tevmDeal`, `tevmGetAccount`, `tevmSetAccount`, `tevmMine`, `tevmDumpState`, `tevmLoadState` |
+| **TEVM actions** | `tevmCall`, `tevmContract`, `tevmDeploy`, `tevmSimulate`, `tevmDeal`, `tevmGetAccount`, `tevmSetAccount`, `tevmMine`, `tevmDumpState`, `tevmLoadState` |
 | **Viem public** | `getBlockNumber`, `getBlock`, `getBalance`, `getCode`, `getStorageAt`, `getTransaction`, `getTransactionReceipt`, `getLogs`, `readContract`, `simulateContract`, `call`, `estimateGas`, `multicall` |
 | **Viem wallet** | `sendTransaction`, `writeContract`, `deployContract`, `signMessage`, `signTypedData` |
 | **Viem test (Anvil)** | `mine`, `setBalance`, `setCode`, `setNonce`, `setStorageAt`, `impersonateAccount`, `stopImpersonatingAccount`, `snapshot`, `revert`, `increaseTime`, `setNextBlockTimestamp`, `setAutomine`, `getAutomine`, `setIntervalMining`, `dumpState`, `loadState` |
@@ -68,6 +91,44 @@ try {
 }
 ```
 
+### Persistent `flat_lsm` full client
+
+```ts
+import { createFullClient } from 'tevm'
+
+const client = createFullClient({
+	datadir: './.zevm-data',
+	cacheMb: 512,
+	historyRetention: 128,
+})
+
+try {
+	await client.tevmReady()
+	console.log(await client.getBlockNumber())
+} finally {
+	await client.tevmClose()
+}
+```
+
+### Consensus-verifying light client
+
+```ts
+import { createLightClient } from 'tevm'
+
+const client = createLightClient({
+	network: 'mainnet',
+	consensusRpcUrl: 'https://beacon.example',
+	executionRpcUrl: 'https://rpc.example',
+})
+
+try {
+	await client.tevmReady()
+	console.log(await client.getBlockNumber(), (await client.tevmLightStatus()).finalizedSlot)
+} finally {
+	await client.tevmClose()
+}
+```
+
 ### Share an existing `ZevmEngine`
 
 ```ts
@@ -87,6 +148,6 @@ try {
 
 ## Troubleshooting
 
-- **Synchronous `TypeError` on construction**: `chainId`, `mining.interval`, and `fork.blockNumber` must be unsigned safe integers (`Number.isSafeInteger(v) && v >= 0`). Passing floats, negative numbers, or a `chainId` that differs from `common.id` throws immediately.
+- **Synchronous `TypeError` on construction**: `chainId`, `mining.interval`, `fork.blockNumber`, and `historyRetention` must be unsigned safe integers; `cacheMb` must be a safe integer `>= 16`; `storageEngine` must be `'flat_lsm'` or `'legacy_disk'`; `createFullClient` requires a non-empty `datadir`; and disk storage options cannot be combined with `wasm: true`.
 - **Viem action throws `MethodNotFound` (`-32601`)**: `createMemoryClient` attaches viem's full public, wallet, and Anvil action sets, but exact RPC method support is governed by ZEVM. See [JSON-RPC reference](/reference/json-rpc/).
 - **Process hangs on exit**: You left an open client (especially with interval mining enabled) or an active `'block'` listener without calling `await client.tevmClose()`.

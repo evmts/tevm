@@ -1,9 +1,9 @@
 ---
 title: Engine API (@tevm/node)
-description: API reference for createZevmEngine (createTevmNode), createWasmBackend, ZevmEngineOptions, ZevmBackend, ZevmEngineEvents, and NativeRpcError.
+description: API reference for createZevmEngine (createTevmNode), createWasmBackend, createLightClientBackend, ZevmEngineOptions (including flat_lsm full-client options), ZevmBackend, ZevmEngineEvents, and NativeRpcError.
 ---
 
-`@tevm/node` (re-exported from `tevm` and `tevm/node`) is the lowest-level JavaScript interface in TEVM. Use it when building custom JSON-RPC servers, proxies, CLI harnesses, or WASM integrations.
+`@tevm/node` (re-exported from `tevm` and `tevm/node`) is the lowest-level JavaScript interface in TEVM. Use it when building custom JSON-RPC servers, proxies, CLI harnesses, persistent `flat_lsm` nodes, WASM light clients, or custom backend integrations.
 
 ## Reference
 
@@ -12,8 +12,9 @@ description: API reference for createZevmEngine (createTevmNode), createWasmBack
 - `createZevmEngine(options?: ZevmEngineOptions): ZevmEngine`
 - `createTevmNode` — alias for `createZevmEngine`
 - `createWasmBackend(options?: ZevmWasmOptions): Promise<ZevmBackend>`
+- `createLightClientBackend(options: ZevmLightClientOptions): Promise<ZevmLightBackend>`
 - `NativeRpcError` — structured JSON-RPC error class (`code: number`, `message: string`, `data?: JsonValue`)
-- Types: `ZevmEngine` (`TevmNode`), `ZevmEngineOptions` (`TevmNodeOptions`), `ZevmBackend`, `ZevmWasmOptions`, `ZevmWasmSource`, `ZevmEngineEvents`, `EngineEventEmitter`, `EngineRequest`, `JsonValue`, `ConsoleLogEvent`, `ConsoleLogHandler`
+- Types: `ZevmEngine` (`TevmNode`), `ZevmEngineOptions` (`TevmNodeOptions`), `ZevmStorageEngine`, `ZevmBackend`, `ZevmWasmOptions`, `ZevmWasmSource`, `ZevmLightBackend`, `ZevmLightClientOptions`, `ZevmLightNetwork`, `ZevmLightStatus`, `ResolvedPostQuantumConfig`, `ZevmEngineEvents`, `EngineEventEmitter`, `EngineRequest`, `JsonValue`, `ConsoleLogEvent`, `ConsoleLogHandler`
 
 ### `ZevmEngine`
 
@@ -31,8 +32,15 @@ export type EngineRequest = {
 	params?: JsonValue[]
 }
 
+export type ResolvedPostQuantumConfig = {
+	readonly hardfork: string
+	readonly enableEip8141: boolean
+	readonly enablePqPrecompiles: boolean
+}
+
 export type ZevmEngine = {
 	events: EngineEventEmitter<ZevmEngineEvents>
+	readonly postQuantum: ResolvedPostQuantumConfig
 	ready: () => Promise<void>
 	request: (request: EngineRequest) => Promise<JsonValue>
 	rpc: (json: string) => Promise<string | null>
@@ -46,11 +54,21 @@ export type ZevmEngine = {
 | --- | --- | --- | --- |
 | `chainId` | `number` | `common?.id ?? 31337` | Unsigned safe integer chain ID. With an injected `backend`, startup fails if the backend's `eth_chainId` differs. |
 | `common` | `{ id: number }` | `undefined` | Supplies `chainId` from `common.id`. Throws synchronously if both `chainId` and `common.id` are provided and differ. |
+| `hardfork` | `'osaka' \| 'amsterdam' \| 'bogota' \| string` | `'osaka'` | Execution hardfork selector (`'bogota'` / `'hegota'` enables EIP-8141 Frame Transactions by default). Forwarded to native/WASM only when explicitly set. |
+| `postQuantum` | `{ enableEip8141?: boolean; enablePqPrecompiles?: boolean }` | `undefined` | Post-quantum execution options for EIP-8141 and opt-in PQ precompiles (`0x0200`–`0x0204`). |
 | `mining` | `{ auto?: boolean; interval?: number }` | `{ auto: true }` | Automine flag and optional background interval in whole seconds (`0` disables timer). |
-| `fork` | `{ url: string; blockNumber?: number }` | `undefined` | Fork upstream state into a local chain starting at block `0`. |
+| `fork` | `{ url: string; blockNumber?: number; cacheDir?: string }` | `undefined` | Fork upstream state into a local chain starting at block `0`. Native disk caching with `cacheDir` requires `@evmts/zevm >= 0.2.0`. |
+| `fetch` | `typeof fetch` | `globalThis.fetch` | Custom `fetch` forwarded to `@evmts/zevm/browser` for WASM loading and upstream requests. |
 | `backend` | `ZevmBackend` | `undefined` | Custom `{ rpc, close }` JSON-RPC backend. Mutually exclusive with `wasm`. |
-| `wasm` | `boolean \| ZevmWasmSource` | auto outside Node.js | Built-in `@evmts/zevm/browser` WASM reactor control (`true`, `ArrayBuffer`, `ArrayBufferView`, `WebAssembly.Module`, or `false`). Mutually exclusive with `backend`. |
-| `consoleLog` | `boolean \| ConsoleLogHandler` | `false` | `true` prints Solidity `console.log` via `console.log`; a function receives `(message, event)`. |
+| `wasm` | `boolean \| ZevmWasmSource` | auto outside server runtimes | Built-in `@evmts/zevm/browser` WASM reactor control (`true`, `ArrayBuffer`, `ArrayBufferView`, `WebAssembly.Module`, or `false`). Mutually exclusive with `backend`. |
+| `datadir` | `string` | `undefined` | Persistent full-client data directory (native Node-API only; rejected with `wasm`). Requires `@evmts/zevm >= 0.2.0`. |
+| `storageEngine` | `'flat_lsm' \| 'legacy_disk'` | `undefined` | Disk storage engine (`ZevmStorageEngine`) for `datadir`. Pair `'flat_lsm'` with `datadir` for FlatDB + PathTrie + NativeFlatKv LSM storage. |
+| `cacheMb` | `number` | `undefined` | Bounded RAM cache budget in MiB for `'flat_lsm'` (safe integer `>= 16`). |
+| `historyRetention` | `number` | `undefined` | Number of blocks of reverse historical state retained behind persisted head (unsigned safe integer). |
+| `era1Dir` | `string` | `undefined` | Directory of pre-Merge `.era1` archives to import on startup. |
+| `genesisAllocPath` | `string` | `undefined` | Path to a custom JSON genesis allocation file. |
+| `allowEngineMethods` | `boolean` | `undefined` | Enable Consensus Layer `engine_*` JSON-RPC methods on this node. |
+| `consoleLog` | `boolean \| ConsoleLogHandler` | `false` | `true` prints Solidity `console.log` via `console.info`; a function receives `(message, event)`. |
 
 ### `ZevmBackend` & `ZevmWasmOptions`
 
@@ -65,8 +83,30 @@ export type ZevmWasmSource = ArrayBuffer | ArrayBufferView | WebAssembly.Module
 export type ZevmWasmOptions = {
 	chainId?: number
 	wasm?: ZevmWasmSource
+	fork?: ZevmEngineOptions['fork']
+	fetch?: typeof globalThis.fetch
+	hardfork?: ZevmEngineOptions['hardfork']
+	postQuantum?: ZevmEngineOptions['postQuantum']
 }
 ```
+
+### `ZevmLightClientOptions`
+
+```ts
+export type ZevmLightNetwork = 'mainnet' | 'sepolia' | 'holesky' | 'hoodi'
+
+export type ZevmLightClientOptions = {
+	network?: ZevmLightNetwork
+	consensusRpcUrl: string | readonly string[]
+	executionRpcUrl: string | readonly string[]
+	checkpoint?: `0x${string}`
+	fetch?: typeof globalThis.fetch
+	wasm?: ZevmWasmSource
+	autoSync?: boolean
+}
+```
+
+`createLightClientBackend(options)` wraps `@evmts/zevm/browser`'s consensus-verifying WASM light client (`@evmts/zevm >= 0.2.0`) and returns a `ZevmLightBackend` (`ZevmBackend` plus `sync()` and `status()`).
 
 ### `ZevmEngineEvents`
 
@@ -132,6 +172,28 @@ try {
 }
 ```
 
+### Persistent `flat_lsm` engine
+
+```ts
+import { createZevmEngine } from 'tevm/node'
+
+const engine = createZevmEngine({
+	chainId: 1,
+	datadir: './.zevm-data',
+	storageEngine: 'flat_lsm',
+	cacheMb: 512,
+	historyRetention: 128,
+	allowEngineMethods: true,
+})
+
+try {
+	await engine.ready()
+	console.log(await engine.request({ method: 'eth_chainId' }))
+} finally {
+	await engine.close()
+}
+```
+
 ### Explicit WASM backend
 
 ```ts
@@ -152,3 +214,4 @@ try {
 - **`Error('engine is closed')`**: You called `request()` or `rpc()` after `close()` (or after startup failed and automatically closed the handle).
 - **Transport fault instead of `NativeRpcError`**: A custom `backend.rpc()` returned JSON missing a valid JSON-RPC 2.0 envelope (must have exactly one of `result` or `error`, where `error` has integer `code` and string `message`).
 - **`backend` and `wasm` conflict**: Passing both options throws synchronously. Remove one.
+- **Full-client disk option validation `TypeError`**: `datadir`, `era1Dir`, and `genesisAllocPath` must be non-empty strings; `storageEngine` must be `'flat_lsm'` or `'legacy_disk'`; `cacheMb` must be a safe integer `>= 16`; `historyRetention` must be an unsigned safe integer; and disk storage options cannot be combined with `wasm: true`.

@@ -1,37 +1,18 @@
 # TEVM
 
-TEVM is a thin TypeScript/JavaScript wrapper around [ZEVM](https://github.com/evmts/zevm) and pluggable WASM-based EVM backends, exposing them through viem clients, an event emitter, and HTTP, WebSocket, and IPC JSON-RPC servers. ZEVM (powered by Voltaire primitives/state and Guillotine Mini bytecode execution) owns execution, mining, transaction admission, receipts, filters, snapshots, and fork state; TEVM stays razor-thin on top.
+TEVM (`tevm@2.0.0`) is a TypeScript/JavaScript Ethereum execution node and developer toolkit for Node.js, Bun, Deno, and browsers. It wraps **[ZEVM](https://zevm.sh)** (`@evmts/zevm`, combining **Voltaire** primitives/state with **Guillotine Mini** bytecode execution) and pluggable WebAssembly backends, exposing them through viem-compatible clients (`createMemoryClient`, `createFullClient`, `createLightClient`), an event-emitting engine (`createZevmEngine`), HTTP/WebSocket/IPC JSON-RPC servers, a CLI, and an MCP server (`@tevm/mcp`).
 
-This checkout contains a breaking native-engine migration. Previously published JavaScript-engine releases do not implement this API. See [the migration guide](docs/native-engine-migration.md).
+> Migrating from TEVM 1.x's EthereumJS engine? See the [TEVM 2.0 migration guide](docs/node/src/content/docs/guides/migration.mdx) and [native engine notes](docs/native-engine-migration.md).
 
-## Local setup
+## Install
 
-Keep these repositories beside each other:
-
-```text
-~/tevm-monorepo
-~/zevm
-~/voltaire
-~/guillotine-mini
-```
-
-Use Node from `.nvmrc`, pnpm from `package.json`, and tools from `mise.toml`:
+Requires Node.js `^20.19.0 || >=22.12.0` (`>=22.12.0` for the native `@evmts/zevm` addon; CI validates on Node 24) or any modern browser/edge runtime for WebAssembly.
 
 ```sh
-nvm use
-mise install
-pnpm install
-pnpm factory:preflight
-pnpm build:host
+pnpm add tevm viem
 ```
 
-The install build compiles ZEVM's Node-API addon from the sibling Zig sources. `build:host` builds the native client, RPC servers, adapters, and MCP packages with clean declarations. To rebuild the addon after native changes:
-
-```sh
-mise exec -- node scripts/factory/build-native.mjs
-```
-
-With `@evmts/zevm` installed, `createZevmEngine()` and `createMemoryClient()` use the native Node-API addon in Node.js (`>= 22.12`) and automatically load the compiled `zevm.wasm` reactor from `@evmts/zevm/browser` in browsers. Use a browser bundler that serves the WASM asset referenced by the ZEVM browser module.
+With `@evmts/zevm` installed, `createZevmEngine()` and `createMemoryClient()` load the native Node-API addon in Node.js, Bun, and Deno, and automatically load the compiled `zevm.wasm` reactor from `@evmts/zevm/browser` in browsers. Use a browser bundler that serves the WASM asset referenced by the ZEVM browser module.
 
 ```js
 import { createMemoryClient } from '@tevm/memory-client'
@@ -45,9 +26,9 @@ try {
 }
 ```
 
-For runtimes or bundlers that require explicit asset loading, pass the reactor bytes or a compiled `WebAssembly.Module` as the `wasm` option. See the [WASM backend options](packages/node/README.md#browsers-and-wasm) for `createWasmBackend()` and custom JSON-RPC backends.
+For runtimes or bundlers that require explicit asset loading, pass the reactor bytes or a compiled `WebAssembly.Module` via the `wasm` option. See [WASM backend options](packages/node/README.md#browsers-and-wasm) for `createWasmBackend()` and custom `ZevmBackend` implementations.
 
-## In-memory client
+## In-memory client (`createMemoryClient`)
 
 ```js
 import { createMemoryClient } from '@tevm/memory-client'
@@ -69,9 +50,55 @@ try {
 }
 ```
 
-Viem public, wallet, and test actions are attached to the client. Calls use the native JSON-RPC implementation; supported methods and error behavior follow ZEVM. The default chain ID is 31337. Each client creates isolated native state unless given an existing engine.
+Viem public, wallet, and Anvil test actions are attached alongside TEVM actions (`tevmCall`, `tevmContract`, `tevmDeploy`, `tevmSimulate`, `tevmDeal` for ETH and ERC-20 balances, `tevmGetAccount`, `tevmSetAccount`, `tevmMine`, `tevmDumpState`, `tevmLoadState`). Default chain ID is `31337`; each client owns isolated state unless given an existing `engine`.
 
-## Engine and events
+## Persistent full client (`createFullClient` & `flat_lsm`)
+
+Use `createFullClient` (native Node-API with `@evmts/zevm >= 0.2.0`) to persist state to disk with ZEVM's Nethermind-inspired FlatDB + PathTrie + NativeFlatKv LSM storage (`storageEngine: 'flat_lsm'`) and Engine API methods enabled by default:
+
+```js
+import { createFullClient } from 'tevm'
+
+const client = createFullClient({
+	datadir: './.zevm-data',
+	storageEngine: 'flat_lsm', // default; or 'legacy_disk'
+	cacheMb: 512, // minimum 16
+	historyRetention: 128,
+	allowEngineMethods: true, // default
+})
+
+try {
+	await client.tevmReady()
+	console.log(await client.getBlockNumber())
+} finally {
+	await client.tevmClose()
+}
+```
+
+`createFullClient` throws a `TypeError` if `datadir` is empty. Full-client disk options (`datadir`, `storageEngine`, `cacheMb`, `historyRetention`, `era1Dir`, `genesisAllocPath`) require the native backend and throw a `TypeError` when combined with `wasm: true`.
+
+## Consensus-verifying light client (`createLightClient`)
+
+Use `createLightClient` (`@evmts/zevm >= 0.2.0`) for a read-only viem public client backed by ZEVM's consensus-verifying WASM light client:
+
+```js
+import { createLightClient } from 'tevm'
+
+const client = createLightClient({
+	network: 'mainnet',
+	consensusRpcUrl: 'https://beacon.example',
+	executionRpcUrl: 'https://rpc.example',
+})
+
+try {
+	await client.tevmReady()
+	console.log(await client.getBlockNumber(), (await client.tevmLightStatus()).finalizedSlot)
+} finally {
+	await client.tevmClose()
+}
+```
+
+## Engine and events (`createZevmEngine`)
 
 ```js
 import { createZevmEngine } from '@tevm/node'
@@ -86,15 +113,15 @@ try {
 }
 ```
 
-`request` returns a JSON result and throws `NativeRpcError` with the native `code` and `data`. `rpc` returns the exact response JSON, or `null` for notifications. Requests are serialized. The wrapper emits `request`, `response`, `block`, and `close`; block listeners also observe native interval mining.
+`request` returns a JSON result and throws `NativeRpcError` with the backend `code` and `data`. `rpc` returns the exact response JSON, or `null` for notifications. Requests run through a serialized FIFO queue. `engine.events` is a zero-dependency `EngineEventEmitter` emitting `request`, `response`, `block`, `consoleLog`, `error`, and `close`.
 
-## JSON-RPC server
+## JSON-RPC server (`@tevm/server`)
 
 ```sh
 pnpm native:server
 ```
 
-This starts HTTP and WebSocket on `127.0.0.1:8545`. Browsers can connect to this server with viem's `http` or `webSocket` transport, or run in-process by plugging a WASM EVM `backend` into `createZevmEngine` / `createMemoryClient`.
+Starts HTTP and WebSocket JSON-RPC on `127.0.0.1:8545`. Embed servers programmatically with `@tevm/server`:
 
 ```js
 import { createMemoryClient } from '@tevm/memory-client'
@@ -114,55 +141,104 @@ process.once('SIGINT', () => {
 })
 ```
 
-WebSocket and IPC subscriptions use native block, log, and pending-transaction filters. HTTP passes batches, notifications, and JSON-RPC errors through the native dispatcher.
+WebSocket and IPC subscriptions use native block, log, and pending-transaction filters. HTTP forwards batches, notifications, and JSON-RPC errors directly through the ZEVM dispatcher.
+
+## MCP server for AI agents (`@tevm/mcp`)
+
+Give Claude Code, Codex, Cursor, or Antigravity isolated EVM sessions over stdio with 19 tools (forking, multi-file Foundry `solc` compilation, deploy/call/send, impersonation, snapshots/revert, ERC-20 deals, bundle simulation, and bounded `debug_traceCall` traces):
+
+```sh
+npx -y @tevm/mcp
+```
+
+See the [MCP Server Guide](docs/node/src/content/docs/guides/mcp-server.mdx) and [`packages/mcp/README.md`](packages/mcp/README.md).
 
 ## Post-Quantum Cryptography & Hegotá (EIP-8141)
 
-`@tevm/utils`, `@tevm/common`, and `@tevm/node` ship first-class post-quantum cryptography and Hegotá (`BOGOTA` / `EIP-8141`) support:
+`@tevm/utils`, `@tevm/common`, and `@tevm/node` ship post-quantum cryptography and Hegotá (`BOGOTA` / `EIP-8141`) support:
 
 - **NIST FIPS-204 `ML-DSA` (`MlDsa44`, `MlDsa65`, `MlDsa87`)** & **NIST FIPS-203 `ML-KEM` (`MlKem512`, `MlKem768`, `MlKem1024`)**
-- **Keccak-256 `LeanSphincs` V2 (`128f` / `128s`)** — 128-bit stateless hash-based signatures byte-identical to Voltaire Zig and Guillotine
+- **Keccak-256 `LeanSphincs` V2 (`128f` / `128s`)** — 128-bit stateless hash-based signatures byte-compatible with Voltaire Zig and Guillotine
 - **`FrameTransaction` & `Eip8288Claim`** — EIP-8141 Type `0x06` Frame Transactions, EIP-8250 keyed nonces, and `createZevmEngine({ hardfork: 'bogota', postQuantum })`
 
 See the [Post-Quantum & EIP-8141 Guide](docs/node/src/content/docs/guides/post-quantum.mdx).
 
+## The Tevm Ethereum stack
+
+TEVM is the viem-compatible TypeScript execution node in the **[Tevm](https://tevm.sh)** Ethereum stack:
+
+| Layer | Projects | Role |
+| --- | --- | --- |
+| **Primitives & Crypto** | **[Voltaire](https://voltaire.tevm.sh)** ([`evmts/voltaire`](https://github.com/evmts/voltaire)) | Ethereum primitives, state structures, and native Zig/Rust/TS cryptography |
+| **EVM Engines** | **[Guillotine](https://guillotine.tevm.sh)** ([`evmts/guillotine`](https://github.com/evmts/guillotine)), **[guillotine-mini](https://mini.tevm.sh)** ([`evmts/guillotine-mini`](https://github.com/evmts/guillotine-mini)) | High-performance 3-tier Zig `0.17.1` EVM (JIT, Block-STM, OP Stack/Base Denim, Polygon PoS) and minimal spec-first Zig/WASM reference EVM |
+| **Execution Nodes** | **[ZEVM](https://zevm.sh)** ([`evmts/zevm`](https://github.com/evmts/zevm)) + `ape-zevm`, **[Tevm](https://tevm.sh)** (`evmts/tevm`, this repo), **[tevm-effect](https://github.com/evmts/tevm-effect)** (`@tevm/effect`) | Embeddable Zig full (`flat_lsm`) & light-client node; viem-compatible TypeScript node & toolkit; Effect 4 dependency-injected node |
+| **App Frameworks & Apps** | **[Stax](https://stack.tevm.sh)** ([`evmts/stax`](https://github.com/evmts/stax)), **[Tevm Games](https://games.tevm.sh)** ([`evmts/tevm-games`](https://github.com/evmts/tevm-games)) | Local-first full-stack Ethereum framework, Simulator Studio, and trustless wallet browser; local-first browser arcade with verifiable state channels on Base |
+| **Benchmarks** | **[benchmark-methodology](https://github.com/evmts/benchmark-methodology)**, **[evm-client-benchmarks](https://github.com/evmts/evm-client-benchmarks)** | Reproducible cross-client EVM benchmarking methodology and runner |
+
 ## Repository map
 
-This repository holds the native engine host: `packages/*`, `extensions/viem`, the `tevm` facade, `cli/`, the docs sites, and the conformance and fuzz suites. Everything else lives in a standalone repository. Send issues and pull requests for those packages there.
+This repository holds the native host runtime: `packages/*`, `extensions/viem`, the `tevm` facade, `cli/`, `docs/node/` (`https://tevm.sh`), and the conformance and fuzz suites. Companion packages live in standalone repositories:
 
-| Code                                                                                                                                                                                                                                                                                                                                                                | Canonical repository                                          |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Bundler plugins (`@tevm/vite-plugin`, `esbuild`, `rollup`, `rspack`, `webpack`, `bun`, `requirejs`, `unplugin`), `@tevm/base-bundler`, `@tevm/bundler-cache`, `@tevm/compiler`, `@tevm/config`, `@tevm/resolutions`, `@tevm/runtime`, `@tevm/solc`, `@tevm/whatsabi`, the `*-rs` Rust crates, `@tevm/effect`, `@tevm/lsp`, `@tevm/ts-plugin`, the VS Code extension | [evmts/tevm-bundler](https://github.com/evmts/tevm-bundler)   |
-| `@tevm/test-utils`, `@tevm/test-matchers`, `@tevm/test-node`                                                                                                                                                                                                                                                                                                        | [evmts/tevm-test](https://github.com/evmts/tevm-test)         |
-| `@tevm/contract`                                                                                                                                                                                                                                                                                                                                                    | [evmts/tevm-contract](https://github.com/evmts/tevm-contract) |
-| `@tevm/logger`                                                                                                                                                                                                                                                                                                                                                      | [evmts/tevm-logger](https://github.com/evmts/tevm-logger)     |
-| `@tevm/cli`, `tevm-run`                                                                                                                                                                                                                                                                                                                                             | [evmts/tevm-cli](https://github.com/evmts/tevm-cli)           |
-| `@tevm/ethers`                                                                                                                                                                                                                                                                                                                                                      | [evmts/tevm-ethers](https://github.com/evmts/tevm-ethers)     |
-| Example apps                                                                                                                                                                                                                                                                                                                                                        | [evmts/tevm-examples](https://github.com/evmts/tevm-examples) |
+| Code | Canonical repository |
+| --- | --- |
+| Effect 4 DI node (`@tevm/effect`) | [evmts/tevm-effect](https://github.com/evmts/tevm-effect) |
+| Bundler plugins (`@tevm/vite-plugin`, `esbuild`, `rollup`, `rspack`, `webpack`, `bun`, `requirejs`, `unplugin`), `@tevm/base-bundler`, `@tevm/bundler-cache`, `@tevm/compiler`, `@tevm/config`, `@tevm/resolutions`, `@tevm/runtime`, `@tevm/solc`, `@tevm/whatsabi`, Rust bundler crates, `@tevm/lsp`, `@tevm/ts-plugin`, VS Code extension | [evmts/tevm-bundler](https://github.com/evmts/tevm-bundler) |
+| `@tevm/test-utils`, `@tevm/test-matchers`, `@tevm/test-node` | [evmts/tevm-test](https://github.com/evmts/tevm-test) |
+| `@tevm/contract` | [evmts/tevm-contract](https://github.com/evmts/tevm-contract) |
+| `@tevm/logger` | [evmts/tevm-logger](https://github.com/evmts/tevm-logger) |
+| `@tevm/cli`, `tevm-run` | [evmts/tevm-cli](https://github.com/evmts/tevm-cli) |
+| `@tevm/ethers` | [evmts/tevm-ethers](https://github.com/evmts/tevm-ethers) |
+| Example apps | [evmts/tevm-examples](https://github.com/evmts/tevm-examples) |
 
-In TEVM 2.0, install Solidity compilers from [evmts/compiler](https://github.com/evmts/compiler) and bundler plugins from [evmts/tevm-bundler](https://github.com/evmts/tevm-bundler) as project `devDependencies`. The core runtime no longer installs these tools or exports `tevm/bundler/*`. The planned integration for Solidity bundling is a VibeLang plugin. See the [TEVM 2.0 migration guide](docs/node/src/content/docs/guides/migration.mdx).
-
-The Rust toolchain is required because ZEVM's addon build runs `cargo` for Voltaire's Rust crypto.
+In TEVM 2.0, install Solidity compilers from [evmts/compiler](https://github.com/evmts/compiler) and bundler plugins from [evmts/tevm-bundler](https://github.com/evmts/tevm-bundler) as project `devDependencies`. The core runtime no longer installs these tools or exports `tevm/bundler/*`. See the [TEVM 2.0 migration guide](docs/node/src/content/docs/guides/migration.mdx).
 
 ### Copies still kept here
 
-Three paths duplicate a standalone repository on purpose. Each has a removal condition.
+Three paths duplicate a standalone repository on purpose, each with an explicit removal condition:
 
-| Path                                   | Why it stays                                                                                                                                                                                                                                                                                                                                                          | Remove when                                                                                                                                                                                                                                      |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `packages/contract` (`@tevm/contract`) | `@tevm/memory-client`, `@tevm/predeploys`, `cli/` and the `tevm` facade depend on it through `workspace:^`. The registry copy (`1.0.0-rc.151`) predates the overload and anonymous-event fixes and resolves the registry `@tevm/utils` and `@tevm/errors` `rc.151`, which do not match the native packages here ([#2097](https://github.com/evmts/tevm/issues/2097)). | evmts/tevm-contract publishes a release that contains those fixes and this repository publishes `@tevm/utils` and `@tevm/errors` at a version that release accepts. Then replace `workspace:^` with the registry range and delete the directory. |
-| `cli/` (`@tevm/cli`)                   | It is the only CLI written against the native engine (`@tevm/server`, `tevmMine({ blocks })`, `tevmSetAccount({ storage })`). The `tevm` binary imports it. evmts/tevm-cli still targets the published JavaScript-engine API and did not port this code.                                                                                                              | The native `@tevm/actions`, `@tevm/memory-client` and `@tevm/server` are published and evmts/tevm-cli ports this directory against them.                                                                                                         |
-| `test/vitest-matchers/utils.ts`        | `packages/contract/vitest.config.ts` loads it as a setup file. It is one file, not the `@tevm/test-matchers` package.                                                                                                                                                                                                                                                 | `packages/contract` is removed.                                                                                                                                                                                                                  |
+| Path | Why it stays | Remove when |
+| --- | --- | --- |
+| `packages/contract` (`@tevm/contract`) | `@tevm/memory-client`, `@tevm/predeploys`, `cli/`, and the `tevm` facade depend on it through `workspace:^`. The registry copy (`1.0.0-rc.151`) predates overload and anonymous-event fixes and resolves incompatible `rc.151` packages ([#2097](https://github.com/evmts/tevm/issues/2097)). | `evmts/tevm-contract` publishes a release containing those fixes against TEVM 2.0 packages. |
+| `cli/` (`@tevm/cli`) | Only CLI written against the native engine (`@tevm/server`, `tevmMine({ blocks })`, `tevmSetAccount({ storage })`); imported by the `tevm` binary. | `evmts/tevm-cli` ports this directory against published TEVM 2.0 packages. |
+| `test/vitest-matchers/utils.ts` | Loaded as a Vitest setup file by `packages/contract/vitest.config.ts`. | `packages/contract` is removed. |
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for repository gates, [AGENTS.md](AGENTS.md) for the contributor contract, and [MAINTAINERS.md](MAINTAINERS.md) for the Smithers Cloud maintainer runbook.
+## Local development from source
 
-## Public Smithers Cloud Coding Factory
+Keep the pinned native sibling repositories (`factory/native-dependencies.json`) beside `tevm-monorepo`:
 
-TEVM is built publicly on **Smithers Cloud** with two-way GitHub mirroring:
+```text
+~/tevm-monorepo
+~/zevm
+~/voltaire
+~/guillotine-mini
+~/guillotine
+```
 
-- **Public Factory & Personalized UI**: [smithers.sh/evmts/tevm](https://smithers.sh/evmts/tevm) (tailored views for Maintainers, Contributors, and Viewers, plus an interactive native ZEVM bytecode playground)
-- **Public Authenticated MCP Server**: `https://smithers.sh/evmts/tevm/mcp` (OAuth 2.1 + PKCE so agents can create artifacts, TODOs, issues, Changes/PRs, and changeset stacks directly against Smithers Cloud)
-- **Shared Build Object Store**: `https://build.smithers.sh` (split read/write credentials: untrusted contributors get fast read-only cache hits and cannot poison the cache or skip gates)
-- **Lighthouse Backpressure Audit**: Uphill metrics in `.agents/uphill/` scoring Footprint, Quality, Architecture, and Factory & Trust
-- **Engineering Wiki & Mythical History**: [`.smithers/wiki/README.md`](.smithers/wiki/README.md) (Obsidian-compatible) and [`.smithers/history/MYTHICAL.md`](.smithers/history/MYTHICAL.md)
-- **LLM Documentation Index**: `docs/node/public/llms.txt` (`https://node.tevm.sh/llms.txt`)
+Use Node from `.nvmrc`, pnpm from `package.json`, Rust (required by ZEVM's addon build for Voltaire's Rust crypto), and pinned tools from `mise.toml`:
+
+```sh
+nvm use
+mise install
+pnpm install
+pnpm factory:preflight
+pnpm build:host
+```
+
+Rebuild ZEVM's native Node-API addon after local Zig changes:
+
+```sh
+mise exec -- node scripts/factory/build-native.mjs
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contributor workflows and gates, [AGENTS.md](AGENTS.md) for the coding-agent contract, and [MAINTAINERS.md](MAINTAINERS.md) for maintainer operations.
+
+## Contributor infrastructure (Smithers Cloud)
+
+TEVM uses **[Smithers](https://smithers.sh)** for repository CI, cached native builds, and release automation (not required at runtime by TEVM consumers):
+
+- **Public Coding Factory**: [smithers.sh/evmts/tevm](https://smithers.sh/evmts/tevm) (two-way GitHub mirror, Maintainer/Contributor/Viewer views, and an interactive native ZEVM playground)
+- **Repository MCP Server**: `https://smithers.sh/evmts/tevm/mcp` (OAuth 2.1 + PKCE for repository issues, TODOs, and Changes)
+- **Shared Build Object Store**: `https://build.smithers.sh` (read-only cache hits for untrusted contributors; isolated write tokens for trusted sandboxes)
+- **Uphill Metrics**: `.agents/uphill/` scoring Footprint, Quality, Architecture, and Factory Health
+- **Engineering Wiki & Mythical History**: [`.smithers/wiki/README.md`](.smithers/wiki/README.md) and [`.smithers/history/MYTHICAL.md`](.smithers/history/MYTHICAL.md)
+- **LLM Documentation Index**: [`docs/node/public/llms.txt`](docs/node/public/llms.txt) (`https://node.tevm.sh/llms.txt`)

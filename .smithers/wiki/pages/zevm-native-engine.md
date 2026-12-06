@@ -5,7 +5,7 @@ TEVM dogfoods Smithers to build, pin, stamp, and validate its native Zig engine 
 ```mermaid
 flowchart LR
   Pins["factory/native-dependencies.json"] --> Checkout["scripts/factory/checkout-native.mjs"]
-  Checkout --> Siblings["../zevm + ../voltaire + ../guillotine-mini"]
+  Checkout --> Siblings["../zevm + ../voltaire + ../guillotine-mini + ../guillotine"]
   Siblings --> Zig["mise Zig 0.15.2 (zig build npm-native)"]
   Zig --> Addon["zevm.node (native + platform package)"]
   Addon --> Stamp["factory/native-addon.sha256"]
@@ -15,9 +15,9 @@ flowchart LR
 
 ## How Native Pinning Works
 
-- `factory/native-dependencies.json` pins the exact Git revisions of `evmts/zevm`, `evmts/voltaire`, and `evmts/guillotine-mini`.
+- `factory/native-dependencies.json` pins the exact Git revisions of `evmts/zevm`, `evmts/voltaire`, `evmts/guillotine-mini`, and `evmts/guillotine`.
 - `mise.toml` pins `zig`, `bun`, and `foundry` so CI runners, Smithers Cloud sandboxes, and contributor laptops resolve identical tool versions.
-- `scripts/factory/build-native.mjs` compiles `zevm.node` in `ReleaseSafe` mode, synchronizes both `../zevm/npm/zevm/native/zevm.node` and the host platform package directory, and writes `factory/native-addon.sha256`.
+- `scripts/factory/build-native.mjs` compiles `zevm.node` in `ReleaseSafe` mode (supporting both ephemeral in-memory nodes and persistent `flat_lsm` full-client storage), synchronizes both `../zevm/npm/zevm/native/zevm.node` and the host platform package directory, and writes `factory/native-addon.sha256`.
 - Downstream Smithers targets declare `//factory/native-addon.sha256` as an input file so any change to native addon bytes immediately re-keys dependent tests and benchmarks in the shared remote cache.
 
 ## Playground and Local Parity

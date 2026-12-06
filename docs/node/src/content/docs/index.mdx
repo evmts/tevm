@@ -84,8 +84,8 @@ try {
 ## What TEVM gives you
 
 <CardGrid>
-	<Card title="Native & WASM execution" icon="rocket">
-		Runs ZEVM, Voltaire, and Guillotine Mini via Node-API in Node.js or WebAssembly in browsers and workers. Each client owns isolated chain state with no background daemon.
+	<Card title="In-memory, full & light clients" icon="rocket">
+		Run ZEVM, Voltaire, and Guillotine Mini via Node-API (`createMemoryClient`, persistent `flat_lsm` `createFullClient`) or WebAssembly (`createMemoryClient`, proof-backed `createLightClient`).
 		[Read the architecture](/concepts/architecture/)
 	</Card>
 	<Card title="Viem & ethers v6 native" icon="puzzle">
@@ -115,14 +115,20 @@ try {
 <ArchitectureDiagram />
 
 <div class="tevm-ecosystem-bar">
-	<span>TEVM ecosystem:</span>
-	<a href="https://smithers.sh/evmts/tevm">Smithers Factory</a>
-	<span>·</span>
-	<a href="https://zevm.sh/docs">ZEVM Docs</a>
+	<span>Tevm stack:</span>
+	<a href="https://voltaire.tevm.sh">Voltaire</a>
 	<span>·</span>
 	<a href="https://guillotine.tevm.sh">Guillotine</a>
 	<span>·</span>
 	<a href="https://mini.tevm.sh">Guillotine Mini</a>
+	<span>·</span>
+	<a href="https://zevm.sh">ZEVM</a>
+	<span>·</span>
+	<a href="https://github.com/evmts/tevm-effect">tevm-effect</a>
+	<span>·</span>
+	<a href="https://stack.tevm.sh">Stax</a>
+	<span>·</span>
+	<a href="https://games.tevm.sh">Tevm Games</a>
 	<span>·</span>
 	<a href="https://bundler.tevm.sh">Bundler</a>
 	<span>·</span>

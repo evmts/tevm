@@ -11,17 +11,17 @@ TEVM runs on a single codebase across Node.js, browsers, Web Workers, Cloudflare
 
 1. **Explicit `backend`**: If you pass `backend: { rpc, close }`, TEVM uses it directly and never touches `@evmts/zevm`. During `ready()`, TEVM checks `eth_chainId` against `chainId` (if supplied) and fails initialization if they differ.
 2. **Explicit `wasm`**: If you pass `wasm: true` or `wasm: ArrayBuffer | ArrayBufferView | WebAssembly.Module`, TEVM instantiates `@evmts/zevm/browser`'s compiled `zevm.wasm` reactor in any runtime (including Node.js, Bun, Deno, browsers, and edge workers).
-3. **Automatic Node.js native addon**: When neither `backend` nor `wasm` is set inside Node.js (`>= 22.12`), TEVM loads `@evmts/zevm` dynamically through `process.getBuiltinModule('node:module')` and spawns a native Zig `NodeRuntime`.
-4. **Automatic browser/worker WASM**: When neither `backend` nor `wasm` is set outside Node.js, TEVM loads `@evmts/zevm/browser` automatically unless `wasm: false` is passed.
+3. **Automatic native addon (Node.js, Bun, Deno)**: When neither `backend` nor `wasm` is set inside a server runtime, TEVM loads `@evmts/zevm` synchronously via `process.getBuiltinModule('node:module')` when supported, or imports the addon's ESM entry asynchronously during `ready()`. Persistent full-client disk storage (`datadir`, `storageEngine: 'flat_lsm' | 'legacy_disk'`, `cacheMb`, `era1Dir`, `genesisAllocPath`) requires the native backend and throws a `TypeError` if combined with `wasm: true`.
+4. **Automatic browser/worker WASM**: When neither `backend` nor `wasm` is set outside server runtimes, TEVM loads `@evmts/zevm/browser` automatically unless `wasm: false` is passed.
 
 ### Supported environments
 
 | Environment | Default backend | Requirements |
 | --- | --- | --- |
-| **Node.js `>= 22.12`** *(CI tests Node 24)* | Native Node-API (`@evmts/zevm`) | Platform native binary installed (optional dependency) |
-| **Browsers (Vite, Rollup, Webpack, etc.)** | WebAssembly (`@evmts/zevm/browser`) | Bundler serving `./zevm.wasm` or explicit `wasm` bytes |
+| **Node.js `>= 22.12`** *(CI tests Node 24)* | Native Node-API (`@evmts/zevm`) | Platform native binary installed (optional dependency); supports `flat_lsm` full client |
+| **Bun / Deno** | Native Node-API (`@evmts/zevm`) or explicit `wasm` / `backend` | Native addon loaded via `createRequire` or async ESM import; explicit `wasm` bytes/module also supported |
+| **Browsers (Vite, Rollup, Webpack, etc.)** | WebAssembly (`@evmts/zevm/browser`) | Bundler serving `./zevm.wasm` (or `./zevm-light.wasm` for light client) or explicit `wasm` bytes |
 | **Web Workers / Cloudflare Workers** | WebAssembly (`@evmts/zevm/browser`) | Explicit `wasm` module/bytes or module-relative asset URL |
-| **Deno / Bun** | Explicit `wasm` or `backend` | Pass `wasm` bytes/module or custom `ZevmBackend` |
 
 ## Default chain state
 

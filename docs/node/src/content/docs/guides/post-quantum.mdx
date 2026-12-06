@@ -71,13 +71,19 @@ const serialized = FrameTransaction.serialize(signedTx)
 ```ts title="pq-node.ts"
 import { createZevmEngine } from '@tevm/node'
 
-const engine = await createZevmEngine({
+const engine = createZevmEngine({
 	hardfork: 'bogota',
 	postQuantum: {
 		enableEip8141: true,
 		enablePqPrecompiles: true,
 	},
 })
+try {
+	await engine.ready()
+	console.log(engine.postQuantum)
+} finally {
+	await engine.close()
+}
 ```
 
 ## Effect-TS Signers (`@tevm/effect`)

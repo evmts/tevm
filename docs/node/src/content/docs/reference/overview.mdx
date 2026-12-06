@@ -9,12 +9,12 @@ Every core package below is published individually under `@tevm/*` and re-export
 
 | Package | Umbrella subpath | Reference | Who this is for |
 | --- | --- | --- | --- |
-| `@tevm/memory-client` | `tevm/memory-client` | [Memory client](/reference/memory-client/) | Developers using viem public, wallet, test, and TEVM actions in-process. |
-| `@tevm/node` | `tevm/node` | [Engine API](/reference/engine/) | Tooling authors needing serialized `request()`, raw `rpc()`, WASM loading, or custom `ZevmBackend`. |
-| `@tevm/actions` | `tevm/actions` | [Actions](/reference/actions/) | Tree-shaken apps and browser clients calling `tevmCall`, `tevmContract`, `tevmDeploy`, `tevmDeal`, or state helpers. |
+| `@tevm/memory-client` | `tevm/memory-client` | [Memory client](/reference/memory-client/) | Developers using viem clients in-process (`createMemoryClient`), persistent `flat_lsm` full nodes (`createFullClient`), or proof-backed light clients (`createLightClient`). |
+| `@tevm/node` | `tevm/node` | [Engine API](/reference/engine/) | Tooling authors needing serialized `request()`, raw `rpc()`, `flat_lsm` full-client config, WASM/light-client backends, or custom `ZevmBackend`. |
+| `@tevm/actions` | `tevm/actions` | [Actions](/reference/actions/) | Tree-shaken apps and browser clients calling `tevmCall`, `tevmContract`, `tevmDeploy`, `tevmSimulate`, `tevmDeal` (ETH & ERC-20), or state helpers. |
 | `@tevm/server` | `tevm/server` | [Server & HTTP client](/reference/server/) | Exposing a local client over HTTP, WebSocket `eth_subscribe`, Unix IPC, Express, or Next.js. |
 | `@tevm/http-client` | `tevm/http-client` | [Server & HTTP client](/reference/server/#createhttpclient-tevmhttp-client) | Connecting a remote Node.js script or browser to `@tevm/server` with typed `client.tevm.*` methods. |
-| `@tevm/mcp` | *(standalone)* | [MCP server guide](/guides/mcp-server/) | Giving AI coding agents isolated EVM sessions, `solc` compilation, and opcode tracing over MCP stdio. |
+| `@tevm/mcp` | *(standalone)* | [MCP server guide](/guides/mcp-server/) | Giving AI coding agents isolated EVM sessions, Foundry `solc` compilation, bundle simulation, and opcode tracing over MCP stdio (19 tools). |
 | `@tevm/cli` | `npx tevm` | [CLI reference](/reference/cli/) | Running one-off calls, state dumps, deployments, or a local RPC server from the terminal. |
 
 ## Supporting packages
@@ -33,9 +33,12 @@ Every core package below is published individually under `@tevm/*` and re-export
 
 Install [Solidity build tooling](/reference/bundler/) separately as project development dependencies.
 
-## Companion documentation sites
+## Tevm stack & companion documentation
 
-- **JSON-RPC protocol & error codes**: [JSON-RPC reference](/reference/json-rpc/) and [ZEVM JSON-RPC docs](https://zevm.sh/docs/reference/json-rpc/overview/)
+- **Voltaire (Primitives & Crypto)**: [voltaire.tevm.sh](https://voltaire.tevm.sh)
+- **Guillotine & guillotine-mini (Zig EVM Engines)**: [guillotine.tevm.sh](https://guillotine.tevm.sh) · [mini.tevm.sh](https://mini.tevm.sh)
+- **ZEVM (Zig Full & Light Execution Node)**: [zevm.sh](https://zevm.sh) and [JSON-RPC reference](/reference/json-rpc/)
+- **tevm-effect (Effect 4 DI Node)**: [evmts/tevm-effect](https://github.com/evmts/tevm-effect)
+- **Stax & Tevm Games (Apps & Frameworks)**: [stack.tevm.sh](https://stack.tevm.sh) · [games.tevm.sh](https://games.tevm.sh)
 - **Ethers v6 provider (`@tevm/ethers`)**: [Tutorial: Ethers v6](/start/ethers/) and [ethers.tevm.sh](https://ethers.tevm.sh)
-- **Public Smithers Cloud Factory**: [smithers.sh/evmts/tevm](https://smithers.sh/evmts/tevm)
 - **Machine-readable index**: [`/llms.txt`](/llms.txt) and [`/llms-full.txt`](/llms-full.txt)

@@ -18,7 +18,7 @@ This file is the short, enforceable repository contract. `CONTRIBUTING.md` expla
 - Tools outside Node, pnpm, and Rust (bun, foundry) are pinned in `mise.toml`; the executor and CI install them through mise. Never install a different release by hand and never add a host-only tool to `S.Host` when a mise pin can carry it.
 - Run `pnpm factory:preflight` after setup. Inspect targets with `pnpm exec smthrs query '//...'` and plan before an unfamiliar or expensive target with `pnpm exec smthrs target <label> --plan`.
 - Package-mode Shell targets start at the repository root. Use `scopedShell('<package path>')` for package-local tools; `pnpm factory:scope-check` rejects an unscoped nested declaration.
-- Prefer exact package labels such as `//packages/state:typecheck` or `//packages/state:testCoverage`. Use `//:mechanicalPrePush` for a complete deterministic candidate gate and `//:agentLints` for judgment checks after a candidate is applied.
+- Prefer exact package labels such as `//packages/node:typecheck` or `//packages/memory-client:testCoverage`. Use `//:mechanicalPrePush` for a complete deterministic candidate gate and `//:agentLints` for judgment checks after a candidate is applied.
 - `.github/workflows/*.yml` and `.github/actions/setup/action.yml` are generated from `.github/PACKAGE.ts` and the `WORKSPACE.ts` layers; `//.github:github` fails on drift and `--write` regenerates. Never hand-edit a generated file. The preserved hand-written workflows (`claude*.yml`, `factory-*.yml`) are the only exceptions.
 - `.smithers/UI.json` is the safe no-input desktop surface. Synchronize the contributor portal with `pnpm factory:contributor-data-write`; never hand-edit its generated JSON.
 - Run `//factory:sourceIntegrity` and `//factory:repositoryMetadataLint` for generated, manifest, release, or repository-structure changes. Use the matching Diff target for a mechanical metadata repair.
@@ -52,13 +52,13 @@ This file is the short, enforceable repository contract. `CONTRIBUTING.md` expla
 - Fork-dependent tests declare network/secrets explicitly and must retain a deterministic local subset.
 - Repetition is acceptable in tests when it keeps each case legible. Never weaken a threshold or delete a failing assertion merely to make a gate green.
 
-## Smithers Cloud factory and MCP
+## Smithers Cloud factory and MCP (contributor CI — not a runtime dependency)
 
-- TEVM runs publicly on Smithers Cloud (`https://smithers.sh/evmts/tevm`), mirroring two-way to `https://github.com/evmts/tevm`.
+- TEVM uses Smithers Cloud (`https://smithers.sh/evmts/tevm`), mirroring two-way to `https://github.com/evmts/tevm`, for repository CI, cached builds, and release automation.
 - All agents working on TEVM interact through the authenticated Smithers Cloud MCP server (`https://smithers.sh/evmts/tevm/mcp`, OAuth 2.1 + PKCE) to create artifacts, TODOs, issues, Changes/PRs, and stacks of changesets. Run `node scripts/factory/sandbox-auth.mjs mcp-guide` for client setup.
 - Sandboxes and agents use single-use, TTL-bounded credentials printed via `node scripts/factory/sandbox-auth.mjs mint`. Never pass secrets via command-line arguments.
 - Builds share the Smithers Cloud object store (`https://build.smithers.sh`) with split read/write tokens. Trusted execution is accepted only from Smithers-controlled sandboxes or maintainers (`roninjin10`). Untrusted contributors are encouraged to run tests and audits with read-only shared cache hits, and may never write cache artifacts or skip gates.
-- `.smithers/FACTORY.ts` is the source of truth for `.smithers/factory.json` and `.smithers/home.json` (`pnpm exec smthrs target //factory:projectionWrite --write`).
+- `.smithers/FACTORY.ts` is the source of truth for `.smithers/factory.json` and `.smithers/home.json` (`node scripts/factory/project-factory.mjs --write` or `pnpm exec smthrs target //factory:projectionWrite --write`).
 - Knowledge surfaces live in the Obsidian engineering wiki (`.smithers/wiki/README.md`) and Mythical History (`.smithers/history/MYTHICAL.md`). Backpressure runs through Uphill (`uphill --compact` and `.agents/uphill/lighthouse-snapshot.json`).
 - Merging from Smithers Cloud onto GitHub `main` automatically triggers CI, Uphill backpressure, Changesets releases (`prerelease.yml` / `release.yml`), and docs + Factory Portal publishing (`docs-publish.yml`, `docs/node/public/llms.txt`).
 

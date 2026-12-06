@@ -28,16 +28,25 @@ const wasmEngine = createZevmEngine({
 
 ## Options
 
-| Option       | Type                                                              | Behavior                                                                                                                      |
-| ------------ | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `chainId`    | `number`                                                          | Chain ID of the node. Defaults to `common.id`, then 31337.                                                                    |
-| `common`     | `{ id: number }`                                                  | Chain definition. `chainId` and `common.id` must be equal when both are given; a conflict throws.                             |
-| `mining`     | `{ auto?: boolean; interval?: number }`                           | Automine defaults to `true`. `interval` is whole seconds; `0` disables the timer.                                             |
-| `fork`       | `{ url: string; blockNumber?: number; cacheDir?: string }`        | Fork upstream state. Pin `blockNumber` for stable reads. Native disk caching with `cacheDir` requires `@evmts/zevm` >= 0.2.0. |
-| `fetch`      | `typeof fetch`                                                    | `fetch` for the `@evmts/zevm/browser` WASM backend. Ignored by native and injected backends.                                  |
-| `backend`    | `{ rpc(json), close() }`                                          | Custom JSON-RPC backend that replaces `@evmts/zevm`. Mutually exclusive with `wasm`.                                          |
-| `wasm`       | `boolean \| ArrayBuffer \| ArrayBufferView \| WebAssembly.Module` | Force `@evmts/zevm/browser`'s compiled WASM backend (`true` or bytes/module), or disable auto-WASM in browsers (`false`).     |
-| `consoleLog` | `boolean \| (message, raw) => void`                               | Print Solidity `console.log` output. Disabled by default.                                                                     |
+| Option               | Type                                                              | Behavior                                                                                                                      |
+| -------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `chainId`            | `number`                                                          | Chain ID of the node. Defaults to `common.id`, then 31337.                                                                    |
+| `common`             | `{ id: number }`                                                  | Chain definition. `chainId` and `common.id` must be equal when both are given; a conflict throws.                             |
+| `hardfork`           | `'osaka' \| 'amsterdam' \| 'bogota' \| string`                    | Execution hardfork selector. `'bogota'` (alias `'hegota'`) enables EIP-8141 Frame Transactions by default.                    |
+| `postQuantum`        | `{ enableEip8141?: boolean; enablePqPrecompiles?: boolean }`      | Post-quantum execution flags for EIP-8141 and opt-in PQ precompiles (`0x0200`–`0x0204`).                                      |
+| `mining`             | `{ auto?: boolean; interval?: number }`                           | Automine defaults to `true`. `interval` is whole seconds; `0` disables the timer.                                             |
+| `fork`               | `{ url: string; blockNumber?: number; cacheDir?: string }`        | Fork upstream state. Pin `blockNumber` for stable reads. Native disk caching with `cacheDir` requires `@evmts/zevm` >= 0.2.0. |
+| `fetch`              | `typeof fetch`                                                    | `fetch` for the `@evmts/zevm/browser` WASM backend. Ignored by native and injected backends.                                  |
+| `backend`            | `{ rpc(json), close() }`                                          | Custom JSON-RPC backend that replaces `@evmts/zevm`. Mutually exclusive with `wasm`.                                          |
+| `wasm`               | `boolean \| ArrayBuffer \| ArrayBufferView \| WebAssembly.Module` | Force `@evmts/zevm/browser`'s compiled WASM backend (`true` or bytes/module), or disable auto-WASM in browsers (`false`).     |
+| `datadir`            | `string`                                                          | Persistent full-client data directory (native Node-API only; rejected with `wasm`). Requires `@evmts/zevm` >= 0.2.0.          |
+| `storageEngine`      | `'flat_lsm' \| 'legacy_disk'`                                     | Persistent disk storage engine (`ZevmStorageEngine`) for `datadir`.                                                           |
+| `cacheMb`            | `number`                                                          | Bounded RAM cache budget in MiB for `'flat_lsm'` (safe integer >= 16).                                                        |
+| `historyRetention`   | `number`                                                          | Number of blocks of reverse historical state retained behind persisted head (unsigned safe integer).                          |
+| `era1Dir`            | `string`                                                          | Directory of pre-Merge `.era1` archives to import on startup.                                                                 |
+| `genesisAllocPath`   | `string`                                                          | Path to a custom JSON genesis allocation file.                                                                                |
+| `allowEngineMethods` | `boolean`                                                         | Enable Consensus Layer `engine_*` JSON-RPC methods on this node.                                                              |
+| `consoleLog`         | `boolean \| (message, raw) => void`                               | Print Solidity `console.log` output (`true` logs via `console.info`). Disabled by default.                                    |
 
 With an injected `backend`, the backend owns its chain ID. When `chainId` or `common` is also given, the engine calls `eth_chainId` during initialization and `ready()` rejects on a mismatch. A backend without `eth_chainId` (`-32601`) is not checked.
 
@@ -64,7 +73,7 @@ While a `block` listener is subscribed, the engine polls every 50 ms and runs at
 
 ```js
 const engine = createZevmEngine({
-	// `true` prints with console.log. A function receives each message instead.
+	// `true` prints with console.info. A function receives each message instead.
 	consoleLog: (message, { calldata, args }) => console.log(`[sol] ${message}`),
 })
 engine.events.on('consoleLog', ({ message, signature, calldata, args }) => {

@@ -33,7 +33,7 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 
 4. Bootstrap the local coding-factory dependencies
 
-The factory uses unpublished Flows source at the pinned `vendor/flows` gitlink. It must not resolve Smithers packages from npm. Native execution builds from sibling `../zevm`, `../voltaire`, and `../guillotine-mini` checkouts; keep these repositories beside TEVM.
+The factory uses unpublished Flows source at the pinned `vendor/flows` gitlink. It must not resolve Smithers packages from npm. Native execution builds from sibling `../zevm`, `../voltaire`, `../guillotine-mini`, and `../guillotine` checkouts (pinned in `factory/native-dependencies.json`); keep these repositories beside TEVM.
 
 ```bash
 node scripts/factory/bootstrap.mjs --install
@@ -165,10 +165,11 @@ For more information the [reference docs](https://tevm.sh) are a useful resource
 
 #### Packages that live in other repositories
 
-The bundler, language tooling, test, logger, ethers and example code moved to standalone repositories. Contribute there, not here. The [README](./README.md#repository-map) has the full map.
+The Effect 4 DI node, bundler, language tooling, test, logger, ethers, and example code live in standalone repositories. Contribute there, not here. The [README](./README.md#repository-map) has the full map.
 
-- Bundler plugins, compiler, config, solc, resolutions, runtime, whatsabi, the Rust crates, `@tevm/effect`, `@tevm/lsp`, `@tevm/ts-plugin` and the VS Code extension: [evmts/tevm-bundler](https://github.com/evmts/tevm-bundler)
-- `@tevm/test-utils`, `@tevm/test-matchers` and `@tevm/test-node`: [evmts/tevm-test](https://github.com/evmts/tevm-test)
+- `@tevm/effect` (Effect 4 DI node over ZEVM + Voltaire): [evmts/tevm-effect](https://github.com/evmts/tevm-effect)
+- Bundler plugins, compiler, config, solc, resolutions, runtime, whatsabi, the Rust crates, `@tevm/lsp`, `@tevm/ts-plugin`, and the VS Code extension: [evmts/tevm-bundler](https://github.com/evmts/tevm-bundler)
+- `@tevm/test-utils`, `@tevm/test-matchers`, and `@tevm/test-node`: [evmts/tevm-test](https://github.com/evmts/tevm-test)
 - `@tevm/logger`: [evmts/tevm-logger](https://github.com/evmts/tevm-logger)
 - `@tevm/ethers`: [evmts/tevm-ethers](https://github.com/evmts/tevm-ethers)
 - `tevm-run`: [evmts/tevm-cli](https://github.com/evmts/tevm-cli)
@@ -176,13 +177,13 @@ The bundler, language tooling, test, logger, ethers and example code moved to st
 
 #### Runtime packages
 
-- [packages/\*](./packages) holds the native client, JSON-RPC servers, actions and their supporting packages.
+- [packages/\*](./packages) holds the native client, full/light clients, JSON-RPC servers, MCP server, actions, and their supporting packages.
 - [@tevm/contract](./packages/contract) is kept here until [evmts/tevm-contract](https://github.com/evmts/tevm-contract) publishes a release the native packages can depend on.
-- [tevm](./tevm) is the facade that re-exports the packages above and the registry-published bundler plugins.
+- [tevm](./tevm) is the `tevm@2.0.0` umbrella facade that re-exports the core runtime packages above (`tevm/bundler/*` was removed in 2.0).
 
 #### Docs
 
-- [@tevm/docs](./docs) is the [vitepress docs site](https://tevm.sh). Its reference docs are generated via `bun generate:docs`
+- [@tevm/node-docs](./docs/node) is the Astro Starlight documentation site for [tevm.sh](https://tevm.sh). Build it with `pnpm --dir docs/node build` (which runs `astro build` and `scripts/factory/emit-docs-markdown.mjs`) and refresh `docs/node/public/llms.txt` with `node scripts/factory/generate-llms-txt.mjs --write`.
 
 ## Code best practices
 
@@ -209,13 +210,11 @@ bun build:types
 
 ## Running tests
 
-```
-bun run test
+```bash
+pnpm test
 ```
 
-`@tevm/config` has >99% test coverage. Run the tests with `bun run test`
-
-Note `bun test` will run bun instead of [vitest](https://vitest.dev) resulting in errors
+Note: `bun test` invokes Bun's test runner instead of [Vitest](https://vitest.dev) and will fail on Vitest suites; use `pnpm test` (`bun test:run`).
 
 ## Fixtures
 
@@ -253,9 +252,9 @@ Now you can implement your feature or use your fixture to write a test.
 
 ## Running linter
 
-By default the linter runs in --fix mode
+By default the linter runs in `--fix` mode:
 
-```basy
+```bash
 bun lint && bun format
 ```
 

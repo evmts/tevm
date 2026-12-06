@@ -14,9 +14,29 @@ try {
 }
 ```
 
-`createTevmTransport` attaches the engine at `client.transport.tevm`. Account helpers, ABI calls, deployment, mining, dump/load and snapshots operate on native state. See the [migration guide](../../docs/native-engine-migration.md).
+`createTevmTransport` attaches the engine at `client.transport.tevm`. Account helpers, ABI calls, deployment, `tevmSimulate`, ETH & ERC-20 `tevmDeal`, mining, dump/load, and snapshots operate on native state. See the [migration guide](../../docs/native-engine-migration.md).
 
 When you supply a backend or engine, `client.chain` is undefined unless you also supply `common` or `chainId`. Use `await client.getChainId()` to read the engine’s chain ID.
+
+## Full client (`flat_lsm`)
+
+`createFullClient` returns a `MemoryClient` backed by a persistent native ZEVM full client (`@evmts/zevm` >= 0.2.0) with `storageEngine: 'flat_lsm'` (FlatDB + PathTrie + NativeFlatKv LSM) and `allowEngineMethods: true` enabled by default. Passing an empty or missing `datadir` throws a `TypeError`; disk storage options cannot be combined with `wasm`.
+
+```js
+import { createFullClient } from '@tevm/memory-client'
+
+const client = createFullClient({
+	datadir: './.zevm-data',
+	cacheMb: 512,
+	historyRetention: 128,
+})
+try {
+	await client.tevmReady()
+	console.log(await client.getBlockNumber())
+} finally {
+	await client.tevmClose()
+}
+```
 
 ## Light client
 

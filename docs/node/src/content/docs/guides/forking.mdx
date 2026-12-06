@@ -47,7 +47,7 @@ try {
 Understanding three behaviors avoids surprises when writing fork tests:
 
 1. **Local height starts at `0`**: ZEVM forks upstream **state** at `fork.blockNumber` into a fresh local chain starting at block `0`. `await client.getBlockNumber()` returns `0n` until you mine local blocks (`1n`, `2n`, …).
-2. **Lazy caching**: Accounts, bytecode, and storage slots are fetched from `fork.url` only on first read and cached in native memory for subsequent calls.
+2. **Lazy caching**: Accounts, bytecode, and storage slots are fetched from `fork.url` only on first read and cached in native memory for subsequent calls. On native `@evmts/zevm >= 0.2.0`, pass `fork.cacheDir` to persist fetched fork state on disk across restarts.
 3. **Hardfork rules follow `chainId`**: With `chainId: 1`, ZEVM applies Ethereum mainnet hardfork rules (including Osaka transaction gas cap and EIP-7883 ModExp limits). See [Runtime model & hardforks](/concepts/runtime-and-hardforks/).
 
 ## Impersonate a live account on a fork

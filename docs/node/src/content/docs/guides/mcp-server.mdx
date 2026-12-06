@@ -56,7 +56,7 @@ args = ["-y", "@tevm/mcp"]
 Build once with `pnpm --filter @tevm/mcp build`, then replace `npx -y @tevm/mcp` with `node /absolute/path/to/tevm-monorepo/packages/mcp/dist/cli.js`. Standard output is reserved strictly for MCP protocol frames.
 :::
 
-## Available `@tevm/mcp` tools (14)
+## Available `@tevm/mcp` tools (19)
 
 ### Session lifecycle
 
@@ -70,7 +70,7 @@ Build once with `pnpm --filter @tevm/mcp build`, then replace `npx -y @tevm/mcp`
 
 | Tool | Purpose |
 | --- | --- |
-| `evm_compile_solidity` | Compile a Solidity source file with bundled `solc` into ABI, creation bytecode, and deployed bytecode. |
+| `evm_compile_solidity` | Compile a single Solidity snippet (`source`), multi-file `sources`, or a local Foundry project (`projectRoot` with `foundry.toml`, `remappings.txt`, and `lib/` remappings) using bundled `solc`. |
 | `evm_deploy_contract` | Deploy bytecode (or compile + deploy Solidity source) into the session txpool. Returns predicted address, `gasLimit`, and `txHash`. Mine with `evm_mine` to commit. |
 | `evm_call_contract` | Read-only contract call accepting a full ABI or a single human-readable signature. Returns decoded output, raw output, and gas estimate. |
 | `evm_send_transaction` | Submit a state-changing function call to the txpool. Returns estimated gas and `txHash`. |
@@ -85,7 +85,21 @@ Build once with `pnpm --filter @tevm/mcp build`, then replace `npx -y @tevm/mcp`
 | `evm_get_block` | Fetch the latest block or a block by number/hash (optionally with full transactions). |
 | `evm_get_transaction_receipt` | Fetch mined receipt status, gas used, logs, and deployed contract address. |
 | `evm_get_txpool` | Inspect pending and queued transactions waiting for `evm_mine`. |
-| `evm_trace_call` | Run `debug_traceCall` and return a context-window-bounded head/tail opcode trace plus decoded revert errors — even when the call reverts. |
+| `evm_trace_call` | Run `debug_traceCall` (`structLogger`, `callTracer`, or `prestateTracer` with `diffMode`) and return bounded trace output plus decoded revert errors — even when the call reverts. |
+
+### Agent simulation & state cheatcodes
+
+| Tool | Purpose |
+| --- | --- |
+| `evm_impersonate` | Start or stop impersonating any address (`action: 'start' \| 'stop'`) to send transactions without its private key. |
+| `evm_snapshot` | Capture session state, blocks, and txpool and return a snapshot ID (up to 64 active snapshots per session). |
+| `evm_revert` | Restore a snapshot taken by `evm_snapshot` (consumes that snapshot and all newer ones). |
+| `evm_deal_erc20` | Discover (or use explicit `slot`) and overwrite an account's ERC-20 `balanceOf` storage slot, verified in a reverted snapshot. |
+| `evm_simulate_bundle` | Simulate up to 50 ordered calls/deployments as fee-free mined transactions inside a reverted snapshot, returning receipts, decoded outputs/reverts, logs, and net ETH/ERC-20 asset changes. |
+
+:::tip[Agent skill file]
+Copy [`packages/mcp/SKILL.md`](https://github.com/evmts/tevm/blob/main/packages/mcp/SKILL.md) into your agent's skills directory (for example `.claude/skills/tevm-evm/SKILL.md`) so the agent follows the recommended fork, snapshot, impersonate, deal, simulate, trace, and revert workflow.
+:::
 
 ## Embed `@tevm/mcp` programmatically
 
