@@ -104,6 +104,24 @@
         "title": "Weekly Wiki & Mythical Refresh"
       },
       {
+        "on": "cron",
+        "flow": "gardening",
+        "cron": "5 6 * * *",
+        "timezone": "America/Los_Angeles",
+        "overlap": "skip",
+        "catchUp": "none",
+        "title": "Daily repository gardening"
+      },
+      {
+        "on": "cron",
+        "flow": "deps-rebuild",
+        "cron": "10 4 * * *",
+        "timezone": "America/Los_Angeles",
+        "overlap": "skip",
+        "catchUp": "none",
+        "title": "Daily native pin, viem & factory check"
+      },
+      {
         "on": "manual",
         "flow": "ci",
         "title": "Run TEVM + ZEVM CI"
@@ -137,6 +155,16 @@
         "on": "manual",
         "flow": "wiki-refresh",
         "title": "Refresh Wiki & Mythical History"
+      },
+      {
+        "on": "manual",
+        "flow": "gardening",
+        "title": "Run Daily repository gardening"
+      },
+      {
+        "on": "manual",
+        "flow": "deps-rebuild",
+        "title": "Run Daily native pin, viem & factory check"
       }
     ]
   },
@@ -283,6 +311,34 @@
       "featured": false,
       "kind": "ts",
       "path": ".smithers/workflows/wiki-refresh.ts",
+      "capabilities": [
+        "sandbox:job"
+      ],
+      "model": null,
+      "modelInvocable": true,
+      "flows": []
+    },
+    {
+      "id": "gardening",
+      "description": "Daily repository gardening across factory projections, wiki/llms freshness, policy checks, and workspace hygiene.",
+      "summary": "Run daily repository gardening checks across factory, docs, wiki, and workspace hygiene.",
+      "featured": false,
+      "kind": "ts",
+      "path": ".smithers/workflows/gardening.ts",
+      "capabilities": [
+        "sandbox:job"
+      ],
+      "model": null,
+      "modelInvocable": true,
+      "flows": []
+    },
+    {
+      "id": "deps-rebuild",
+      "description": "Verify zevm/voltaire/guillotine-mini/viem pin & lockfile alignment, llms.txt freshness, @tevm/common chains, and factory checks.",
+      "summary": "Verify native pins, viem lockfile alignment, llms.txt, @tevm/common chains, and factory gates.",
+      "featured": true,
+      "kind": "ts",
+      "path": ".smithers/workflows/deps-rebuild.ts",
       "capabilities": [
         "sandbox:job"
       ],

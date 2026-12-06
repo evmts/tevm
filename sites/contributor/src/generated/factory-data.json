@@ -18,8 +18,8 @@
 		"publicTodos": true,
 		"publicFactory": true,
 		"githubMirror": "two-way",
-		"flowCount": 14,
-		"triggerCount": 20,
+		"flowCount": 16,
+		"triggerCount": 24,
 		"triggers": [
 			{
 				"on": "github.push",
@@ -134,6 +134,20 @@
 				"cron": "17 9 * * 1"
 			},
 			{
+				"on": "cron",
+				"flow": "gardening",
+				"title": "Daily repository gardening",
+				"branches": null,
+				"cron": "5 6 * * *"
+			},
+			{
+				"on": "cron",
+				"flow": "deps-rebuild",
+				"title": "Daily native pin, viem & factory check",
+				"branches": null,
+				"cron": "10 4 * * *"
+			},
+			{
 				"on": "manual",
 				"flow": "ci",
 				"title": "Run TEVM + ZEVM CI",
@@ -179,6 +193,20 @@
 				"on": "manual",
 				"flow": "wiki-refresh",
 				"title": "Refresh Wiki & Mythical History",
+				"branches": null,
+				"cron": null
+			},
+			{
+				"on": "manual",
+				"flow": "gardening",
+				"title": "Run Daily repository gardening",
+				"branches": null,
+				"cron": null
+			},
+			{
+				"on": "manual",
+				"flow": "deps-rebuild",
+				"title": "Run Daily native pin, viem & factory check",
 				"branches": null,
 				"cron": null
 			}
