@@ -64,7 +64,7 @@ theorem bitLength_mono {x y : Nat} (h : x ≤ y) : bitLength x ≤ bitLength y :
   by_cases hx : x = 0
   · simp [hx]
   · have hy : y ≠ 0 := by omega
-    rw [if_neg hx, if_neg hy]
+    rw [ite_eq_right hx, ite_eq_right hy]
     have h2 : y < 2 ^ (y.log2 + 1) := Nat.lt_log2_self
     have h3 : x.log2 < y.log2 + 1 := (Nat.log2_lt hx).2 (by omega)
     omega
@@ -93,9 +93,9 @@ theorem clz256_spec {x : Nat} (hx : x ≠ 0) (hlt : x < 2 ^ 256) :
     2 ^ (255 - clz256 x) ≤ x ∧ x < 2 ^ (256 - clz256 x) := by
   have hlog : x.log2 < 256 := (Nat.log2_lt hx).2 hlt
   have e1 : 255 - clz256 x = x.log2 := by
-    unfold clz256 bitLength; rw [if_neg hx]; omega
+    unfold clz256 bitLength; rw [ite_eq_right hx]; omega
   have e2 : 256 - clz256 x = x.log2 + 1 := by
-    unfold clz256 bitLength; rw [if_neg hx]; omega
+    unfold clz256 bitLength; rw [ite_eq_right hx]; omega
   rw [e1, e2]
   exact ⟨Nat.log2_self_le hx, Nat.lt_log2_self⟩
 
@@ -124,6 +124,7 @@ def validTxGasLimit (f : Fork) (gasLimit : Nat) : Bool :=
 theorem validTxGasLimit_osaka {f : Fork} (h : f.isOsaka = true) (gasLimit : Nat) :
     validTxGasLimit f gasLimit = true ↔ gasLimit ≤ 16777216 := by
   simp [validTxGasLimit, h, txGasLimitCap]
+  exact ⟨of_decide_eq_true, decide_eq_true⟩
 
 /-- Before Osaka EIP-7825 imposes nothing. -/
 theorem validTxGasLimit_pre_osaka {f : Fork} (h : f.isOsaka = false) (gasLimit : Nat) :
@@ -133,7 +134,10 @@ theorem validTxGasLimit_pre_osaka {f : Fork} (h : f.isOsaka = false) (gasLimit :
 /-- Fork-gated statement of EIP-7825 in one equivalence. -/
 theorem validTxGasLimit_iff (f : Fork) (gasLimit : Nat) :
     validTxGasLimit f gasLimit = true ↔ (f.isOsaka = true → gasLimit ≤ 2 ^ 24) := by
-  cases h : f.isOsaka <;> simp [validTxGasLimit, h, txGasLimitCap]
+  cases h : f.isOsaka
+  · simp [validTxGasLimit, h, txGasLimitCap]
+  · simp [validTxGasLimit, h, txGasLimitCap]
+    exact ⟨of_decide_eq_true, decide_eq_true⟩
 
 /-! ## EIP-7934: RLP execution block size cap -/
 
@@ -153,6 +157,7 @@ def validBlockRlpSize (f : Fork) (size : Nat) : Bool :=
 theorem validBlockRlpSize_osaka {f : Fork} (h : f.isOsaka = true) (size : Nat) :
     validBlockRlpSize f size = true ↔ size ≤ 8388608 := by
   simp [validBlockRlpSize, h, maxRlpBlockSize, maxBlockSize, blockSizeSafetyMargin]
+  exact ⟨of_decide_eq_true, decide_eq_true⟩
 
 theorem validBlockRlpSize_pre_osaka {f : Fork} (h : f.isOsaka = false) (size : Nat) :
     validBlockRlpSize f size = true := by
@@ -160,8 +165,10 @@ theorem validBlockRlpSize_pre_osaka {f : Fork} (h : f.isOsaka = false) (size : N
 
 theorem validBlockRlpSize_iff (f : Fork) (size : Nat) :
     validBlockRlpSize f size = true ↔ (f.isOsaka = true → size ≤ 8388608) := by
-  cases h : f.isOsaka <;>
-    simp [validBlockRlpSize, h, maxRlpBlockSize, maxBlockSize, blockSizeSafetyMargin]
+  cases h : f.isOsaka
+  · simp [validBlockRlpSize, h, maxRlpBlockSize, maxBlockSize, blockSizeSafetyMargin]
+  · simp [validBlockRlpSize, h, maxRlpBlockSize, maxBlockSize, blockSizeSafetyMargin]
+    exact ⟨of_decide_eq_true, decide_eq_true⟩
 
 /-! ## Blob fee market: EIP-4844, EIP-7691, EIP-7892, EIP-7918 -/
 
@@ -232,7 +239,7 @@ theorem fakeExponential_zero_num (factor : Nat) {den : Nat} (hden : 0 < den) :
     unfold fakeExpLoop
     simp
   · unfold fakeExpLoop
-    rw [if_neg hf]
+    rw [ite_eq_right hf]
     unfold fakeExpLoop
     simp
     exact Nat.mul_div_cancel _ hden
@@ -380,7 +387,7 @@ theorem calcExcessBlobGasOsaka_reserve_ge (s : BlobSchedule) {e u b : Nat}
     (ht : gasPerBlob * s.target ≤ e + u) (hr : reservePriceActive s e b = true) :
     e ≤ calcExcessBlobGasOsaka s e u b := by
   unfold calcExcessBlobGasOsaka
-  rw [if_neg (by omega), if_pos hr]
+  rw [ite_eq_right (by omega), ite_eq_left hr]
   exact Nat.le_add_right _ _
 
 /-- EIP-7918 never yields less excess than EIP-4844 would for a well-formed schedule. -/
@@ -455,6 +462,8 @@ def modexpGas (f : Fork) (baseLen expLen modLen expHead : Nat) : Nat :=
 theorem modexpBoundsOk_osaka {f : Fork} (h : f.isOsaka = true) (b e m : Nat) :
     modexpBoundsOk f b e m = true ↔ b ≤ 1024 ∧ e ≤ 1024 ∧ m ≤ 1024 := by
   simp [modexpBoundsOk, h, modexpMaxOperandBytes, and_assoc]
+  exact ⟨fun ⟨hb, he, hm⟩ => ⟨of_decide_eq_true hb, of_decide_eq_true he, of_decide_eq_true hm⟩,
+    fun ⟨hb, he, hm⟩ => ⟨decide_eq_true hb, decide_eq_true he, decide_eq_true hm⟩⟩
 
 theorem modexpBoundsOk_pre_osaka {f : Fork} (h : f.isOsaka = false) (b e m : Nat) :
     modexpBoundsOk f b e m = true := by
@@ -516,7 +525,7 @@ theorem powMod_eq (b e m : Nat) : powMod b e m = b ^ e % m := by
     unfold powMod
     by_cases h0 : e = 0
     · simp [h0]
-    · rw [if_neg h0]
+    · rw [ite_eq_right h0]
       have ihh := ih (e / 2) (by omega)
       have he : 2 * (e / 2) + e % 2 = e := Nat.div_add_mod e 2
       have hp : b ^ e = b ^ (e / 2) * b ^ (e / 2) * b ^ (e % 2) := by
@@ -524,10 +533,10 @@ theorem powMod_eq (b e m : Nat) : powMod b e m = b ^ e % m := by
         rw [Nat.pow_add, Nat.two_mul, Nat.pow_add]
       simp only [ihh]
       by_cases h1 : e % 2 = 1
-      · rw [if_pos h1, hp, h1, Nat.pow_one]
+      · rw [ite_eq_left h1, hp, h1, Nat.pow_one]
         rw [← Nat.mul_mod, Nat.mod_mul_mod]
       · have h2 : e % 2 = 0 := by omega
-        rw [if_neg h1, hp, h2, Nat.pow_zero, Nat.mul_one, ← Nat.mul_mod]
+        rw [ite_eq_right h1, hp, h2, Nat.pow_zero, Nat.mul_one, ← Nat.mul_mod]
 
 /-- EIP-198 result value: `base ^ exp mod modulus`, and `0` for a zero modulus. -/
 def modexpValue (base exp modulus : Nat) : Nat :=
@@ -536,7 +545,7 @@ def modexpValue (base exp modulus : Nat) : Nat :=
 theorem modexpValue_eq (b e : Nat) {m : Nat} (hm : m ≠ 0) :
     modexpValue b e m = b ^ e % m := by
   unfold modexpValue
-  rw [if_neg hm]
+  rw [ite_eq_right hm]
   exact powMod_eq b e m
 
 /-- EIP-198: a zero modulus yields zero (Lean's `x % 0 = x` is not used). -/
@@ -611,7 +620,7 @@ theorem modexpPrecompile_osaka_gas {f : Fork} (hf : f.isOsaka = true) {input : A
   · split at h
     all_goals
       cases h
-      simp only [modexpGas, hf, if_true]
+      simp only [modexpGas, hf, ite_true]
       exact modexpGasOsaka_ge_500 _ _ _ _
 
 end ProtocolSpec

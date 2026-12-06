@@ -69,8 +69,63 @@ const ci = S.Github.Workflow({
 	fullHistory: true,
 	env: rpcEnvironment,
 	steps: [
-		...nativeSteps('pnpm exec smthrs target //:ci'),
+		...nativeSetup(),
+		// SAFETY.md must list every boundary site in the shipped sources. Standard library only.
+		{ name: 'Safety audit drift', run: 'python3 scripts/check-safety-audit.py' },
+		{ run: 'pnpm exec smthrs target //:ci' },
 		{ name: 'Build Node documentation', run: 'pnpm --filter @tevm/node-docs build:app' },
+	],
+})
+
+// The packages the Lean differential suites, the fuzz campaign, and the benchmark import.
+const buildVerifiedPackages =
+	'pnpm exec nx run-many --target=build:dist --projects=@tevm/node,@tevm/actions,@tevm/memory-client'
+const proverSetup: Steps = [
+	...nativeSetup(),
+	{ name: 'Install Lean and Z3', run: 'bash scripts/verify/install-provers.sh' },
+]
+
+// Formal verification gates: the SAFETY.md drift linter, the pinned SMT suite, zero-warning
+// Lean builds with the axiom audit, the Lean differential suites, and the parity-gated benchmark.
+const verify = S.Github.Workflow({
+	name: 'verify',
+	on: {
+		push: { branches: ['main'] },
+		pullRequest: true,
+		workflowDispatch: true,
+	},
+	permissions: { contents: 'read' },
+	concurrency: { group: 'verify-${{ github.ref }}', cancelInProgress: 'pull_request' },
+	setup,
+	steps: [
+		...proverSetup,
+		{ name: 'Safety audit, SMT suite, Lean proofs', run: 'bash scripts/verify/run-gates.sh safety smt lean' },
+		{ name: 'Build verified packages', run: buildVerifiedPackages },
+		{ name: 'Lean differential suites', run: 'bash scripts/verify/run-gates.sh lean-fuzz' },
+		{ name: 'Benchmark parity gate', run: 'bash scripts/verify/run-gates.sh bench' },
+	],
+})
+
+// Multi-seed stateful differential and adversarial campaign. Pull requests run two seeds;
+// the nightly schedule runs eight.
+const fuzz = S.Github.Workflow({
+	name: 'fuzz',
+	on: {
+		schedule: ['0 5 * * *'],
+		pullRequest: true,
+		workflowDispatch: true,
+	},
+	permissions: { contents: 'read' },
+	concurrency: { group: 'fuzz-${{ github.ref }}', cancelInProgress: 'pull_request' },
+	setup,
+	steps: [
+		...proverSetup,
+		{ name: 'Build verified packages', run: buildVerifiedPackages },
+		{
+			name: 'Fuzz campaign',
+			run: 'bash scripts/verify/run-gates.sh fuzz',
+			env: { TEVM_CAMPAIGN_SEEDS: "${{ github.event_name == 'pull_request' && '1,2' || '1,2,3,4,5,6,7,8' }}" },
+		},
 	],
 })
 
@@ -317,6 +372,7 @@ export const Package = S.Package({
 		benchmarks,
 		ci,
 		docsPublish,
+		fuzz,
 		github,
 		jsrPublish,
 		paritySuites,
@@ -327,5 +383,6 @@ export const Package = S.Package({
 		release,
 		review,
 		snapshot,
+		verify,
 	},
 })

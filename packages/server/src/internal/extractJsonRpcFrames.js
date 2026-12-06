@@ -1,4 +1,25 @@
 /**
+ * Test a UTF-16 code unit against ECMAScript `\s`, the set `String.prototype.trim` strips.
+ * Every `\s` character is in the Basic Multilingual Plane, so a code unit decides it.
+ * Space, tab, and the line terminators are tested first: they are the separators real clients send.
+ * @param {number} code
+ * @returns {boolean}
+ */
+const isJsSpace = (code) =>
+	code === 32 ||
+	(code >= 9 && code <= 13) ||
+	(code >= 0xa0 &&
+		(code === 0xa0 ||
+			code === 0x1680 ||
+			(code >= 0x2000 && code <= 0x200a) ||
+			code === 0x2028 ||
+			code === 0x2029 ||
+			code === 0x202f ||
+			code === 0x205f ||
+			code === 0x3000 ||
+			code === 0xfeff))
+
+/**
  * Creates an incremental JSON-RPC frame extractor for streaming IPC connections.
  * Resumes scanning from the end of the previous chunk so large multi-chunk frames
  * are parsed in O(N) time instead of rescanning from byte 0 on every `data` event.
@@ -40,7 +61,7 @@ export const createJsonRpcFrameExtractor = () => {
 				const code = buffer.charCodeAt(index)
 
 				if (frameStart === -1) {
-					if (code === 32 || code === 9 || code === 10 || code === 13) {
+					if (isJsSpace(code)) {
 						cursor = index + 1
 						continue
 					}

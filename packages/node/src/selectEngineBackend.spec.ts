@@ -101,6 +101,22 @@ describe('selectEngineBackend outside server runtimes', () => {
 		expect(() => select({ wasm: false })).toThrow(/cannot load the native ZEVM addon/)
 	})
 
+	it('rejects disk storage options instead of falling back to in-memory WASM', () => {
+		control.server = false
+		for (const options of [
+			{ datadir: '/tmp/tevm-data' },
+			{ storageEngine: 'flat_lsm' as const },
+			{ cacheMb: 64 },
+			{ era1Dir: '/tmp/era1' },
+			{ genesisAllocPath: '/tmp/alloc.json' },
+		]) {
+			expect(() => select(options)).toThrow(
+				'full-client disk storage options require the native backend, which this runtime cannot load',
+			)
+		}
+		expect(control.wasmCalls).toEqual([])
+	})
+
 	it('forwards wasm bytes, fetch and explicit post-quantum options for wasm: true', async () => {
 		const bytes = new Uint8Array([1])
 		await select({ wasm: bytes, postQuantum: { enablePqPrecompiles: true } }).initBackend!()

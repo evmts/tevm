@@ -1,0 +1,29 @@
+name = "audit"
+version = "0.1.0"
+defaultTargets = ["Audit"]
+
+[[require]]
+name = "engine"
+path = "../engine"
+
+[[require]]
+name = "host"
+path = "../host"
+
+[[require]]
+name = "primitives-spec"
+path = "../primitives"
+
+[[require]]
+name = "protocol-spec"
+path = "../protocol"
+
+[[require]]
+name = "transition"
+path = "../transition"
+
+[[lean_lib]]
+name = "AuditProof"
+
+[[lean_lib]]
+name = "Audit"

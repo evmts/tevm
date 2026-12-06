@@ -357,7 +357,7 @@ theorem gweiToWei_floor (d : Decimal) (h : d.scale + weiDecimals < 0) :
   have hq : (0 : Int) < (10 : Int) ^ (-(d.scale + weiDecimals)).toNat :=
     Int.pow_pos (by decide)
   have hne : ¬ (0 ≤ d.scale + (weiDecimals : Int)) := by omega
-  simp only [gweiToWei, hne, if_false]
+  simp only [gweiToWei, hne, ite_false]
   exact ⟨Int.ediv_mul_le _ (Int.ne_of_gt hq), Int.lt_ediv_add_one_mul_self _ hq⟩
 
 /-! ## 3. Hardforks and precompile dispatch -/
@@ -754,7 +754,7 @@ theorem run_gas {input : List UInt8} {gasLimit : Nat} (h : 6900 ≤ gasLimit) :
     (run input gasLimit).gasUsed = 6900 ∧ (run input gasLimit).success = true := by
   have hg : ¬ gasLimit < gas := by unfold gas; omega
   unfold run
-  simp only [hg, if_false]
+  simp only [hg, ite_false]
   split <;> exact ⟨rfl, rfl⟩
 
 /-- **Gas.** Below 6900 the call halts out of gas, consuming all forwarded gas. -/
@@ -855,7 +855,7 @@ theorem parseQuantityChars_encode (n : Nat) :
     have hc : c = '0' := by simpa using h1
     have ht := hz hc
     simp [ht] at h2
-  simp only [List.isEmpty_cons, Bool.false_eq_true, if_false, hlead, hval]
+  simp only [List.isEmpty_cons, Bool.false_eq_true, ite_false, hlead, hval]
 
 theorem parseQuantity_encodeQuantity (n : Nat) : parseQuantity (encodeQuantity n) = some n := by
   simp [parseQuantity, encodeQuantity, parseQuantityChars_encode]

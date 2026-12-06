@@ -17,6 +17,7 @@
 		"allz": "pnpm i && pnpm concurrently 'bun lint' 'bun sort-package-json' && bun all && pnpm test:conformance:all && pnpm test:hive:smoke",
 		"bench": "pnpm exec smthrs target //:bench",
 		"bench:baseline": "pnpm exec smthrs target //:benchBaseline --write",
+		"bench:parity": "node bench/run.mjs",
 		"build": "nx run-many --targets=build:dist,build:app,build:types",
 		"build:app": "nx run-many --target=build:app",
 		"build:dist": "nx run-many --target=build:dist",
@@ -55,6 +56,7 @@
 		"find-missing-jsdoc": "node scripts/jsdoc-helper/find-missing-jsdoc.js",
 		"format:check": "biome format .",
 		"fuzz": "node scripts/fuzz/run-fuzz-campaign.mjs",
+		"fuzz:campaign": "node verify/fuzz/run-campaign.mjs",
 		"fuzz:effect": "pnpm --filter @tevm/fuzz fuzz:effect",
 		"fuzz:intensive": "node scripts/fuzz/run-fuzz-campaign.mjs --intensive",
 		"fuzz:jazzer": "pnpm --filter @tevm/fuzz fuzz:jazzer",
@@ -103,7 +105,10 @@
 		"test:parity:smithers:fast": "PARITY_ARTIFACT_DIR=artifacts/parity pnpm test:parity:fast",
 		"test:parity:smithers:full": "PARITY_ARTIFACT_DIR=artifacts/parity pnpm test:parity:full",
 		"test:run": "nx run-many --target=test:run",
-		"up": "bun x npm-check-updates -ui -ws"
+		"up": "bun x npm-check-updates -ui -ws",
+		"verify": "bash scripts/verify/run-gates.sh safety smt lean",
+		"verify:safety": "python3 scripts/check-safety-audit.py",
+		"verify:smt": "python3 verify/smt/run_smt_suite.py --check"
 	},
 	"devDependencies": {
 		"@arethetypeswrong/cli": "^0.18.5",

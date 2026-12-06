@@ -23,6 +23,8 @@ jobs:
       - name: Checkout pinned native sources
         run: node scripts/factory/checkout-native.mjs
       - uses: "./.github/actions/setup"
+      - name: Safety audit drift
+        run: python3 scripts/check-safety-audit.py
       - run: pnpm exec smthrs target //:ci
       - name: Build Node documentation
         run: pnpm --filter @tevm/node-docs build:app

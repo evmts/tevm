@@ -1,0 +1,10 @@
+name = "transition"
+version = "0.1.0"
+defaultTargets = ["transition-spec"]
+
+[[lean_lib]]
+name = "TransitionSpec"
+
+[[lean_exe]]
+name = "transition-spec"
+root = "Main"

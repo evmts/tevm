@@ -359,7 +359,7 @@ theorem Node.revert_restores_after_trace (n : Node) (cs : List Cmd)
           snapshots := n.snapshots.filter (·.id < n.nextSnapshotId) }, .bool true) := by
     show ((n.step .snapshot).1.run cs).step (.revert n.nextSnapshotId) = _
     generalize (n.step .snapshot).1.run cs = n2 at hfind hbase ⊢
-    simp only [Node.step, h64, if_true, hfind, hbase]
+    simp only [Node.step, h64, ite_true, hfind, hbase]
   refine ⟨by rw [hstep], by rw [hstep], by rw [hstep], ?_⟩
   intro hwf
   rw [hstep]
@@ -699,12 +699,12 @@ its id counter, latch, backend close count, `close` event count and backend stat
 frozen. -/
 theorem Engine.closed_absorbing (cfg : Config) (e : Engine) (op : Op) (h : e.closed = true) :
     (e.step cfg op).1 = e := by
-  cases op <;> simp only [Engine.step, h, if_true] <;> (try split) <;> rfl
+  cases op <;> simp only [Engine.step, h, ite_true] <;> (try split) <;> rfl
 
 /-- A closed engine makes no backend call. -/
 theorem Engine.closed_sends_nothing (cfg : Config) (e : Engine) (op : Op) (h : e.closed = true) :
     (e.step cfg op).2.sent = [] := by
-  cases op <;> simp only [Engine.step, h, if_true] <;> (try split) <;> rfl
+  cases op <;> simp only [Engine.step, h, ite_true] <;> (try split) <;> rfl
 
 /-- **Post-close always rejects.** A `request` or `rpc` on an engine that `close()` closed
 rejects with `engine is closed` and makes no backend call. -/
@@ -772,14 +772,14 @@ theorem Engine.inv_step (cfg : Config) (e : Engine) (op : Op) (h : e.Inv) :
       | true => rw [hinit hf] at hc; cases hc
     cases op with
     | request c =>
-      simp only [Engine.step, hc, hnf, Bool.false_eq_true, if_false]
+      simp only [Engine.step, hc, hnf, Bool.false_eq_true, ite_false]
       exact ⟨Or.inr ⟨by simp, by simp [hb], by simp [hev]⟩, by simp⟩
     | rpc p =>
-      simp only [Engine.step, hc, hnf, Bool.false_eq_true, if_false]
+      simp only [Engine.step, hc, hnf, Bool.false_eq_true, ite_false]
       exact ⟨Or.inr ⟨by simp, by simp [hb], by simp [hev]⟩, by simp⟩
     | ready => exact ⟨Or.inr ⟨hc, hb, hev⟩, hinit⟩
     | close =>
-      simp only [Engine.step, hc, Bool.false_eq_true, if_false]
+      simp only [Engine.step, hc, Bool.false_eq_true, ite_false]
       exact ⟨Or.inl ⟨rfl, by simp [hb], by simp [hev]⟩, fun _ => rfl⟩
 
 theorem Engine.inv_run (cfg : Config) (ops : List Op) :
@@ -820,7 +820,7 @@ theorem Engine.run_closed (cfg : Config) (ops : List Op) (e : Engine) (h : e.clo
     intro o ho
     rcases List.mem_cons.mp ho with ho | ho
     · subst ho
-      cases op <;> simp only [Engine.step, h, if_true] <;> (try split) <;> simp
+      cases op <;> simp only [Engine.step, h, ite_true] <;> (try split) <;> simp
     · exact ih.2 o ho
 
 /-- **A failed initialization closes the backend and emits `close`.** The engine starts
@@ -1083,7 +1083,7 @@ theorem Engine.rpc_passthrough (cfg : Config) (e : Engine) (p : Payload)
   refine ⟨?_, ?_, ?_, ?_⟩
   · simp [Engine.step, hopen, hinit]
   · simp [Engine.step, hopen, hinit]
-  · simp only [Engine.step, hopen, hinit, Bool.false_eq_true, if_false, Engine.drain]
+  · simp only [Engine.step, hopen, hinit, Bool.false_eq_true, ite_false, Engine.drain]
     split <;> simp
   · intro hp
     simp [Engine.step, Engine.drain, hopen, hinit, hp]
@@ -1099,7 +1099,7 @@ theorem Engine.rpc_single_matches_request (cfg : Config) (e : Engine) (c : Cmd)
   · simp [Engine.step, hopen, hinit, Node.raw]
   · simp [Engine.step, hopen, hinit, Node.raw]
   · simp [Engine.step, hopen, hinit]
-  · simp only [Engine.step, hopen, hinit, Bool.false_eq_true, if_false, Node.raw,
+  · simp only [Engine.step, hopen, hinit, Bool.false_eq_true, ite_false, Node.raw,
       Payload.executesCode, Engine.drain]
     split <;> simp [*]
 
@@ -1112,7 +1112,7 @@ theorem Engine.rpc_batch_in_order (cfg : Config) (e : Engine) (cs : List Cmd)
   cases cs with
   | nil => exact absurd rfl hne
   | cons c cs =>
-    simp only [Engine.step, hopen, hinit, Bool.false_eq_true, if_false, Node.raw,
+    simp only [Engine.step, hopen, hinit, Bool.false_eq_true, ite_false, Node.raw,
       Engine.drain_node]
     exact ⟨Node.stepAll_fst _ _, _, rfl, Node.stepAll_length _ _⟩
 

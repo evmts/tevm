@@ -368,12 +368,12 @@ theorem splitFirst_not_mem (sep : Char) (l : List Char) : sep ∉ (splitFirst se
   | cons c cs ih =>
     by_cases h : c = sep
     · simp [splitFirst, h]
-    · simp only [splitFirst, h, if_false, List.mem_cons, not_or]
+    · simp only [splitFirst, h, ite_false, List.mem_cons, not_or]
       exact ⟨fun h' => h h'.symm, ih⟩
 
 theorem mem_dropWhile {α : Type} (p : α → Bool) {l : List α} {x : α} (h : x ∈ l.dropWhile p) : x ∈ l := by
   induction l with
-  | nil => simpa using h
+  | nil => simp at h
   | cons a as ih =>
     by_cases hp : p a = true
     · simp only [List.dropWhile, hp] at h
@@ -405,7 +405,7 @@ theorem parseEntry_wf {base entry : List Char} {p : Entry} (h : parseEntry base 
       refine ⟨by simpa [List.isEmpty_iff] using hneKey, fun hmem => hne (mem_jsTrim hmem),
         ?_⟩
       cases ht : isAbsoluteTarget (jsTrim target) with
-      | true => exact Or.inl (by simpa [resolveTarget, ht] using ht)
+      | true => exact Or.inl (by simp [resolveTarget, ht])
       | false => exact Or.inr ⟨jsTrim target, ht, by simp [resolveTarget, ht]⟩
 
 theorem parseEntries_wf {base : List Char} {lines : List (List Char)} {ps : List Entry}
@@ -431,11 +431,11 @@ theorem mem_upsert {m : List Entry} {p q : Entry} (h : q ∈ upsert m p) : q = p
   | nil => simpa [upsert] using h
   | cons r rest ih =>
     by_cases hk : r.1 = p.1
-    · simp only [upsert, hk, if_true, List.mem_cons] at h
+    · simp only [upsert, hk, ite_true, List.mem_cons] at h
       rcases h with h | h
       · exact .inl h
       · exact .inr (List.mem_cons_of_mem _ h)
-    · simp only [upsert, hk, if_false, List.mem_cons] at h
+    · simp only [upsert, hk, ite_false, List.mem_cons] at h
       rcases h with h | h
       · exact .inr (by simp [h])
       · rcases ih h with h | h
@@ -459,11 +459,11 @@ theorem mem_keys_upsert {m : List Entry} {p : Entry} {k : List Char}
   | nil => simpa [upsert] using h
   | cons r rest ih =>
     by_cases hk : r.1 = p.1
-    · simp only [upsert, hk, if_true, List.map_cons, List.mem_cons] at h
+    · simp only [upsert, hk, ite_true, List.map_cons, List.mem_cons] at h
       rcases h with h | h
       · exact .inl h
       · exact .inr (by simp [h])
-    · simp only [upsert, hk, if_false, List.map_cons, List.mem_cons] at h
+    · simp only [upsert, hk, ite_false, List.map_cons, List.mem_cons] at h
       rcases h with h | h
       · exact .inr (by simp [h])
       · rcases ih h with h | h
@@ -477,9 +477,9 @@ theorem nodup_upsert {m : List Entry} (p : Entry) (h : (m.map Prod.fst).Nodup) :
   | cons r rest ih =>
     rw [List.map_cons, List.nodup_cons] at h
     by_cases hk : r.1 = p.1
-    · simp only [upsert, hk, if_true, List.map_cons, List.nodup_cons]
+    · simp only [upsert, hk, ite_true, List.map_cons, List.nodup_cons]
       exact ⟨hk ▸ h.1, h.2⟩
-    · simp only [upsert, hk, if_false, List.map_cons, List.nodup_cons]
+    · simp only [upsert, hk, ite_false, List.map_cons, List.nodup_cons]
       refine ⟨fun hmem => ?_, ih h.2⟩
       rcases mem_keys_upsert hmem with h' | h'
       · exact hk h'
@@ -550,7 +550,7 @@ theorem toCR_no_lf (l : List Char) : '\n' ∉ toCR l := by
   | cons c rest ih =>
     by_cases hn : c = '\n'
     · simp [toCR, hn, ih]
-    · simp only [toCR, hn, if_false, List.mem_cons, not_or]
+    · simp only [toCR, hn, ite_false, List.mem_cons, not_or]
       exact ⟨fun e => hn e.symm, ih⟩
 
 theorem splitLinesGo_toCR (l cur : List Char) (h : '\r' ∉ l) :
@@ -1057,8 +1057,8 @@ theorem workspace_caret_tilde (target : List Char) :
     resolveWorkspaceRange "workspace:~".toList target = '~' :: target := by
   unfold resolveWorkspaceRange
   constructor
-  · rw [if_neg (by decide), if_pos rfl]
-  · rw [if_neg (by decide), if_neg (by decide), if_pos rfl]
+  · rw [ite_eq_right (by decide), ite_eq_left rfl]
+  · rw [ite_eq_right (by decide), ite_eq_right (by decide), ite_eq_left rfl]
 
 /-- An explicit `workspace:<range>` publishes `<range>` as written. -/
 theorem workspace_explicit :

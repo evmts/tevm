@@ -1,0 +1,20 @@
+; rpc_response_result_requires_matching_id
+; parseRpcResponse returns a result only for this request's id, with `result` and without `error`.
+; models: packages/node/src/parseRpcResponse.js::parseRpcResponse
+; expected: unsat (hypotheses and the negated claim have no model)
+(set-logic ALL)
+(declare-const isObject Bool)
+(declare-const version2 Bool)
+(declare-const idEq Bool)
+(declare-const idNull Bool)
+(declare-const hasResult Bool)
+(declare-const hasError Bool)
+(declare-const errorOk Bool)
+(define-fun idAccepted () Bool (or idEq (and idNull hasError (not hasResult))))
+(define-fun wellFormed () Bool (and isObject version2 idAccepted (not (= hasResult hasError))))
+(define-fun returnsResult () Bool (and wellFormed (not hasError)))
+(define-fun throwsRpcError () Bool (and wellFormed hasError errorOk))
+(define-fun throwsFault () Bool (or (not wellFormed) (and hasError (not errorOk))))
+(assert (not (and idEq idNull)))
+(assert (not (=> returnsResult (and idEq (not idNull) hasResult (not hasError) isObject version2))))
+(check-sat)

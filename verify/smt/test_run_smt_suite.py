@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Fail-closed self-test: the SMT suite must reject each kind of drift.
+
+Run: python3 verify/smt/test_run_smt_suite.py
+"""
+
+import importlib.util
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("run_smt_suite", HERE / "run_smt_suite.py")
+suite = importlib.util.module_from_spec(spec)
+sys.modules["run_smt_suite"] = suite
+spec.loader.exec_module(suite)
+
+
+class FailClosed(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp())
+        self.saved = (suite.PINS_FILE, suite.PROOFS, suite.VACUITY, dict(suite._source_cache))
+        shutil.copytree(suite.PROOFS, self.tmp / "proofs")
+        shutil.copy(suite.PINS_FILE, self.tmp / "model_pins.json")
+        suite.PINS_FILE = self.tmp / "model_pins.json"
+        suite.PROOFS = self.tmp / "proofs"
+        suite.VACUITY = suite.PROOFS / "vacuity"
+
+    def tearDown(self):
+        suite.PINS_FILE, suite.PROOFS, suite.VACUITY, cache = self.saved
+        suite._source_cache.clear()
+        suite._source_cache.update(cache)
+        shutil.rmtree(self.tmp)
+
+    def read(self, rel):
+        return (HERE.parent.parent / rel).read_text()
+
+    def test_clean_tree_passes(self):
+        self.assertEqual(suite.check_constants(), [])
+        self.assertEqual(suite.check_pins(), [])
+        self.assertEqual(suite.check_files(), [])
+
+    def test_mutated_pin_fails(self):
+        pins = json.loads(suite.PINS_FILE.read_text())
+        key = sorted(pins)[0]
+        pins[key] = "0" * 16
+        suite.PINS_FILE.write_text(json.dumps(pins))
+        errors = suite.check_pins()
+        self.assertEqual(len(errors), 1)
+        self.assertIn("source drift", errors[0])
+
+    def test_edited_source_fails(self):
+        original = self.read(suite.POLLER)
+        self.assertIn("lastBlock = after - 1n", original)
+        suite._source_cache[suite.POLLER] = original.replace(
+            "if (after - lastBlock > MAX_BLOCK_REPLAY) lastBlock = after - 1n",
+            "if (after - lastBlock > MAX_BLOCK_REPLAY) lastBlock = after - 2n",
+        )
+        errors = suite.check_pins()
+        self.assertTrue(any("createBlockPoller.js::emitBlocks" in e for e in errors), errors)
+
+    def test_changed_constant_fails(self):
+        suite._source_cache[suite.POLLER] = self.read(suite.POLLER).replace(
+            "const MAX_BLOCK_REPLAY = 64n", "const MAX_BLOCK_REPLAY = 128n"
+        )
+        errors = suite.check_constants()
+        self.assertTrue(any("MAX_BLOCK_REPLAY is 128" in e for e in errors), errors)
+
+    def test_missing_pin_file_fails(self):
+        suite.PINS_FILE.unlink()
+        self.assertTrue(any("missing" in e for e in suite.check_pins()))
+
+    def test_stale_and_unpinned_entries_fail(self):
+        pins = json.loads(suite.PINS_FILE.read_text())
+        removed = sorted(pins)[0]
+        del pins[removed]
+        pins["packages/node/src/gone.js::gone"] = "0" * 16
+        suite.PINS_FILE.write_text(json.dumps(pins))
+        errors = suite.check_pins()
+        self.assertTrue(any("unpinned model source " + removed in e for e in errors), errors)
+        self.assertTrue(any("stale pin" in e for e in errors), errors)
+
+    def test_edited_or_unlisted_proof_file_fails(self):
+        target = suite.PROOFS / "block_poller_replay_bound.smt2"
+        target.write_text(target.read_text().replace("(assert (not ", "(assert ("))
+        (suite.PROOFS / "extra.smt2").write_text("(check-sat)\n")
+        errors = suite.check_files()
+        self.assertTrue(any("proof drift" in e for e in errors), errors)
+        self.assertTrue(any("unlisted proof file" in e for e in errors), errors)
+
+    def test_removed_proof_file_fails(self):
+        (suite.PROOFS / "disk_options_never_reach_wasm.smt2").unlink()
+        self.assertTrue(any("missing proof file" in e for e in suite.check_files()))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -8,7 +8,7 @@ import { Package as pkg_errors } from '../../packages/errors/PACKAGE.js'
 // instead of `pnpm --dir … exec`.
 const Shell = scopedShell('specs/lean')
 
-// The four Lean 4 reference specifications and their differential suites. Each suite
+// The five Lean 4 reference specifications, their differential suites, and the proof audit. Each suite
 // builds its oracle with an incremental `lake build`, then compares the compiled Lean
 // model with the live implementation case by case (`node --test`).
 //
@@ -38,6 +38,8 @@ const protocolSpec = leanPackage('protocol')
 const primitivesSpec = leanPackage('primitives')
 const hostSpec = leanPackage('host')
 const engineSpec = leanPackage('engine')
+const transitionSpec = leanPackage('transition')
+const auditSpec = leanPackage('audit')
 
 const protocolHarness = S.file('protocol/diff-fuzz.test.mjs')
 const primitivesHarness = S.Filegroup({
@@ -46,6 +48,8 @@ const primitivesHarness = S.Filegroup({
 })
 const hostHarness = S.file('host/diff-fuzz.test.mjs')
 const engineHarness = S.file('engine/diff-fuzz.test.mjs')
+const transitionHarness = S.file('transition/diff-fuzz.test.mjs')
+const auditHarness = S.file('audit/audit.test.mjs')
 
 // The live TEVM sources the suites load without a package build.
 const engineSources = S.Filegroup({
@@ -89,13 +93,35 @@ const engine = Shell.Test({
 	data: [engineSpec, engineHarness, oracle, engineSources, nativeAddon],
 })
 
-// All four differential suites: `smthrs //specs/lean:check`.
+// The block poller, backend response classification, and storage rollback: @tevm/node and
+// @tevm/actions JavaScript. Pure JavaScript: no native addon.
+const transition = Shell.Test({
+	command: 'node --test transition/diff-fuzz.test.mjs',
+	data: [
+		transitionSpec,
+		transitionHarness,
+		oracle,
+		engineSources,
+		S.file('//packages/actions/src/withStorageRollback.js'),
+	],
+})
+
+// Elaborates all five specifications and rejects a theorem that depends on `sorryAx`,
+// `native_decide`, or a user axiom.
+const audit = Shell.Test({
+	command: 'node --test audit/audit.test.mjs',
+	data: [auditSpec, auditHarness, oracle, protocolSpec, primitivesSpec, hostSpec, engineSpec, transitionSpec],
+})
+
+// All five differential suites and the proof audit: `smthrs //specs/lean:check`.
 const check = S.Suite({
-	tests: [protocol, primitives, host, engine],
+	tests: [protocol, primitives, host, engine, transition, audit],
 })
 
 export const Package = S.Package({
 	targets: {
+		audit,
+		auditSpec,
 		check,
 		engine,
 		engineSpec,
@@ -105,5 +131,7 @@ export const Package = S.Package({
 		primitivesSpec,
 		protocol,
 		protocolSpec,
+		transition,
+		transitionSpec,
 	},
 })
