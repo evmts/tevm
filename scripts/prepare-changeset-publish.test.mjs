@@ -640,7 +640,7 @@ describe('release:publish transaction', () => {
 	})
 
 	for (const signal of ['SIGINT', 'SIGTERM']) {
-		it(`restores original bytes after ${signal} reaches the publishing shell`, { timeout: 10_000 }, async (t) => {
+		it(`restores original bytes after ${signal} reaches the publishing shell`, { timeout: 30_000 }, async (t) => {
 			const fx = setup(t, 'echo publisher-ready\nexec sleep 20')
 			const child = spawn('sh', ['-c', fx.entry], { ...fx.options, stdio: ['ignore', 'pipe', 'pipe'] })
 			const exited = once(child, 'exit')

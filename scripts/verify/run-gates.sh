@@ -59,6 +59,15 @@ for gate in "$@"; do
 		done
 		;;
 	lean-fuzz)
+		voltaire_dir="${VOLTAIRE_DIR:-$root/../voltaire}"
+		if [[ -d "$voltaire_dir" ]]; then
+			if [[ ! -d "$voltaire_dir/packages/voltaire-ts/node_modules" ]]; then
+				(cd "$voltaire_dir" && pnpm install --frozen-lockfile)
+			fi
+			if [[ ! -f "$voltaire_dir/packages/voltaire-ts/dist/primitives/FeeMarket/index.js" ]]; then
+				(cd "$voltaire_dir" && pnpm --filter @tevm/voltaire run build:dist)
+			fi
+		fi
 		node --test specs/lean/transition/diff-fuzz.test.mjs specs/lean/host/diff-fuzz.test.mjs \
 			specs/lean/engine/diff-fuzz.test.mjs specs/lean/protocol/diff-fuzz.test.mjs \
 			specs/lean/primitives/diff-fuzz.test.mjs
