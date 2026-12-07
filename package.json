@@ -125,7 +125,7 @@
 		"depcheck": "^1.4.7",
 		"dotenv": "^18.0.10",
 		"gitmoji-cli": "^9.7.0",
-		"nx": "22.7.12",
+		"nx": "24.1.1",
 		"publint": "^0.3.25",
 		"sort-package-json": "^4.1.0",
 		"tsup": "^9.0.0",
