@@ -88,12 +88,16 @@ const nativeInputs = [
 	S.file('//mise.toml'),
 	nativeConformanceRegression,
 ]
-const nativeConformance = (target: string | string[], filled = false) =>
-	S.Shell.Test({
+const nativeConformance = (target: string | string[], filled = false) => {
+	const targets = [target].flat()
+	return S.Shell.Test({
 		bin: S.Runtime.bin,
-		args: ['scripts/native-conformance.mjs', ...[target].flat()],
+		args: ['scripts/native-conformance.mjs', ...targets],
 		data: filled ? [...nativeInputs, conformanceCorpus] : nativeInputs,
+		// Filling takes 13 minutes before Mini begins its 12,000+ state tests.
+		...(targets.includes('specs') ? { timeout: '2h' } : {}),
 	})
+}
 const gstFast = nativeConformance('specs-cancun-tstore-basic', true)
 const gstAll = nativeConformance('specs')
 const gstIsolate = nativeConformance('specs-frontier-create')
