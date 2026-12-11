@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import {
 	globSync,
+	lstatSync,
+	mkdirSync,
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
@@ -12,31 +15,45 @@ import {
 } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
+// The two release guards import each other. Neither calls the other while loading.
+import { satisfiesRange } from '../prepare-changeset-publish.mjs'
 import { repositoryRoot } from './lib.mjs'
 
 /** @typedef {{ dir: string, manifest: Record<string, any> }} SmokePackage */
+/** @typedef {{ archive: string, manifest: Record<string, any>, integrity: string, size: number }} PackedArchive */
+
+/** The only Yarn release the strict Plug'n'Play consumer may run. */
+export const YARN_VERSION = '4.19.0'
+/** File that lists the archives the pre-promotion gate tested. */
+export const ARCHIVE_MANIFEST = 'manifest.json'
+// Each of these is installed as a direct dependency and imported on its own.
+const consumerRoots = ['tevm', '@tevm/memory-client', '@tevm/common']
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const isFile = (path) => statSync(path, { throwIfNoEntry: false })?.isFile()
-// Sibling ZEVM packages have their own release train. Pack its native dependency on demand.
+const inside = (parent, child) => {
+	const path = relative(parent, child)
+	return path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path)
+}
+// Sibling ZEVM packages have their own release train and resolve from npm.
 function isPublishable(root, pkg) {
-	const path = relative(realpathSync(root), realpathSync(pkg.dir))
-	return !pkg.manifest.private && path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path)
+	return !pkg.manifest.private && inside(realpathSync(root), realpathSync(pkg.dir))
 }
 const declaration = /\.d\.[cm]?ts$/
 const emitted = /\.(?:[cm]?js|d\.[cm]?ts)$/
 const env = { ...process.env, npm_config_ignore_scripts: 'true', npm_config_update_notifier: 'false' }
 delete env.NODE_PATH
+delete env.NODE_OPTIONS
 delete env.ZEVM_NATIVE_PATH
 
-function run(bin, args, cwd, check) {
+function run(bin, args, cwd, check, runEnv = env) {
 	try {
 		return execFileSync(bin, args, {
 			cwd,
-			env,
+			env: runEnv,
 			encoding: 'utf8',
 			stdio: ['ignore', 'pipe', 'pipe'],
 			timeout: 300_000,
@@ -528,7 +545,7 @@ export function inspectModules(packages, paths, sourceEntry) {
 	return findings
 }
 
-export function verifyStatic(root, packages = workspacePackages(root)) {
+export function verifyStatic(root, packages = workspacePackages(root), { sourceImports = true } = {}) {
 	const findings = []
 	const packagesByDir = new Map(packages.map((pkg) => [pkg.dir, pkg]))
 	const built = new Set()
@@ -573,7 +590,7 @@ export function verifyStatic(root, packages = workspacePackages(root)) {
 		if (!commonEntry) throw new Error(`missing ESM entry ${target}`)
 		viemVersion = createRequire(join(common.dir, 'package.json'))('viem/package.json').version
 		const specifiers = builtEntry ? ['@tevm/common'] : []
-		if (source) specifiers.push(pathToFileURL(source).href)
+		if (source && (!builtEntry || sourceImports)) specifiers.push(pathToFileURL(source).href)
 		for (const specifier of specifiers) {
 			run(
 				process.execPath,
@@ -589,81 +606,109 @@ export function verifyStatic(root, packages = workspacePackages(root)) {
 }
 
 const dependencyFields = ['dependencies', 'optionalDependencies', 'peerDependencies']
-const zevmName = '@evmts/zevm'
 
-function packPackage(pkg, scratch) {
-	const label = `pack ${pkg.manifest.name}`
-	const archive = join(scratch, `${pkg.manifest.name.replace(/^@/, '').replace('/', '-')}.tgz`)
-	const result = JSON.parse(run('pnpm', ['pack', '--json', '--out', archive], pkg.dir, label))
-	const manifest = JSON.parse(run('tar', ['-xOzf', archive, 'package/package.json'], scratch, `${label} manifest`))
-	const files = result.files.map(({ path }) => path)
-	const problems = entryProblems({ manifest }, (target) => {
-		if (!target.includes('*')) return files.includes(target.slice(2))
-		const pattern = new RegExp(`^${target.slice(2).split('*').map(RegExp.escape).join('.*')}$`)
-		return files.some((path) => pattern.test(path))
-	})
-	if (manifest.name === zevmName && !files.includes('native/zevm.node')) {
-		problems.push(`${zevmName}: build native/zevm.node before --pack`)
-	}
-	for (const field of [...dependencyFields, 'devDependencies']) {
-		for (const [name, version] of Object.entries(manifest[field] ?? {})) {
-			if (version.includes('workspace:'))
-				problems.push(`${manifest.name} ${field}.${name}: packed workspace protocol ${version}`)
+const integrityOf = (bytes) => `sha512-${createHash('sha512').update(bytes).digest('base64')}`
+const packedManifest = (archive, label) =>
+	JSON.parse(run('tar', ['-xOzf', archive, 'package/package.json'], dirname(archive), `${label} manifest`))
+
+/**
+ * Report a declared range between two packed candidates that excludes the candidate's version.
+ * The consumers pin every candidate, so their installs cannot reveal such a range.
+ * @param {Record<string, any>[]} manifests Packed manifests.
+ * @returns {string[]}
+ */
+export function internalRangeProblems(manifests) {
+	const versions = new Map(manifests.map(({ name, version }) => [name, version]))
+	const problems = []
+	for (const manifest of manifests) {
+		for (const field of dependencyFields) {
+			for (const [name, range] of Object.entries(manifest[field] ?? {})) {
+				const version = versions.get(name)
+				if (version === undefined || (typeof range === 'string' && satisfiesRange(version, range))) continue
+				problems.push(
+					`${manifest.name} ${field}.${name}: range ${JSON.stringify(range)} excludes the packed candidate ${version}`,
+				)
+			}
 		}
 	}
-	if (problems.length) throw new Error(problems.join('\n'))
-	return { archive, manifest }
+	return problems
 }
 
-export function verifyPack(root, packages = workspacePackages(root), tempRoot = tmpdir()) {
-	const publishable = packages.filter((pkg) => isPublishable(root, pkg))
-	const missing = publishable.flatMap((pkg) => entryProblems(pkg, (target) => hasExportFile(pkg.dir, target)))
-	if (missing.length) throw new Error(`Build runtime and type outputs before --pack:\n${missing.join('\n')}`)
-
-	const scratch = mkdtempSync(join(tempRoot, 'tevm-publish-smoke-'))
-	try {
-		const archives = new Map(publishable.map((pkg) => [pkg.manifest.name, packPackage(pkg, scratch)]))
-		if (!archives.has('tevm')) throw new Error('The publishable tevm facade is missing')
-		const dependencies = {}
-		const pending = ['tevm']
-		for (const name of pending) {
-			if (Object.hasOwn(dependencies, name)) continue
-			if (name === zevmName && !archives.has(name)) {
-				const dir = resolve(root, '../zevm/npm/zevm')
-				const native =
-					packages.find(({ manifest }) => manifest.name === zevmName) ??
-					(isFile(join(dir, 'package.json')) ? { dir, manifest: readJson(join(dir, 'package.json')) } : undefined)
-				if (native) archives.set(name, packPackage(native, scratch))
-			}
-			const pkg = archives.get(name)
-			if (!pkg) throw new Error(`The tevm consumer needs a local tarball for ${name}`)
-			dependencies[name] = `file:./${relative(scratch, pkg.archive)}`
-			for (const field of dependencyFields) {
-				for (const dependency of Object.keys(pkg.manifest[field] ?? {})) {
-					if (archives.has(dependency) || dependency === zevmName) pending.push(dependency)
-				}
+/**
+ * Describe the npm and Yarn consumers of the packed candidates.
+ * npm lists the whole local closure because an override must name a direct dependency.
+ * Yarn lists only the roots and their peers, so Plug'n'Play rejects every undeclared import.
+ * @param {Map<string, { archive: string, manifest: Record<string, any> }>} archives
+ * @param {string} typescriptVersion Exact compiler version for the Yarn type check.
+ * @returns {{ npm: Record<string, any>, yarn: Record<string, any> }}
+ */
+export function consumerManifests(archives, typescriptVersion) {
+	for (const root of consumerRoots) {
+		if (!archives.has(root)) throw new Error(`The publishable ${root} package is missing`)
+	}
+	const spec = (name) => `file:${archives.get(name).archive}`
+	const local = []
+	const pending = [...consumerRoots]
+	for (const name of pending) {
+		if (local.includes(name)) continue
+		local.push(name)
+		for (const field of dependencyFields) {
+			for (const dependency of Object.keys(archives.get(name).manifest[field] ?? {})) {
+				if (archives.has(dependency)) pending.push(dependency)
 			}
 		}
-		const overrides = Object.fromEntries(Object.keys(dependencies).map((name) => [name, `$${name}`]))
-		writeFileSync(
-			join(scratch, 'package.json'),
-			JSON.stringify({
-				name: 'tevm-publish-smoke-consumer',
-				version: '0.0.0',
-				private: true,
-				type: 'module',
-				dependencies,
-				overrides,
-			}),
-		)
-		run(
-			'npm',
-			['install', '--ignore-scripts', '--no-audit', '--no-fund', '--cache', join(scratch, 'npm-cache')],
-			scratch,
-			'install isolated consumer',
-		)
+	}
+	// A consumer supplies the required peers of what it installs directly.
+	const peers = {}
+	const localPeers = {}
+	for (const root of consumerRoots) {
+		const { peerDependencies = {}, peerDependenciesMeta = {} } = archives.get(root).manifest
+		for (const [name, range] of Object.entries(peerDependencies)) {
+			if (peerDependenciesMeta[name]?.optional) continue
+			if (archives.has(name)) localPeers[name] = spec(name)
+			else peers[name] ??= range
+		}
+	}
+	const pinned = Object.fromEntries(local.map((name) => [name, spec(name)]))
+	const base = { name: 'tevm-publish-smoke-consumer', version: '0.0.0', private: true, type: 'module' }
+	return {
+		npm: {
+			...base,
+			dependencies: { ...peers, ...pinned },
+			overrides: Object.fromEntries(local.map((name) => [name, `$${name}`])),
+		},
+		yarn: {
+			...base,
+			packageManager: `yarn@${YARN_VERSION}`,
+			dependencies: {
+				...peers,
+				...localPeers,
+				...Object.fromEntries(consumerRoots.map((name) => [name, spec(name)])),
+			},
+			devDependencies: { typescript: typescriptVersion },
+			resolutions: pinned,
+		},
+	}
+}
 
-		const runtime = `
+/**
+ * Use Corepack's exact Yarn release for the Plug'n'Play consumer.
+ * @param {string} cwd
+ * @param {typeof run} execute
+ * @returns {(args: string[], check: string) => string}
+ */
+export function pinnedYarn(cwd, execute = run) {
+	const yarnEnv = Object.fromEntries(Object.entries(env).filter(([key]) => !/^(?:yarn|berry)_/i.test(key)))
+	yarnEnv.COREPACK_ENABLE_DOWNLOAD_PROMPT = '0'
+	const yarn = (args, check) => execute('corepack', [`yarn@${YARN_VERSION}`, ...args], cwd, check, yarnEnv)
+	const version = yarn(['--version'], `resolve Yarn ${YARN_VERSION}`)
+	if (version !== YARN_VERSION) {
+		throw new Error(`The Plug'n'Play consumer requires Yarn ${YARN_VERSION}; Corepack reports ${version}`)
+	}
+	return yarn
+}
+
+const runtimeSmoke = `
 const client = createMemoryClient();
 try {
 	const block = await client.getBlockNumber();
@@ -672,63 +717,343 @@ try {
 	if (typeof client.close === 'function') await client.close();
 	else await client.tevmClose?.();
 }`
-		writeFileSync(
-			join(scratch, 'smoke.mjs'),
-			`import assert from 'node:assert/strict';\nimport '@tevm/common';\nimport { createMemoryClient } from 'tevm';\n${runtime}`,
-		)
-		writeFileSync(
-			join(scratch, 'smoke.cjs'),
-			`const assert = require('node:assert/strict');\nrequire('@tevm/common');\nconst { createMemoryClient } = require('tevm');\n(async () => {${runtime}\n})().catch(error => { console.error(error); process.exitCode = 1; });\n`,
-		)
-		run(process.execPath, ['smoke.mjs'], scratch, 'packed ESM runtime smoke')
-		run(process.execPath, ['smoke.cjs'], scratch, 'packed CJS runtime smoke')
-
-		const typeSmoke = `const block = createMemoryClient().getBlockNumber();
+const clientTypeSmoke = `const block = createMemoryClient().getBlockNumber();
 const _number: Promise<bigint> = block;
 type IsAny<T> = 0 extends (1 & T) ? true : false;
 const _typed: IsAny<Awaited<typeof block>> = false;
 `
-		writeFileSync(join(scratch, 'smoke.mts'), `import { createMemoryClient } from 'tevm';\n${typeSmoke}`)
-		writeFileSync(
-			join(scratch, 'smoke.cts'),
-			`import tevm = require('tevm');\nconst { createMemoryClient } = tevm;\n${typeSmoke}`,
+const commonTypeSmoke = `const _id: number = tevmDefault.id;
+type IsAny<T> = 0 extends (1 & T) ? true : false;
+const _typed: IsAny<typeof tevmDefault.id> = false;
+`
+const typeCheckArgs = [
+	'--ignoreConfig',
+	'--noEmit',
+	'--strict',
+	'--skipLibCheck',
+	'--module',
+	'nodenext',
+	'--target',
+	'es2022',
+]
+
+/**
+ * Write one runtime and one type smoke per root package and module format.
+ * @param {string} dir
+ * @returns {{ runtime: string[], types: string[] }} File names relative to `dir`.
+ */
+function writeSmokes(dir) {
+	const runtime = []
+	const types = []
+	const write = (name, source, list) => {
+		writeFileSync(join(dir, name), source)
+		list.push(name)
+	}
+	for (const [label, specifier] of [
+		['tevm', 'tevm'],
+		['memory-client', '@tevm/memory-client'],
+	]) {
+		write(
+			`smoke-${label}.mjs`,
+			`import assert from 'node:assert/strict';\nimport { createMemoryClient } from '${specifier}';\n${runtimeSmoke}`,
+			runtime,
 		)
-		run(
-			process.execPath,
-			[
-				createRequire(import.meta.url).resolve('typescript/bin/tsc'),
-				'--ignoreConfig',
-				'--noEmit',
-				'--strict',
-				'--skipLibCheck',
-				'--module',
-				'nodenext',
-				'--target',
-				'es2022',
-				'smoke.mts',
-				'smoke.cts',
-			],
-			scratch,
-			'packed ESM and CJS type resolution',
+		write(
+			`smoke-${label}.cjs`,
+			`const assert = require('node:assert/strict');\nconst { createMemoryClient } = require('${specifier}');\n(async () => {${runtimeSmoke}\n})().catch(error => { console.error(error); process.exitCode = 1; });\n`,
+			runtime,
 		)
+		write(`types-${label}.mts`, `import { createMemoryClient } from '${specifier}';\n${clientTypeSmoke}`, types)
+		write(
+			`types-${label}.cts`,
+			`import client = require('${specifier}');\nconst { createMemoryClient } = client;\n${clientTypeSmoke}`,
+			types,
+		)
+	}
+	write(
+		'smoke-common.mjs',
+		"import assert from 'node:assert/strict';\nimport { tevmDefault } from '@tevm/common';\nassert.equal(tevmDefault.id, 31337);\n",
+		runtime,
+	)
+	write(
+		'smoke-common.cjs',
+		"const assert = require('node:assert/strict');\nconst { tevmDefault } = require('@tevm/common');\nassert.equal(tevmDefault.id, 31337);\n",
+		runtime,
+	)
+	write('types-common.mts', `import { tevmDefault } from '@tevm/common';\n${commonTypeSmoke}`, types)
+	write(
+		'types-common.cts',
+		`import common = require('@tevm/common');\nconst { tevmDefault } = common;\n${commonTypeSmoke}`,
+		types,
+	)
+	return { runtime, types }
+}
+
+/** Install the candidates with npm and run every smoke in its own process. */
+function npmConsumer(dir, manifest) {
+	mkdirSync(dir)
+	writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest))
+	run(
+		'npm',
+		['install', '--ignore-scripts', '--no-audit', '--no-fund', '--cache', join(dir, 'npm-cache')],
+		dir,
+		'install isolated npm consumer',
+	)
+	const { runtime, types } = writeSmokes(dir)
+	for (const file of runtime) run(process.execPath, [file], dir, `npm consumer runtime ${file}`)
+	run(
+		process.execPath,
+		[createRequire(import.meta.url).resolve('typescript/bin/tsc'), ...typeCheckArgs, ...types],
+		dir,
+		'npm consumer ESM and CJS type resolution',
+	)
+}
+
+/** Install the candidates with strict Yarn Plug'n'Play and run every smoke in its own process. */
+function yarnConsumer(dir, manifest) {
+	mkdirSync(dir)
+	writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest))
+	// An own lockfile makes this directory the project root, whatever surrounds it.
+	writeFileSync(join(dir, 'yarn.lock'), '')
+	writeFileSync(
+		join(dir, '.yarnrc.yml'),
+		[
+			'nodeLinker: pnp',
+			'pnpMode: strict',
+			'pnpFallbackMode: none',
+			'enableGlobalCache: false',
+			'cacheFolder: ./.yarn/cache',
+			'enableScripts: false',
+			'enableTelemetry: false',
+			'enableImmutableInstalls: false',
+			'',
+		].join('\n'),
+	)
+	const yarn = pinnedYarn(dir)
+	yarn(['install'], "install isolated Yarn Plug'n'Play consumer")
+	const { runtime, types } = writeSmokes(dir)
+	for (const file of runtime) yarn(['node', file], `Yarn Plug'n'Play consumer runtime ${file}`)
+	yarn(['run', 'tsc', ...typeCheckArgs, ...types], "Yarn Plug'n'Play consumer ESM and CJS type resolution")
+}
+
+const manifestDigest = (bytes) => createHash('sha256').update(bytes).digest('hex')
+
+/**
+ * Record the tested archives so publication can prove it ships the same bytes.
+ * @param {string} dir Directory that holds the archives.
+ * @param {Iterable<PackedArchive>} archives
+ * @returns {string} SHA-256 of the manifest, in hex.
+ */
+export function writeArchiveManifest(dir, archives) {
+	const packages = {}
+	for (const { archive, manifest, integrity, size } of archives) {
+		if (dirname(archive) !== dir) throw new Error(`${archive} is outside the archive directory ${dir}`)
+		packages[manifest.name] = { version: manifest.version, file: basename(archive), integrity, size }
+	}
+	const bytes = `${JSON.stringify({ schema: 1, packages }, null, '\t')}\n`
+	writeFileSync(join(dir, ARCHIVE_MANIFEST), bytes, { flag: 'wx', mode: 0o600 })
+	return manifestDigest(bytes)
+}
+
+/**
+ * Return the tested archive for one package, or throw. Publication calls this
+ * and has no other source of archives.
+ * @param {string} dir Archive directory written by `verifyPack`.
+ * @param {{ name: string, version: string }} pkg Package about to be published.
+ * @param {string | undefined} expectedDigest Manifest digest recorded when the gate passed.
+ * @returns {string} Absolute archive path.
+ */
+export function stagedArchive(dir, pkg, expectedDigest) {
+	const root = realpathSync(dir)
+	let bytes
+	try {
+		bytes = readFileSync(join(root, ARCHIVE_MANIFEST))
+	} catch {
+		throw new Error(`${root} has no ${ARCHIVE_MANIFEST}: the pre-promotion gate did not pass for these archives`)
+	}
+	if (!expectedDigest || manifestDigest(bytes) !== expectedDigest) {
+		throw new Error(`${ARCHIVE_MANIFEST} does not match the digest recorded by the pre-promotion gate`)
+	}
+	const { schema, packages } = JSON.parse(bytes.toString('utf8'))
+	if (schema !== 1 || packages === null || typeof packages !== 'object') {
+		throw new Error(`${ARCHIVE_MANIFEST} has an unknown layout`)
+	}
+	const id = `${pkg.name}@${pkg.version}`
+	const entry = Object.hasOwn(packages, pkg.name) ? packages[pkg.name] : undefined
+	if (!entry) throw new Error(`${id} has no archive tested by the pre-promotion gate`)
+	if (entry.version !== pkg.version) {
+		throw new Error(`${id} differs from the tested version ${entry.version}`)
+	}
+	if (typeof entry.file !== 'string' || basename(entry.file) !== entry.file || !entry.file.endsWith('.tgz')) {
+		throw new Error(`${id} has an invalid archive name ${JSON.stringify(entry.file)}`)
+	}
+	const archive = join(root, entry.file)
+	if (!lstatSync(archive, { throwIfNoEntry: false })?.isFile()) {
+		throw new Error(`${id}: tested archive ${entry.file} is missing or is not a regular file`)
+	}
+	const content = readFileSync(archive)
+	if (content.length !== entry.size || integrityOf(content) !== entry.integrity) {
+		throw new Error(`${id}: archive ${entry.file} differs from the bytes the pre-promotion gate tested`)
+	}
+	const packed = packedManifest(archive, `read ${id}`)
+	if (packed.name !== pkg.name || packed.version !== pkg.version) {
+		throw new Error(`${id}: archive ${entry.file} contains ${packed.name}@${packed.version}`)
+	}
+	return archive
+}
+
+/**
+ * Check every recorded archive and reject any other file, then return the manifest digest.
+ * @param {string} dir
+ * @returns {string} SHA-256 of the manifest, in hex.
+ */
+export function archiveManifestDigest(dir) {
+	const root = realpathSync(dir)
+	const bytes = readFileSync(join(root, ARCHIVE_MANIFEST))
+	const digest = manifestDigest(bytes)
+	const { packages } = JSON.parse(bytes.toString('utf8'))
+	const expected = new Set([ARCHIVE_MANIFEST])
+	for (const [name, { version }] of Object.entries(packages ?? {})) {
+		expected.add(basename(stagedArchive(root, { name, version }, digest)))
+	}
+	const extra = readdirSync(root).filter((file) => !expected.has(file))
+	if (extra.length) throw new Error(`${root} holds files the gate did not test: ${extra.join(', ')}`)
+	if (expected.size === 1) throw new Error(`${ARCHIVE_MANIFEST} lists no archives`)
+	return digest
+}
+
+// Publication keeps its archives in a private directory outside the checkout,
+// where neither a build step nor another user can replace them.
+function checkArchiveDir(root, archiveDir) {
+	const dir = realpathSync(archiveDir)
+	const stat = statSync(dir)
+	if (!stat.isDirectory()) throw new Error(`${dir} is not a directory`)
+	if (inside(realpathSync(root), dir)) throw new Error(`The archive directory ${dir} must be outside the checkout`)
+	if (process.platform !== 'win32' && (stat.mode & 0o077 || stat.uid !== process.getuid?.())) {
+		throw new Error(`The archive directory ${dir} must be owned by this user with mode 0700`)
+	}
+	if (readdirSync(dir).length) throw new Error(`The archive directory ${dir} must be empty`)
+	return dir
+}
+
+function packPackage(pkg, scratch) {
+	const label = `pack ${pkg.manifest.name}`
+	const archive = join(scratch, `${pkg.manifest.name.replace(/^@/, '').replaceAll('/', '-')}.tgz`)
+	const result = JSON.parse(run('pnpm', ['pack', '--json', '--out', archive], pkg.dir, label))
+	const manifest = packedManifest(archive, label)
+	const files = result.files.map(({ path }) => path)
+	const problems = entryProblems({ manifest }, (target) => {
+		if (!target.includes('*')) return files.includes(target.slice(2))
+		const pattern = new RegExp(`^${target.slice(2).split('*').map(RegExp.escape).join('.*')}$`)
+		return files.some((path) => pattern.test(path))
+	})
+	for (const field of [...dependencyFields, 'devDependencies']) {
+		for (const [name, version] of Object.entries(manifest[field] ?? {})) {
+			if (version.includes('workspace:'))
+				problems.push(`${manifest.name} ${field}.${name}: packed workspace protocol ${version}`)
+		}
+	}
+	for (const key of ['name', 'version']) {
+		if (manifest[key] !== pkg.manifest[key]) {
+			problems.push(`${pkg.manifest.name}: packed ${key} ${manifest[key]} differs from source ${pkg.manifest[key]}`)
+		}
+	}
+	if (problems.length) throw new Error(problems.join('\n'))
+	const bytes = readFileSync(archive)
+	return { archive, manifest, integrity: integrityOf(bytes), size: bytes.length }
+}
+
+/**
+ * Pack every publishable package once, then install those archives into clean
+ * npm and strict Yarn Plug'n'Play consumers and run runtime and type smokes.
+ * With `archiveDir`, the tested archives stay there beside a manifest for publication.
+ * @param {string} root
+ * @param {SmokePackage[]} [packages]
+ * @param {string} [tempRoot] Parent of the consumer directories.
+ * @param {{ archiveDir?: string, yarn?: boolean }} [options] `yarn: false` is for offline unit tests only.
+ * @returns {number} Number of packed archives.
+ */
+export function verifyPack(
+	root,
+	packages = workspacePackages(root),
+	tempRoot = tmpdir(),
+	{ archiveDir, yarn = true } = {},
+) {
+	const publishable = packages.filter((pkg) => isPublishable(root, pkg))
+	const missing = publishable.flatMap((pkg) => entryProblems(pkg, (target) => hasExportFile(pkg.dir, target)))
+	if (missing.length) throw new Error(`Build runtime and type outputs before --pack:\n${missing.join('\n')}`)
+
+	const kept = archiveDir === undefined ? undefined : checkArchiveDir(root, archiveDir)
+	const scratch = realpathSync(mkdtempSync(join(tempRoot, 'tevm-publish-smoke-')))
+	try {
+		const packDir = kept ?? join(scratch, 'archives')
+		if (!kept) mkdirSync(packDir)
+		console.log(`Packing ${publishable.length} candidate tarballs for downstream consumers`)
+		const archives = new Map(publishable.map((pkg) => [pkg.manifest.name, packPackage(pkg, packDir)]))
+		const manifests = [...archives.values()].map(({ manifest }) => manifest)
+		const ranges = internalRangeProblems(manifests)
+		if (ranges.length) throw new Error(`Packed candidates do not accept each other:\n${ranges.join('\n')}`)
+
+		const typescriptVersion = createRequire(import.meta.url)('typescript/package.json').version
+		const consumers = consumerManifests(archives, typescriptVersion)
+		console.log('Checking clean npm consumer installs, runtime imports and types')
+		npmConsumer(join(scratch, 'npm'), consumers.npm)
+		if (yarn) {
+			console.log(`Checking clean Yarn ${YARN_VERSION} Plug'n'Play consumer installs, runtime imports and types`)
+			yarnConsumer(join(scratch, 'yarn'), consumers.yarn)
+		}
+
+		// Both installs read the archives. Publication must receive what was packed.
+		for (const { archive, manifest, integrity } of archives.values()) {
+			if (integrityOf(readFileSync(archive)) !== integrity) {
+				throw new Error(`${manifest.name}: the archive changed while the consumers ran`)
+			}
+		}
+		// The manifest exists only after every check above passed.
+		if (kept) writeArchiveManifest(kept, archives.values())
 		return archives.size
+	} catch (error) {
+		if (kept) for (const file of readdirSync(kept)) rmSync(join(kept, file), { recursive: true, force: true })
+		throw error
 	} finally {
 		rmSync(scratch, { recursive: true, force: true })
 	}
 }
 
+const usage = `Usage: node scripts/factory/verify-publish-smoke.mjs
+  --static                        check built entries and workspace imports
+  --pack [--archive-dir <dir>]    also pack and run the npm and Yarn consumers
+  --archive-digest <dir>          recheck kept archives and print the manifest digest
+  --staged-archive <dir> <package.json>
+                                  print the tested archive for one package`
+
 function main([mode, ...rest]) {
-	if (!['--static', '--pack'].includes(mode) || rest.length)
-		throw new Error('Usage: node scripts/factory/verify-publish-smoke.mjs --static|--pack')
+	if (mode === '--archive-digest' && rest.length === 1) {
+		console.log(archiveManifestDigest(rest[0]))
+		return
+	}
+	if (mode === '--staged-archive' && rest.length === 2) {
+		const { name, version } = readJson(rest[1])
+		console.log(stagedArchive(rest[0], { name, version }, process.env.TEVM_PUBLISH_MANIFEST_SHA256))
+		return
+	}
+	let archiveDir
+	if (mode === '--pack' && rest.length === 2 && rest[0] === '--archive-dir') [, archiveDir] = rest.splice(0)
+	if (!['--static', '--pack'].includes(mode) || rest.length) throw new Error(usage)
 	const packages = workspacePackages(repositoryRoot)
-	const result = verifyStatic(repositoryRoot, packages)
+	// Only this repository's packages ship here. Release builds resolve sibling
+	// ZEVM from the registry, and compiled common imports use the Node entry.
+	const checked = mode === '--pack' ? packages.filter((pkg) => isPublishable(repositoryRoot, pkg)) : packages
+	const result = verifyStatic(repositoryRoot, checked, { sourceImports: mode === '--static' })
 	if (result.findings.length) throw new Error(result.findings.join('\n'))
 	console.log(
-		`publish smoke static passed (${packages.length} packages, ${result.builtCount} emitted files, ${result.commonEntry} with viem ${result.viemVersion})`,
+		`publish smoke static passed (${checked.length} packages, ${result.builtCount} emitted files, ${result.commonEntry} with viem ${result.viemVersion})`,
 	)
 	if (mode === '--pack') {
-		const count = verifyPack(repositoryRoot, packages)
-		console.log(`publish smoke pack passed (${count} tarballs, ESM and CJS types and getBlockNumber)`)
+		const count = verifyPack(repositoryRoot, checked, tmpdir(), { archiveDir })
+		console.log(
+			`publish smoke pack passed (${count} tarballs; npm and Yarn ${YARN_VERSION} Plug'n'Play consumers; ESM and CJS runtime and types for ${consumerRoots.join(', ')})${archiveDir ? `; archives kept in ${archiveDir}` : ''}`,
+		)
 	}
 }
 

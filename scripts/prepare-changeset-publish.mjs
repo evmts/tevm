@@ -609,9 +609,10 @@ export function findStrayTarballs(repoRoot) {
  * Plan `@evmts/*` sibling resolution rewrites (`workspace:*` -> `0.1.0`) and mark sibling manifests private.
  * @param {WorkspacePackage[]} allPackages
  * @param {string} repoRoot
+ * @param {boolean} [ordered] Resolve internal workspace shorthand before pnpm packs an ordered release.
  * @returns {{ edits: PlannedFileEdit[], rewrites: ExternalRewrite[], errors: string[] }}
  */
-export function planZevmPublishResolution(allPackages, repoRoot) {
+export function planZevmPublishResolution(allPackages, repoRoot, ordered = false) {
 	/** @type {PlannedFileEdit[]} */
 	const edits = []
 	/** @type {ExternalRewrite[]} */
@@ -625,14 +626,23 @@ export function planZevmPublishResolution(allPackages, repoRoot) {
 	)
 	const zevmByName = new Map(zevmPackages.map((p) => [p.pkg.name, p]))
 
-	// Rewrite workspace: references to @evmts/* in publishable TEVM packages
+	const internal = new Map(
+		allPackages.filter(({ relDir }) => !relDir.startsWith('..')).map(({ pkg }) => [pkg.name, pkg.version]),
+	)
+	// pnpm resolves workspace shorthand concurrently while packing. Resolving it in
+	// manifest order here keeps dependency key order and tarball checksums stable on retry.
 	for (const entry of publishable) {
 		let mutated = false
 		const nextPkg = structuredClone(entry.pkg)
-		for (const field of RUNTIME_DEP_FIELDS) {
+		for (const field of ordered ? [...RUNTIME_DEP_FIELDS, 'devDependencies'] : RUNTIME_DEP_FIELDS) {
 			const deps = nextPkg[field]
 			if (!deps || typeof deps !== 'object') continue
 			for (const [depName, spec] of Object.entries(deps)) {
+				if (ordered && internal.has(depName) && ['workspace:*', 'workspace:^', 'workspace:~'].includes(spec)) {
+					deps[depName] = resolveWorkspaceRange(spec, internal.get(depName))
+					mutated = true
+					continue
+				}
 				if (!depName.startsWith('@evmts/') || typeof spec !== 'string' || !spec.startsWith('workspace:')) continue
 				const sibling = zevmByName.get(depName)
 				if (!sibling) {
@@ -659,7 +669,7 @@ export function planZevmPublishResolution(allPackages, repoRoot) {
 			edits.push({
 				path: entry.manifestPath,
 				nextContent: `${JSON.stringify(nextPkg, null, '\t')}\n`,
-				description: `${entry.pkg.name}: rewrite @evmts/* workspace dep for publish`,
+				description: `${entry.pkg.name}: resolve workspace dependencies for publish`,
 			})
 		}
 	}
@@ -682,6 +692,27 @@ export function planZevmPublishResolution(allPackages, repoRoot) {
 	}
 
 	return { edits, rewrites, errors }
+}
+
+/**
+ * Arrange publishable workspace packages so internal dependencies are published first.
+ * @param {WorkspacePackage[]} packages
+ * @returns {WorkspacePackage[][]}
+ */
+export function planPublishLayers(packages) {
+	const pending = new Map(packages.map((entry) => [entry.pkg.name, entry]))
+	const layers = []
+	while (pending.size > 0) {
+		const layer = [...pending.values()].filter(
+			({ pkg }) => !RUNTIME_DEP_FIELDS.some((field) => Object.keys(pkg[field] ?? {}).some((name) => pending.has(name))),
+		)
+		if (layer.length === 0) {
+			throw new Error(`Runtime dependency cycle among publish candidates: ${[...pending.keys()].join(', ')}`)
+		}
+		layers.push(layer)
+		for (const { pkg } of layer) pending.delete(pkg.name)
+	}
+	return layers
 }
 
 /**
@@ -788,6 +819,7 @@ export function restorePublishPrep(backupPath) {
  * @param {{
  *   repoRoot: string,
  *   mode: 'dry-run' | 'apply' | 'restore',
+ *   ordered?: boolean,
  *   checkDist?: boolean,
  *   checkRegistry?: boolean,
  *   backupPath?: string,
@@ -798,6 +830,7 @@ export function restorePublishPrep(backupPath) {
 export async function runPublishPrep({
 	repoRoot,
 	mode,
+	ordered = false,
 	checkDist = false,
 	checkRegistry = false,
 	backupPath = join(repoRoot, DEFAULT_BACKUP_REL),
@@ -824,7 +857,7 @@ export async function runPublishPrep({
 	const expectedViemRange = rootPkg.devDependencies?.viem
 
 	const commonResult = await validateCommonAgainstViem(repoRoot)
-	const zevmPlan = planZevmPublishResolution(allPackages, repoRoot)
+	const zevmPlan = planZevmPublishResolution(allPackages, repoRoot, ordered)
 	const strayTarballs = findStrayTarballs(repoRoot).map((f) => `Stray tarball in repo: ${f}`)
 
 	/** @type {string[]} */
@@ -869,7 +902,19 @@ export async function runPublishPrep({
 		if (existsSync(backupPath)) {
 			throw new Error(`Backup file already exists at ${backupPath}; run --restore before applying again`)
 		}
-		if (zevmPlan.edits.length > 0) {
+		if (ordered) {
+			planPublishLayers(publishable)
+			const edited = new Set(zevmPlan.edits.map(({ path }) => path))
+			for (const { manifestPath, pkg } of publishable) {
+				if (edited.has(manifestPath)) continue
+				zevmPlan.edits.push({
+					path: manifestPath,
+					nextContent: readFileSync(manifestPath, 'utf8'),
+					description: `${pkg.name}: back up manifest for ordered publication`,
+				})
+			}
+		}
+		if (ordered || zevmPlan.edits.length > 0) {
 			applyPublishPrep(zevmPlan.edits, backupPath)
 		}
 	}
@@ -901,6 +946,7 @@ export function parseCliArgs(argv, env = process.env) {
 	/** @type {string | undefined} */
 	let backupPath
 	let registryUrl = env.npm_config_registry || DEFAULT_REGISTRY_URL
+	let ordered = false
 
 	for (let i = 0; i < argv.length; i++) {
 		const arg = argv[i]
@@ -908,6 +954,7 @@ export function parseCliArgs(argv, env = process.env) {
 		else if (arg === '--sync-jsr') mode = 'sync-jsr'
 		else if (arg === '--apply') mode = 'apply'
 		else if (arg === '--restore') mode = 'restore'
+		else if (arg === '--ordered') ordered = true
 		else if (arg === '--check-dist') checkDist = true
 		else if (arg === '--skip-dist-check') checkDist = false
 		else if (arg === '--check-registry') checkRegistry = true
@@ -917,7 +964,7 @@ export function parseCliArgs(argv, env = process.env) {
 		else if (arg === '--registry-url' && argv[i + 1]) registryUrl = argv[++i]
 		else throw new Error(`Unknown argument: ${arg}`)
 	}
-	return { mode, checkDist, checkRegistry, repoRoot, backupPath, registryUrl }
+	return { mode, ordered, checkDist, checkRegistry, repoRoot, backupPath, registryUrl }
 }
 
 const isDirectRun = process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))

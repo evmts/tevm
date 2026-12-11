@@ -65,7 +65,8 @@
 	"dependencies": {
 		"@noble/post-quantum": "^0.7.1",
 		"@tevm/errors": "workspace:^",
-		"abitype": "^1.3.0"
+		"abitype": "^1.3.0",
+		"viem": "^2.58.10"
 	},
 	"devDependencies": {
 		"@tevm/tsconfig": "workspace:^",

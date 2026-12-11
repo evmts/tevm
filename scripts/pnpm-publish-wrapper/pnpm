@@ -27,17 +27,34 @@ fi
 
 shift
 
-tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/tevm-publish.XXXXXXXX")"
-cleanup() {
-	rm -rf "${tmpdir}"
-}
-trap cleanup EXIT
+if [ -n "${TEVM_PUBLISH_ARCHIVE_DIR+set}" ]; then
+	# release:publish always sets this variable. Publish the archive that the
+	# pre-promotion gate installed and ran, checked against the gate's manifest.
+	# This branch never packs: a missing or altered archive stops the release.
+	if [ -z "${TEVM_PUBLISH_ARCHIVE_DIR}" ] || [ -z "${TEVM_PUBLISH_MANIFEST_SHA256:-}" ]; then
+		echo "pnpm publish wrapper has no archives tested by the pre-promotion gate; refusing to repack" >&2
+		exit 1
+	fi
+	wrapper_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+	tarball="$(node "${wrapper_dir}/../factory/verify-publish-smoke.mjs" --staged-archive "${TEVM_PUBLISH_ARCHIVE_DIR}" "${PWD}/package.json")"
+	if [[ -z "${tarball}" || ! -f "${tarball}" ]]; then
+		echo "pnpm publish wrapper could not find the tested archive; refusing to repack" >&2
+		exit 1
+	fi
+else
+	# Standalone use outside release:publish packs the current directory.
+	tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/tevm-publish.XXXXXXXX")"
+	cleanup() {
+		rm -rf "${tmpdir}"
+	}
+	trap cleanup EXIT
 
-"${real_pnpm}" pack --pack-destination "${tmpdir}" >/dev/null
-tarball="$(find "${tmpdir}" -maxdepth 1 -name '*.tgz' -print -quit)"
-if [ -z "${tarball}" ]; then
-	echo "pnpm publish wrapper could not find a packed tarball" >&2
-	exit 1
+	"${real_pnpm}" pack --pack-destination "${tmpdir}" >/dev/null
+	tarball="$(find "${tmpdir}" -maxdepth 1 -name '*.tgz' -print -quit)"
+	if [ -z "${tarball}" ]; then
+		echo "pnpm publish wrapper could not find a packed tarball" >&2
+		exit 1
+	fi
 fi
 
 # Defense-in-depth guard: refuse to publish any packed tarball whose manifest

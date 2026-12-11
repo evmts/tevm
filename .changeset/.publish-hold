@@ -1,0 +1,2 @@
+Tevm npm publication is on hold pending the outstanding fuzz and conformance gates.
+Remove this file in a reviewed change after those gates pass for the release candidate.
