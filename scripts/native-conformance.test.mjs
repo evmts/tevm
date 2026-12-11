@@ -27,6 +27,9 @@ if [ "$*" = "build specs -Dspecs-use-existing=true" ]; then
 elif [ "$*" != "build specs" ] || [ -n "$TEST_FILTER" ]; then
   echo "unexpected Zig arguments: $*" >&2
   exit 3
+elif [ "$UV_PYTHON" != "3.12.16" ] || [ "$UV_LOCKED" != "true" ]; then
+  echo "fixture generation needs the pinned Python and locked dependencies" >&2
+  exit 4
 fi
 `,
 		{ mode: 0o755 },
@@ -39,6 +42,8 @@ fi
 				PATH: `${root}:${process.env.PATH}`,
 				TEVM_EXECUTION_SPEC_TESTS_FIXTURES: corpus,
 				TEST_FILTER: '',
+				UV_PYTHON: '3.13',
+				UV_LOCKED: 'false',
 				COUNT: count,
 			},
 		})

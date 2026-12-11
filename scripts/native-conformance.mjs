@@ -60,7 +60,13 @@ async function run(target) {
 			rmSync(stage, { recursive: true, force: true })
 		}
 	} else {
-		const result = spawnSync('zig', ['build', target], { cwd, stdio: 'inherit' })
+		// The EEST lock's coincurve 20 wheel supports CPython 3.12. Newer interpreters
+		// fall back to an incompatible source build before the filler can start.
+		const result = spawnSync('zig', ['build', target], {
+			cwd,
+			env: { ...process.env, UV_PYTHON: '3.12.16', UV_LOCKED: 'true' },
+			stdio: 'inherit',
+		})
 		if (result.error) throw result.error
 		if (result.status !== 0) process.exitCode = result.status ?? 1
 	}
