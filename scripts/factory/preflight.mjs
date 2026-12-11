@@ -33,27 +33,33 @@ const requireGithub = mode === 'github' || requireFull
 probe('gh', 'gh', ['--version'], undefined, requireGithub)
 probe('cargo', 'cargo', ['--version'], undefined, requireFull)
 
-// bun and forge are mise pins, not host binaries: the check resolves each
-// through the declared config so a stray host copy cannot pass for the pin.
+// Resolve each tool through mise so the check uses the version CI installs.
 probe('mise', 'mise', ['--version'])
 const misePin = (tool) => {
 	const config = readFileSync(resolve(repositoryRoot, 'mise.toml'), 'utf8')
 	return new RegExp(`^${tool}\\s*=\\s*"([^"]+)"`, 'm').exec(config)?.[1]
 }
-for (const [tool, executable] of [
-	['bun', 'bun'],
-	['foundry', 'forge'],
+for (const [tool, executable, required] of [
+	['bun', 'bun', true],
+	['foundry', 'forge', true],
+	['uv', 'uv', requireGithub],
 ]) {
 	const pinned = misePin(tool)
 	try {
 		const path = command('mise', ['which', executable], { env: { ...process.env, MISE_YES: '1' } })
 		const output = command(path, ['--version']).split('\n')[0]
-		add(`${executable} (mise ${tool} ${pinned ?? 'unpinned'})`, pinned !== undefined && output.includes(pinned), output)
+		add(
+			`${executable} (mise ${tool} ${pinned ?? 'unpinned'})`,
+			pinned !== undefined && output.includes(pinned),
+			output,
+			required,
+		)
 	} catch (error) {
 		add(
 			`${executable} (mise ${tool} ${pinned ?? 'unpinned'})`,
 			false,
 			error instanceof Error ? error.message : String(error),
+			required,
 		)
 	}
 }

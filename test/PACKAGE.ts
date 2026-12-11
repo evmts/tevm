@@ -77,17 +77,27 @@ const conformanceTargets = S.Shell.Build({
 
 // Native conformance is owned by Guillotine Mini. These targets retain the
 // repository's suite labels while executing its real Zig specification tests.
+const nativeConformanceRegression = S.Shell.Test({
+	bin: S.Runtime.bin,
+	args: ['--test', 'scripts/native-conformance.test.mjs'],
+	data: [S.file('//scripts/native-conformance.mjs'), S.file('//scripts/native-conformance.test.mjs')],
+})
 const nativeInputs = [
 	S.file('//scripts/native-conformance.mjs'),
 	S.file('//factory/native-dependencies.json'),
 	S.file('//mise.toml'),
+	nativeConformanceRegression,
 ]
-const nativeConformance = (target: string | string[], filled = false) =>
-	S.Shell.Test({
+const nativeConformance = (target: string | string[], filled = false) => {
+	const targets = [target].flat()
+	return S.Shell.Test({
 		bin: S.Runtime.bin,
-		args: ['scripts/native-conformance.mjs', ...[target].flat()],
+		args: ['scripts/native-conformance.mjs', ...targets],
 		data: filled ? [...nativeInputs, conformanceCorpus] : nativeInputs,
+		// Filling takes 13 minutes before Mini begins its 12,000+ state tests.
+		...(targets.includes('specs') ? { timeout: '2h' } : {}),
 	})
+}
 const gstFast = nativeConformance('specs-cancun-tstore-basic', true)
 const gstAll = nativeConformance('specs')
 const gstIsolate = nativeConformance('specs-frontier-create')
@@ -206,6 +216,7 @@ export const Package = S.Package({
 		conformanceAll,
 		conformanceCorpus,
 		conformanceFast,
+		nativeConformanceRegression,
 		conformanceTargets,
 		ethereumTests,
 		execSpecAll,
