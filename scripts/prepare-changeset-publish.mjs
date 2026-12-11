@@ -609,9 +609,10 @@ export function findStrayTarballs(repoRoot) {
  * Plan `@evmts/*` sibling resolution rewrites (`workspace:*` -> `0.1.0`) and mark sibling manifests private.
  * @param {WorkspacePackage[]} allPackages
  * @param {string} repoRoot
+ * @param {boolean} [ordered] Resolve internal workspace shorthand before pnpm packs an ordered release.
  * @returns {{ edits: PlannedFileEdit[], rewrites: ExternalRewrite[], errors: string[] }}
  */
-export function planZevmPublishResolution(allPackages, repoRoot) {
+export function planZevmPublishResolution(allPackages, repoRoot, ordered = false) {
 	/** @type {PlannedFileEdit[]} */
 	const edits = []
 	/** @type {ExternalRewrite[]} */
@@ -625,14 +626,23 @@ export function planZevmPublishResolution(allPackages, repoRoot) {
 	)
 	const zevmByName = new Map(zevmPackages.map((p) => [p.pkg.name, p]))
 
-	// Rewrite workspace: references to @evmts/* in publishable TEVM packages
+	const internal = new Map(
+		allPackages.filter(({ relDir }) => !relDir.startsWith('..')).map(({ pkg }) => [pkg.name, pkg.version]),
+	)
+	// pnpm resolves workspace shorthand concurrently while packing. Resolving it in
+	// manifest order here keeps dependency key order and tarball checksums stable on retry.
 	for (const entry of publishable) {
 		let mutated = false
 		const nextPkg = structuredClone(entry.pkg)
-		for (const field of RUNTIME_DEP_FIELDS) {
+		for (const field of ordered ? [...RUNTIME_DEP_FIELDS, 'devDependencies'] : RUNTIME_DEP_FIELDS) {
 			const deps = nextPkg[field]
 			if (!deps || typeof deps !== 'object') continue
 			for (const [depName, spec] of Object.entries(deps)) {
+				if (ordered && internal.has(depName) && ['workspace:*', 'workspace:^', 'workspace:~'].includes(spec)) {
+					deps[depName] = resolveWorkspaceRange(spec, internal.get(depName))
+					mutated = true
+					continue
+				}
 				if (!depName.startsWith('@evmts/') || typeof spec !== 'string' || !spec.startsWith('workspace:')) continue
 				const sibling = zevmByName.get(depName)
 				if (!sibling) {
@@ -659,7 +669,7 @@ export function planZevmPublishResolution(allPackages, repoRoot) {
 			edits.push({
 				path: entry.manifestPath,
 				nextContent: `${JSON.stringify(nextPkg, null, '\t')}\n`,
-				description: `${entry.pkg.name}: rewrite @evmts/* workspace dep for publish`,
+				description: `${entry.pkg.name}: resolve workspace dependencies for publish`,
 			})
 		}
 	}
@@ -847,7 +857,7 @@ export async function runPublishPrep({
 	const expectedViemRange = rootPkg.devDependencies?.viem
 
 	const commonResult = await validateCommonAgainstViem(repoRoot)
-	const zevmPlan = planZevmPublishResolution(allPackages, repoRoot)
+	const zevmPlan = planZevmPublishResolution(allPackages, repoRoot, ordered)
 	const strayTarballs = findStrayTarballs(repoRoot).map((f) => `Stray tarball in repo: ${f}`)
 
 	/** @type {string[]} */

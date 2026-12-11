@@ -938,7 +938,7 @@ function checkArchiveDir(root, archiveDir) {
 
 function packPackage(pkg, scratch) {
 	const label = `pack ${pkg.manifest.name}`
-	const archive = join(scratch, `${pkg.manifest.name.replace(/^@/, '').replace('/', '-')}.tgz`)
+	const archive = join(scratch, `${pkg.manifest.name.replace(/^@/, '').replaceAll('/', '-')}.tgz`)
 	const result = JSON.parse(run('pnpm', ['pack', '--json', '--out', archive], pkg.dir, label))
 	const manifest = packedManifest(archive, label)
 	const files = result.files.map(({ path }) => path)
@@ -988,6 +988,7 @@ export function verifyPack(
 	try {
 		const packDir = kept ?? join(scratch, 'archives')
 		if (!kept) mkdirSync(packDir)
+		console.log(`Packing ${publishable.length} candidate tarballs for downstream consumers`)
 		const archives = new Map(publishable.map((pkg) => [pkg.manifest.name, packPackage(pkg, packDir)]))
 		const manifests = [...archives.values()].map(({ manifest }) => manifest)
 		const ranges = internalRangeProblems(manifests)
@@ -995,8 +996,12 @@ export function verifyPack(
 
 		const typescriptVersion = createRequire(import.meta.url)('typescript/package.json').version
 		const consumers = consumerManifests(archives, typescriptVersion)
+		console.log('Checking clean npm consumer installs, runtime imports and types')
 		npmConsumer(join(scratch, 'npm'), consumers.npm)
-		if (yarn) yarnConsumer(join(scratch, 'yarn'), consumers.yarn)
+		if (yarn) {
+			console.log(`Checking clean Yarn ${YARN_VERSION} Plug'n'Play consumer installs, runtime imports and types`)
+			yarnConsumer(join(scratch, 'yarn'), consumers.yarn)
+		}
 
 		// Both installs read the archives. Publication must receive what was packed.
 		for (const { archive, manifest, integrity } of archives.values()) {

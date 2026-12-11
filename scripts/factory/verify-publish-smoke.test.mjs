@@ -254,7 +254,7 @@ test('checks the Corepack Yarn release before running any consumer command', () 
 test('pins every local candidate in both consumers and lists only roots and their peers for Yarn', () => {
 	const pkg = (name, fields = {}) => [
 		name,
-		{ archive: `/archives/${name.replace('/', '-')}.tgz`, manifest: { name, version: '2.0.0', ...fields } },
+		{ archive: `/archives/${name.replaceAll('/', '-')}.tgz`, manifest: { name, version: '2.0.0', ...fields } },
 	]
 	const archives = new Map([
 		pkg('tevm', {
@@ -408,7 +408,7 @@ function registry(packages) {
 	return { requests, options: { registryUrl: 'https://registry.example/', fetchImpl } }
 }
 function published(name, version, optionalDependencies) {
-	const base = `https://registry.example/${name.replace('/', '%2F')}`
+	const base = `https://registry.example/${encodeURIComponent(name)}`
 	const tarball = `https://registry.example/${name}/-/${name.split('/').pop()}-${version}.tgz`
 	return {
 		[`${base}/${version}`]: { name, version, optionalDependencies, dist: { tarball, integrity: 'sha512-AAAA' } },
@@ -429,11 +429,11 @@ test('checks metadata and one HEAD request for every published optional native p
 		'@evmts/zevm-darwin-arm64@0.2.0',
 	])
 	assert.deepEqual(requests, [
-		'GET https://registry.example/@evmts%2Fzevm/0.2.0',
+		'GET https://registry.example/%40evmts%2Fzevm/0.2.0',
 		'HEAD https://registry.example/@evmts/zevm/-/zevm-0.2.0.tgz',
-		'GET https://registry.example/@evmts%2Fzevm-linux-x64-gnu/0.2.0',
+		'GET https://registry.example/%40evmts%2Fzevm-linux-x64-gnu/0.2.0',
 		'HEAD https://registry.example/@evmts/zevm-linux-x64-gnu/-/zevm-linux-x64-gnu-0.2.0.tgz',
-		'GET https://registry.example/@evmts%2Fzevm-darwin-arm64/0.2.0',
+		'GET https://registry.example/%40evmts%2Fzevm-darwin-arm64/0.2.0',
 		'HEAD https://registry.example/@evmts/zevm-darwin-arm64/-/zevm-darwin-arm64-0.2.0.tgz',
 	])
 })
@@ -441,9 +441,9 @@ test('checks metadata and one HEAD request for every published optional native p
 test('reports each missing, unpinned, mislabelled, or archive-less optional native package', async () => {
 	const linux = published('@evmts/zevm-linux-x64-gnu', '0.2.0')
 	const wrong = published('@evmts/zevm-win32-x64-msvc', '0.2.0')
-	wrong['https://registry.example/@evmts%2Fzevm-win32-x64-msvc/0.2.0'].version = '0.1.0'
+	wrong['https://registry.example/%40evmts%2Fzevm-win32-x64-msvc/0.2.0'].version = '0.1.0'
 	const foreign = published('@evmts/zevm-linux-arm64-gnu', '0.2.0')
-	foreign['https://registry.example/@evmts%2Fzevm-linux-arm64-gnu/0.2.0'].dist = {
+	foreign['https://registry.example/%40evmts%2Fzevm-linux-arm64-gnu/0.2.0'].dist = {
 		tarball: 'https://elsewhere.example/zevm.tgz',
 	}
 	const { options } = registry({

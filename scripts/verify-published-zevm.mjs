@@ -99,7 +99,7 @@ export async function verifyOptionalClosure(
 		checked.add(id)
 		if (checked.size > 256) throw new Error(`Optional dependency closure of ${name}@${version} exceeds 256 packages`)
 		try {
-			const response = await fetchImpl(`${registry}/${item.name.replace('/', '%2F')}/${item.version}`)
+			const response = await fetchImpl(`${registry}/${encodeURIComponent(item.name)}/${item.version}`)
 			if (!response.ok) {
 				problems.push(`${id} (optional dependency of ${item.from}): registry metadata returned HTTP ${response.status}`)
 				continue

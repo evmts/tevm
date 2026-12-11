@@ -29,6 +29,7 @@ import {
 	satisfiesRange,
 	validateChangesetLockstep,
 } from './prepare-changeset-publish.mjs'
+import { verifyRegistryIntegrity } from './publish-registry-integrity.mjs'
 
 const REPO_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
@@ -300,6 +301,26 @@ describe('publish preflight & lifecycle', () => {
 		} finally {
 			fx.cleanup()
 		}
+	})
+
+	it('resolves internal workspace ranges in manifest order for byte-identical retry archives', async (t) => {
+		const fx = createFixtureWorkspace()
+		t.after(fx.cleanup)
+		const file = join(fx.repoRoot, 'packages/actions/package.json')
+		const original = JSON.parse(readFileSync(file, 'utf8'))
+		original.devDependencies = { '@tevm/node': 'workspace:*', '@tevm/common': 'workspace:~' }
+		writeJson(file, original)
+		const bytes = readFileSync(file, 'utf8')
+		const prep = await runPublishPrep({ repoRoot: fx.repoRoot, mode: 'apply', ordered: true })
+		assert.deepEqual(prep.errors, [])
+		const packed = JSON.parse(readFileSync(file, 'utf8'))
+		assert.deepEqual(packed.dependencies, { '@tevm/errors': '^1.0.0-rc.154' })
+		assert.deepEqual(Object.entries(packed.devDependencies), [
+			['@tevm/node', '1.0.0-rc.154'],
+			['@tevm/common', '~1.0.0-rc.154'],
+		])
+		await runPublishPrep({ repoRoot: fx.repoRoot, mode: 'restore' })
+		assert.equal(readFileSync(file, 'utf8'), bytes)
 	})
 
 	it('rejects different versions within the fixed group and skips private members', (t) => {
@@ -592,6 +613,64 @@ describe('pnpm-publish-wrapper tested archives', () => {
 		return { dir, archive, digest }
 	}
 
+	it('refuses the whole retry before invoking Changesets when a live dependency has different bytes', (t) => {
+		const sandbox = realpathSync(mkdtempSync(join(tmpdir(), 'tevm-retry-registry-')))
+		t.after(() => rmSync(sandbox, { recursive: true, force: true }))
+		const checkout = join(sandbox, 'checkout')
+		const archives = mkdtempSync(join(sandbox, 'archives-'))
+		const bin = join(sandbox, 'bin')
+		mkdirSync(checkout)
+		mkdirSync(bin)
+		writeFileSync(join(checkout, 'pnpm-workspace.yaml'), "packages:\n  - 'packages/*'\n")
+		const files = {}
+		const entries = ['errors', 'actions'].map((label) => {
+			const manifest = { name: `@tevm/${label}`, version: '1.0.0' }
+			if (label === 'actions') manifest.dependencies = { '@tevm/errors': '1.0.0' }
+			const path = join(checkout, 'packages', label, 'package.json')
+			writeJson(path, manifest)
+			files[path] = readFileSync(path, 'utf8')
+			const original = stage(sandbox, label, manifest)
+			const archive = join(archives, `${label}.tgz`)
+			copyFileSync(original.archive, archive)
+			const bytes = readFileSync(archive)
+			return {
+				archive,
+				manifest,
+				size: bytes.length,
+				integrity: `sha512-${createHash('sha512').update(bytes).digest('base64')}`,
+			}
+		})
+		writeJson(join(checkout, '.changeset/.publish-prep-backup.json'), { files })
+		const digest = writeArchiveManifest(archives, entries)
+		const stub = join(sandbox, 'registry.mjs')
+		writeFileSync(
+			stub,
+			`globalThis.fetch = async (url) => decodeURIComponent(url).includes('@tevm/errors/')
+			? Response.json({ name: '@tevm/errors', version: '1.0.0', dist: { integrity: 'sha512-old' } })
+			: new Response(null, { status: 404 })`,
+		)
+		writeFileSync(join(bin, 'changeset'), '#!/bin/sh\ntouch changeset-invoked\n', { mode: 0o755 })
+		const result = spawnSync(
+			process.execPath,
+			['--import', stub, join(REPO_ROOT, 'scripts/publish-changeset-layers.mjs')],
+			{
+				cwd: checkout,
+				encoding: 'utf8',
+				env: {
+					...process.env,
+					PATH: `${bin}:${process.env.PATH}`,
+					NODE_ENV: 'production',
+					TEVM_PUBLISH_ARCHIVE_DIR: archives,
+					TEVM_PUBLISH_MANIFEST_SHA256: digest,
+				},
+			},
+		)
+		assert.equal(result.status, 1, result.stderr)
+		assert.match(result.stderr, /Published @tevm\/errors@1\.0\.0 differs/)
+		assert.equal(existsSync(join(checkout, 'changeset-invoked')), false)
+		for (const [path, original] of Object.entries(files)) assert.equal(readFileSync(path, 'utf8'), original)
+	})
+
 	it('publishes the archive the gate tested, checks it against the manifest, and never repacks', (t) => {
 		const sandbox = mkdtempSync(join(tmpdir(), 'tevm-wrapper-staged-'))
 		t.after(() => rmSync(sandbox, { recursive: true, force: true }))
@@ -883,4 +962,42 @@ it('facade clean preserves the installed CLI and the launcher does not print RPC
 	assert.equal(result.status, 0)
 	assert.equal(result.stdout.trim(), 'CLI loaded')
 	assert.doesNotMatch(result.stderr, /SENTINEL/)
+})
+
+it('rejects mismatched previously published bytes and waits for the recorded layer bytes on retry', async () => {
+	const expected = {
+		name: '@tevm/errors',
+		version: '2.0.0',
+		integrity: 'sha512-expected',
+		registry: 'https://registry.npmjs.org',
+	}
+	const response = (integrity) => Response.json({ name: expected.name, version: expected.version, dist: { integrity } })
+	await assert.rejects(
+		verifyRegistryIntegrity([expected], { lookup: async () => response('sha512-old') }),
+		/differs from the archive tested/,
+	)
+	await verifyRegistryIntegrity([expected], { lookup: async () => new Response(null, { status: 404 }) })
+	const replies = [new Response(null, { status: 404 }), response(expected.integrity)]
+	const seen = []
+	await verifyRegistryIntegrity([expected], {
+		published: true,
+		lookup: async (url) => {
+			seen.push(url)
+			return replies.shift()
+		},
+		sleep: async () => {},
+	})
+	assert.deepEqual(seen, Array(2).fill('https://registry.npmjs.org/%40tevm%2Ferrors/2.0.0'))
+	await assert.rejects(
+		verifyRegistryIntegrity([expected], {
+			published: true,
+			timeout: 0,
+			lookup: async () => new Response(null, { status: 404 }),
+		}),
+		/still missing/,
+	)
+	await assert.rejects(
+		verifyRegistryIntegrity([expected], { lookup: async () => new Response(null, { status: 503 }) }),
+		/HTTP 503/,
+	)
 })
