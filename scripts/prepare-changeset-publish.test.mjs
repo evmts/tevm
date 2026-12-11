@@ -319,6 +319,23 @@ describe('publish preflight & lifecycle', () => {
 			['@tevm/node', '1.0.0-rc.154'],
 			['@tevm/common', '~1.0.0-rc.154'],
 		])
+		const pack = (round) => {
+			const digests = []
+			const output = join(fx.parent, round)
+			mkdirSync(output)
+			for (const path of ['packages/actions', 'packages/common', 'packages/errors', 'packages/node', 'tevm']) {
+				const archive = join(output, `${path.replaceAll('/', '-')}.tgz`)
+				execFileSync('pnpm', ['pack', '--json', '--out', archive], { cwd: join(fx.repoRoot, path) })
+				digests.push(createHash('sha512').update(readFileSync(archive)).digest('hex'))
+			}
+			return digests
+		}
+		const first = pack('first')
+		await runPublishPrep({ repoRoot: fx.repoRoot, mode: 'restore' })
+		assert.equal(readFileSync(file, 'utf8'), bytes)
+		const retry = await runPublishPrep({ repoRoot: fx.repoRoot, mode: 'apply', ordered: true })
+		assert.deepEqual(retry.errors, [])
+		assert.deepEqual(pack('retry'), first)
 		await runPublishPrep({ repoRoot: fx.repoRoot, mode: 'restore' })
 		assert.equal(readFileSync(file, 'utf8'), bytes)
 	})
