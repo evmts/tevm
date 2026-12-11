@@ -105,7 +105,7 @@ Issue intake is deterministic and copies no issue body into its result:
 node scripts/factory/issue-intake.mjs --issue 123 --format markdown
 ```
 
-Maintainers may use `factory:ready` to authorize a candidate after intake. That label does not authorize a commit, push, pull request, merge, release, deployment, fork, or use of secrets. Those remain separately gated. See [factory/README.md](./factory/README.md) for the full lifecycle and operator setup.
+Maintainers may use `factory:ready` to authorize a candidate after intake. That label does not authorize a commit, push, pull request, merge, release, deployment, fork, or use of secrets. Maintainers can authorize an agent to review, commit, push and merge once the required checks pass. Publication follows the release controls, including the reason recorded in `.changeset/.publish-hold`. The common npm entry point refuses publication while this file exists. Remove it in a reviewed change after the stated gates pass. See [factory/README.md](./factory/README.md) for the full lifecycle and operator setup.
 
 The Smithers contributor portal links each supported issue form, the explicit
 GitHub fork flow, bootstrap instructions, safe no-input desktop targets, and

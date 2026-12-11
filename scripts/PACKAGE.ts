@@ -16,6 +16,8 @@ const publishGuardSources = S.Filegroup({
 		'factory/verify-publish-smoke.mjs',
 		'factory/lib.mjs',
 		'publish-changesets.sh',
+		'publish-changeset-layers.mjs',
+		'verify-published-zevm.mjs',
 	]),
 })
 const publishGuardTests = S.Filegroup({

@@ -65,6 +65,75 @@ export async function verifyBrowserArtifacts(requireFromScratch) {
 	assert.ok(lightExports.has('zevm_light_create'), '@evmts/zevm/zevm-light.wasm must export zevm_light_create')
 }
 
+const exactVersion = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
+
+/**
+ * Check that every optional package reachable from a published package exists on the registry.
+ * npm installs only the host's platform package, but Yarn resolves every platform's package
+ * and fails the whole install when one is absent. This reads metadata and sends one HEAD
+ * request per archive. It downloads and runs nothing.
+ * @param {string} name
+ * @param {string} version
+ * @param {{ registryUrl?: string, fetchImpl?: typeof fetch }} [options]
+ * @returns {Promise<string[]>} Every checked `name@version`, the root first.
+ */
+export async function verifyOptionalClosure(
+	name,
+	version,
+	{ registryUrl = process.env.npm_config_registry || 'https://registry.npmjs.org', fetchImpl = fetch } = {},
+) {
+	const registry = registryUrl.replace(/\/+$/, '')
+	const origin = new URL(registry).origin
+	/** @type {string[]} */
+	const problems = []
+	/** @type {Set<string>} */
+	const checked = new Set()
+	const pending = [{ name, version, from: 'the release' }]
+	for (const item of pending) {
+		const id = `${item.name}@${item.version}`
+		if (checked.has(id)) continue
+		if (typeof item.version !== 'string' || !exactVersion.test(item.version)) {
+			problems.push(`${item.from}: ${item.name} must pin one exact version, got ${JSON.stringify(item.version)}`)
+			continue
+		}
+		checked.add(id)
+		if (checked.size > 256) throw new Error(`Optional dependency closure of ${name}@${version} exceeds 256 packages`)
+		try {
+			const response = await fetchImpl(`${registry}/${item.name.replace('/', '%2F')}/${item.version}`)
+			if (!response.ok) {
+				problems.push(`${id} (optional dependency of ${item.from}): registry metadata returned HTTP ${response.status}`)
+				continue
+			}
+			const metadata = /** @type {Record<string, any>} */ (await response.json())
+			if (metadata.name !== item.name || metadata.version !== item.version) {
+				problems.push(`${id}: registry metadata describes ${metadata.name}@${metadata.version}`)
+				continue
+			}
+			const tarball = metadata.dist?.tarball
+			if (typeof tarball !== 'string' || !URL.canParse(tarball) || new URL(tarball).origin !== origin) {
+				problems.push(`${id}: archive URL ${JSON.stringify(tarball)} is not on ${origin}`)
+			} else {
+				const head = await fetchImpl(tarball, { method: 'HEAD' })
+				if (!head.ok) problems.push(`${id}: archive ${tarball} returned HTTP ${head.status}`)
+			}
+			if (typeof metadata.dist?.integrity !== 'string' || !metadata.dist.integrity.startsWith('sha512-')) {
+				problems.push(`${id}: registry metadata has no sha512 integrity`)
+			}
+			for (const [dependency, spec] of Object.entries(metadata.optionalDependencies ?? {})) {
+				pending.push({ name: dependency, version: spec, from: id })
+			}
+		} catch (error) {
+			problems.push(`${id}: registry lookup errored (${/** @type {Error} */ (error).message})`)
+		}
+	}
+	if (problems.length) {
+		throw new Error(
+			`Published optional dependency closure of ${name}@${version} is incomplete:\n${problems.join('\n')}`,
+		)
+	}
+	return [...checked]
+}
+
 function resolveExpectedVersion(argv) {
 	const flagIndex = argv.indexOf('--version')
 	if (flagIndex !== -1 && argv[flagIndex + 1]) {
@@ -78,6 +147,10 @@ function resolveExpectedVersion(argv) {
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
 	const version = resolveExpectedVersion(process.argv.slice(2))
+	const closure = await verifyOptionalClosure('@evmts/zevm', version)
+	console.log(
+		`Published @evmts/zevm@${version} optional dependency closure resolves on the registry (${closure.length} packages: ${closure.join(', ')})`,
+	)
 	const scratch = mkdtempSync(join(tmpdir(), 'tevm-published-zevm-'))
 	try {
 		execFileSync(
