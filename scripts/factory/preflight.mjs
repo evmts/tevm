@@ -33,8 +33,7 @@ const requireGithub = mode === 'github' || requireFull
 probe('gh', 'gh', ['--version'], undefined, requireGithub)
 probe('cargo', 'cargo', ['--version'], undefined, requireFull)
 
-// bun and forge are mise pins, not host binaries: the check resolves each
-// through the declared config so a stray host copy cannot pass for the pin.
+// Resolve each tool through mise so the check uses the version CI installs.
 probe('mise', 'mise', ['--version'])
 const misePin = (tool) => {
 	const config = readFileSync(resolve(repositoryRoot, 'mise.toml'), 'utf8')
@@ -43,6 +42,7 @@ const misePin = (tool) => {
 for (const [tool, executable] of [
 	['bun', 'bun'],
 	['foundry', 'forge'],
+	['uv', 'uv'],
 ]) {
 	const pinned = misePin(tool)
 	try {
