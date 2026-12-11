@@ -77,21 +77,22 @@ const conformanceTargets = S.Shell.Build({
 
 // Native conformance is owned by Guillotine Mini. These targets retain the
 // repository's suite labels while executing its real Zig specification tests.
-const nativeInputs = [
-	S.file('//scripts/native-conformance.mjs'),
-	S.file('//factory/native-dependencies.json'),
-	S.file('//mise.toml'),
-]
 const nativeConformanceRegression = S.Shell.Test({
 	bin: S.Runtime.bin,
 	args: ['--test', 'scripts/native-conformance.test.mjs'],
 	data: [S.file('//scripts/native-conformance.mjs'), S.file('//scripts/native-conformance.test.mjs')],
 })
+const nativeInputs = [
+	S.file('//scripts/native-conformance.mjs'),
+	S.file('//factory/native-dependencies.json'),
+	S.file('//mise.toml'),
+	nativeConformanceRegression,
+]
 const nativeConformance = (target: string | string[], filled = false) =>
 	S.Shell.Test({
 		bin: S.Runtime.bin,
 		args: ['scripts/native-conformance.mjs', ...[target].flat()],
-		data: filled ? [...nativeInputs, conformanceCorpus, nativeConformanceRegression] : nativeInputs,
+		data: filled ? [...nativeInputs, conformanceCorpus] : nativeInputs,
 	})
 const gstFast = nativeConformance('specs-cancun-tstore-basic', true)
 const gstAll = nativeConformance('specs')
