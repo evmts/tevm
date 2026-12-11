@@ -37,7 +37,8 @@ async function run(target) {
 				0,
 			)
 			if (!expected) throw new Error(`No filled vectors found in ${source}`)
-			const result = spawnSync('zig', ['build', 'specs'], {
+			// The default fill step cleans this directory, including the staged vectors.
+			const result = spawnSync('zig', ['build', 'specs', '-Dspecs-use-existing=true'], {
 				cwd,
 				env: { ...process.env, TEST_FILTER: basename(stage), TEST_FORMAT: 'json' },
 				encoding: 'utf8',
