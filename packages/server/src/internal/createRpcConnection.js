@@ -1,5 +1,7 @@
 import { getMaxSubscriptions } from './getMaxSubscriptions.js'
 
+/** @typedef {{hashes: string[]; index: number; attempts: number}} HeadBatch */
+
 /** @typedef {{jsonrpc: '2.0'; id: unknown; method: 'eth_subscribe' | 'eth_unsubscribe'; params?: import('@tevm/node').JsonValue[]}} SubscriptionRequest */
 
 /** @param {unknown} value @returns {value is SubscriptionRequest} */
@@ -36,7 +38,7 @@ export function createRpcConnection(engine, send, options = {}) {
 	const maxSubscriptions = getMaxSubscriptions(options.maxSubscriptions)
 	// Subscriptions whose filter is still being installed. They count toward the cap.
 	let installing = 0
-	/** @type {Map<string, {kind: string; filter?: string; last?: string}>} */
+	/** @type {Map<string, {kind: string; filter?: string; last?: string; heads?: HeadBatch}>} */
 	const subscriptions = new Map()
 	let nextId = 0
 	let closed = false
@@ -48,6 +50,46 @@ export function createRpcConnection(engine, send, options = {}) {
 	const notify = (id, result) => {
 		if (!closed && subscriptions.has(id))
 			send(JSON.stringify({ jsonrpc: '2.0', method: 'eth_subscription', params: { subscription: id, result } }))
+	}
+	/** @param {string} id @param {string} filter @param {HeadBatch} batch */
+	const pollHeads = async (id, filter, batch) => {
+		// Reading filter changes advances the entire native cursor. Keep the current
+		// batch until all its headers have been delivered in order.
+		if (batch.index === batch.hashes.length) {
+			batch.hashes = /** @type {string[]} */ (
+				await engine.request({ method: 'eth_getFilterChanges', params: [filter] })
+			)
+			batch.index = 0
+		}
+		while (subscriptions.has(id) && batch.index < batch.hashes.length) {
+			const blockHash = /** @type {string} */ (batch.hashes[batch.index])
+			let header
+			try {
+				header = await engine.request({ method: 'eth_getBlockByHash', params: [blockHash, false] })
+			} catch {
+				header = null
+			}
+			if (!subscriptions.has(id)) return
+			if (header === null) {
+				if (++batch.attempts < 3) return
+				subscriptions.delete(id)
+				if (!subscriptions.size) stopTimer()
+				const error = {
+					code: -32000,
+					message: 'Unable to resolve newHeads block after 3 attempts',
+					data: { blockHash },
+				}
+				try {
+					send(JSON.stringify({ jsonrpc: '2.0', method: 'eth_subscription', params: { subscription: id, error } }))
+				} finally {
+					await engine.request({ method: 'eth_uninstallFilter', params: [filter] })
+				}
+				return
+			}
+			notify(id, header)
+			batch.index++
+			batch.attempts = 0
+		}
 	}
 	const poll = async () => {
 		if (polling || closed) return
@@ -64,16 +106,14 @@ export function createRpcConnection(engine, send, options = {}) {
 						}
 						continue
 					}
+					if (subscription.heads && subscription.filter) {
+						await pollHeads(id, subscription.filter, subscription.heads)
+						continue
+					}
 					const changes = /** @type {import('@tevm/node').JsonValue[]} */ (
 						await engine.request({ method: 'eth_getFilterChanges', params: [subscription.filter ?? ''] })
 					)
-					for (const change of changes) {
-						const result =
-							subscription.kind === 'newHeads'
-								? await engine.request({ method: 'eth_getBlockByHash', params: [change, false] })
-								: change
-						notify(id, result)
-					}
+					for (const change of changes) notify(id, change)
 				} catch (error) {
 					// A failed filter must not prevent polling the remaining subscriptions. A filter the
 					// backend no longer knows can never recover, so its subscription is dropped.
@@ -107,6 +147,7 @@ export function createRpcConnection(engine, send, options = {}) {
 			await engine.request({ method, params: kind === 'logs' ? [criteria ?? {}] : [] })
 		)
 		if (closed) await engine.request({ method: 'eth_uninstallFilter', params: [filter] })
+		else if (kind === 'newHeads') subscriptions.set(id, { kind, filter, heads: { hashes: [], index: 0, attempts: 0 } })
 		else subscriptions.set(id, { kind, filter })
 	}
 	/** @param {SubscriptionRequest} request */
