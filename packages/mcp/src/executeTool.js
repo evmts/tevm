@@ -51,5 +51,8 @@ export const executeTool = async (name, input, sessions, options = {}) => {
 	const args = schema.parse(input ?? {})
 	const handler = Object.hasOwn(handlers, name) ? handlers[name] : undefined
 	if (!handler) throw new Error(`Tool is declared but has no implementation: ${name}`)
-	return handler(/** @type {never} */ (args), sessions, options)
+	const run = () => handler(/** @type {never} */ (args), sessions, options)
+	// Closing drains the same queue. Enqueuing close itself would wait on its own completion.
+	const { session } = /** @type {{session?: string}} */ (args)
+	return session && name !== 'evm_close_session' ? sessions.runExclusive(session, run) : run()
 }

@@ -86,7 +86,7 @@ await client.connect(
 
 State is explicit and isolated. Call `evm_create_session` for a local EVM or `evm_fork_chain` for forked state, then pass the returned `session` handle to every stateful tool.
 
-A session lives in the MCP server process and expires after 30 minutes without a tool call. Each successful lookup refreshes that idle lifetime. The default limit is 32 live sessions. A process restart discards all sessions. Call `evm_close_session` as soon as a session is no longer useful.
+A session lives in the MCP server process and expires after 30 minutes without a tool call. Tools for one session run in order, including reads and snapshot restoration. Closing waits for accepted calls. The idle timer restarts after the last call finishes. Separate sessions can progress concurrently. The default limit is 32 live sessions. A process restart discards all sessions. Call `evm_close_session` as soon as a session is no longer useful.
 
 This design prevents unrelated agents and tasks from sharing one implicit mutable chain.
 
