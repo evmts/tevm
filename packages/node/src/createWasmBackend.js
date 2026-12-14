@@ -54,7 +54,14 @@ export async function createWasmBackend(options = {}) {
 			'`@evmts/zevm/browser` does not export `createWasmBackend`. Upgrade `@evmts/zevm` to >= 0.1.0 or pass a custom `backend`.',
 		)
 	}
-	const capabilities = mod.wasmBackendCapabilities
+	// ZEVM 0.2.0 implements these options but predates the capability export. Remove
+	// this exact-version fallback once all supported releases advertise their options.
+	let capabilities = mod.wasmBackendCapabilities
+	if (!capabilities) {
+		const manifest = await import('@evmts/zevm/package.json', { with: { type: 'json' } }).catch(() => null)
+		if (manifest?.default.version === '0.2.0')
+			capabilities = { hardfork: true, postQuantum: true, fetch: true, fork: true }
+	}
 	for (const key of /** @type {const} */ (['hardfork', 'postQuantum', 'fetch'])) {
 		if (options[key] !== undefined && capabilities?.[key] !== true)
 			throw new Error(

@@ -80,6 +80,31 @@ describe('WASM backend validation and lifecycle', () => {
 describe.skipIf(!verifiedWasmBytes)('compiled zevm.wasm end-to-end execution', () => {
 	const bytes = verifiedWasmBytes!
 
+	it('loads the pinned reactor and fork data with the same custom fetch implementation', async () => {
+		const upstream = createZevmEngine({ wasm: bytes })
+		engines.push(upstream)
+		const target = '0x0000000000000000000000000000000000000123'
+		await upstream.request({ method: 'anvil_setBalance', params: [target, '0x2a'] })
+		await upstream.request({ method: 'evm_mine' })
+		const urls: string[] = []
+		const url = 'https://upstream.invalid/'
+		const forked = createZevmEngine({
+			wasm: true,
+			fork: { url, blockNumber: 1 },
+			hardfork: 'cancun',
+			postQuantum: { enableEip8141: true },
+			fetch: async (input, init) => {
+				urls.push(String(input))
+				if (String(input).endsWith('/zevm.wasm')) return new Response(bytes)
+				return new Response(await upstream.rpc(String(init?.body)))
+			},
+		})
+		engines.push(forked)
+		expect(await forked.request({ method: 'eth_getBalance', params: [target, 'latest'] })).toBe('0x2a')
+		expect(urls[0]).toMatch(/\/zevm\.wasm$/)
+		expect(urls).toContain(url)
+	})
+
 	it('executes eth_chainId, contract deployment, eth_call, and reverts through compiled zevm.wasm', async () => {
 		const compiled = await WebAssembly.compile(bytes)
 		const engine = createZevmEngine({ wasm: compiled })

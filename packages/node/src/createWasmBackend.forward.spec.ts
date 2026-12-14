@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 
 const browser = vi.hoisted(() => ({ module: {} as Record<string, unknown> }))
 
+vi.mock('@evmts/zevm/package.json', () => ({ default: { version: '0.1.0' } }))
+
 vi.mock('@evmts/zevm/browser', () => {
 	return {
 		get createWasmBackend() {
