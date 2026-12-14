@@ -40,5 +40,7 @@ describe('global CLI options', () => {
 		expect(shouldRunDirectly({ json: true, run: false })).toBe(true)
 		expect(shouldRunDirectly({ json: false, run: true })).toBe(true)
 		expect(shouldRunDirectly({ json: false, run: false })).toBe(false)
+		expect(shouldRunDirectly({ queue: true })).toBe(true)
+		expect(shouldRunDirectly({ session: 'q' })).toBe(true)
 	})
 })

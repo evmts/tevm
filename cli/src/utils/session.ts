@@ -10,6 +10,7 @@ export type CliSession = {
 	blockNumber?: string
 	updatedAt: string
 	state?: `0x${string}`
+	pendingTransactions?: `0x${string}`[]
 }
 
 type SessionClient = {

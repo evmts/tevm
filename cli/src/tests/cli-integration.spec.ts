@@ -101,6 +101,36 @@ describe('CLI integration', () => {
 		120_000,
 	)
 
+	it('preserves a queued transaction across commands until one explicit mine', () => {
+		const directory = mkdtempSync(path.join(tmpdir(), 'tevm-cli-queue-'))
+		try {
+			const run = (name: string, ...args: string[]) =>
+				expectOk(runCli([name, ...args, '--session', 'q', '--json'], packageDirectory, directory), name)
+			const balance = () => (run('get-account', '--address', testAddress) as { balance: string }).balance
+			const transfer = ['--queue', '--to', testAddress, '--value', '7']
+			expectOk(runCli(['session', 'q', '--local', '--json'], packageDirectory, directory), 'session')
+			const { txHash } = run('call', ...transfer) as { txHash: string }
+			expect(run('get-block-number')).toBe('0')
+			expect(balance()).toBe('0')
+			expect(run('get-transaction', '--hash', txHash)).toMatchObject({ hash: txHash, blockNumber: null })
+			run('mine')
+			expect(run('get-block-number')).toBe('1')
+			expect(balance()).toBe('7')
+			run('mine')
+			expect(balance()).toBe('7')
+			const oneShot = runCli(['call', ...transfer, '--local', '--json'], packageDirectory, directory)
+			expect(oneShot.error?.message).toContain('--session')
+			const conflict = runCli(
+				['call', ...transfer, '--submit', '--session', 'q', '--json'],
+				packageDirectory,
+				directory,
+			)
+			expect(conflict.error?.message).toContain('--submit')
+		} finally {
+			rmSync(directory, { recursive: true, force: true })
+		}
+	}, 120_000)
+
 	it('mutates and reads persistent local state through the public commands', () => {
 		const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-integration-'))
 		const sessions = path.join(scratch, 'sessions')
