@@ -170,38 +170,30 @@ describe('tevmSimulate tracing', () => {
 		expect(await chainState()).toEqual(before)
 	})
 
-	it('attaches traces to a single eth_simulateV1 call', async () => {
-		const { client } = tracing()
-		const result = await tevmSimulate(client, { calls: [{ to: token, abi, functionName: 'inverse', args: [1n] }] })
-		expect(result.calls[0]).toMatchObject({ result: 1n, stateDiff: prestate, callTrace: { type: 'CALL' } })
-	})
-
-	it('reports each trace independently and traces with normalized parameters', async () => {
-		const traces: EngineRequest[] = []
-		const client = intercept({
-			debug_traceCall: async (request) => {
-				traces.push(request)
-				return traces.length === 1 ? null : { type: 'CALL' }
-			},
-		})
-		const calls = [{ from: owner, to: recipient, data: '0x' as const }]
+	it.each([false, true])('never attaches parent traces to a V1 child block (override %s)', async (override) => {
+		// Store NUMBER in slot zero, then return the same value.
+		const code = '0x438060005560005260206000f3'
+		const { client, seen } = tracing()
+		if (!override) await engine.request({ method: 'anvil_setCode', params: [outsider, code] })
+		const head = BigInt((await chainState()).block as Hex)
 		const result = await tevmSimulate(client, {
-			calls,
-			stateOverride: { [recipient]: { stateDiff: { '0x0': '0x1' } } },
+			calls: [{ to: outsider }],
+			...(override ? { stateOverride: { [outsider]: { code } } } : {}),
 		})
-		const stateOverrides = { [recipient]: { stateDiff: { [toHex(0n, { size: 32 })]: toHex(1n, { size: 32 }) } } }
-		expect(traces.map(({ params }) => params)).toEqual([
-			[calls[0], 'latest', { tracer: 'prestateTracer', tracerConfig: { diffMode: true }, stateOverrides }],
-			[calls[0], 'latest', { tracer: 'callTracer', stateOverrides }],
-		])
-		expect(result.stateDiff).toBeNull()
-		expect(result.callTrace).toEqual([{ type: 'CALL' }])
+		expect(result.calls[0]).toMatchObject({
+			success: true,
+			returnData: toHex(head + 1n, { size: 32 }),
+			stateDiff: null,
+			callTrace: null,
+		})
+		expect([result.stateDiff, result.callTrace, seen]).toEqual([null, null, []])
 	})
 
 	it.each([null, { structLogs: [] }])(
 		'keeps supported trace data when another tracer returns %j',
 		async (unavailable) => {
 			const { client } = tracing({
+				eth_simulateV1: methodNotFound,
 				debug_traceCall: async ({ params }) =>
 					(params as [unknown, unknown, { tracer: string }])[2].tracer === 'prestateTracer'
 						? unavailable
@@ -215,6 +207,7 @@ describe('tevmSimulate tracing', () => {
 
 	it('keeps a prestate diff when the call tracer rejects', async () => {
 		const { client } = tracing({
+			eth_simulateV1: methodNotFound,
 			debug_traceCall: async ({ params }) => {
 				if ((params as [unknown, unknown, { tracer: string }])[2].tracer === 'prestateTracer') return prestate
 				throw new Error('Tracer unavailable')
@@ -226,23 +219,23 @@ describe('tevmSimulate tracing', () => {
 	})
 
 	it('degrades to null traces when unsupported and skips tracing when disabled', async () => {
-		const withoutTracer = intercept({ debug_traceCall: methodNotFound })
+		const withoutTracer = intercept({ eth_simulateV1: methodNotFound, debug_traceCall: methodNotFound })
 		const degraded = await tevmSimulate(withoutTracer, { calls: [{ to: recipient }] })
 		expect([degraded.stateDiff, degraded.calls[0]!.callTrace]).toEqual([null, null])
-		const traced = await tevmSimulate(engine, { calls: [{ to: recipient }] })
+		const traced = await tevmSimulate(withoutSimulateV1(), { calls: [{ to: recipient }] })
 		if (traced.stateDiff !== null) {
 			expect(traced.stateDiff).toHaveLength(1)
 			expect(traced.calls[0]!.callTrace).toBeTruthy()
 		} else {
 			expect(traced.calls[0]!.callTrace).toBeNull()
 		}
-		const { client, seen } = tracing()
+		const { client, seen } = tracing({ eth_simulateV1: methodNotFound })
 		const untraced = await tevmSimulate(client, { calls: [{ to: recipient }], trace: false })
 		expect([untraced.stateDiff, untraced.callTrace, seen]).toEqual([null, null, []])
 	})
 
 	it('ignores backends that answer tracer requests with struct logs', async () => {
-		const client = intercept({ debug_traceCall: async () => ({ structLogs: [] }) })
+		const client = intercept({ eth_simulateV1: methodNotFound, debug_traceCall: async () => ({ structLogs: [] }) })
 		expect((await tevmSimulate(client, { calls: [{ to: recipient }] })).stateDiff).toBeNull()
 	})
 })
@@ -259,7 +252,7 @@ describe('tevmSimulate edge cases', () => {
 		await expect(tevmSimulate(client, { calls: [{ to: recipient }], trace: false })).rejects.toThrow('boom')
 	})
 
-	it('canonicalizes historical block quantities for execution and tracing', async () => {
+	it('canonicalizes historical block quantities without retracing the parent', async () => {
 		const tags: JsonValue[] = []
 		const client = intercept({
 			eth_simulateV1: (request) => {
@@ -274,7 +267,7 @@ describe('tevmSimulate edge cases', () => {
 		await expect(tevmSimulate(client, { calls: [{ to: recipient }], blockTag: '0x00' })).resolves.toMatchObject({
 			success: true,
 		})
-		expect(tags).toEqual(['0x0', '0x0', '0x0'])
+		expect(tags).toEqual(['0x0'])
 	})
 
 	it('supplies empty bytes for missing or malformed revert data', async () => {

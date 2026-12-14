@@ -4,7 +4,6 @@ import { extractAssetChanges } from './extractAssetChanges.js'
 import { normalizeStateOverride } from './normalizeStateOverride.js'
 import { simulateWithSimulateV1 } from './simulateWithSimulateV1.js'
 import { simulateWithSnapshot } from './simulateWithSnapshot.js'
-import { traceSimulateCall } from './traceSimulateCall.js'
 
 /**
  * Encode calldata and resolve the sender.
@@ -57,19 +56,15 @@ async function execute(client, calls, { blockTag: block = 'latest', stateOverrid
 	const blockTag = /^0x[\da-fA-F]+$/.test(block) ? toHex(BigInt(block)) : block
 	const overrides = stateOverride === undefined ? undefined : normalizeStateOverride(stateOverride)
 	const outcomes = await simulateWithSimulateV1(client, calls, blockTag, overrides)
-	if (outcomes === undefined) {
-		if (blockTag !== 'latest') throw new Error(`Simulating at block ${blockTag} requires eth_simulateV1`)
-		return simulateWithSnapshot(client, calls, overrides, trace)
-	}
-	const [call] = calls
-	const [outcome] = outcomes
-	if (!trace || !call || !outcome || calls.length !== 1) return outcomes
-	return [{ ...outcome, ...(await traceSimulateCall(client, call, blockTag, overrides)) }]
+	// V1 executes in a synthetic child. A separate debug_traceCall at blockTag would trace its parent.
+	if (outcomes !== undefined) return outcomes
+	if (blockTag !== 'latest') throw new Error(`Simulating at block ${blockTag} requires eth_simulateV1`)
+	return simulateWithSnapshot(client, calls, overrides, trace)
 }
 
 /**
  * Simulate ordered calls and report results, reverts, and transfers.
- * V1 supports single-call traces. Snapshot fallback requires exclusive node access.
+ * V1 returns null traces. Snapshot fallback requires exclusive node access.
  *
  * @example
  * import { tevmSimulate } from '@tevm/actions'

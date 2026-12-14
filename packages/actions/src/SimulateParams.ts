@@ -28,7 +28,7 @@ export type SimulateParams = {
 	stateOverride?: Record<string, JsonValue>
 	/**
 	 * Collect `prestateTracer` diffs and `callTracer` output. Defaults to `true`. Traces are `null` for
-	 * multi-call `eth_simulateV1` bundles or when the backend lacks tracer support.
+	 * all `eth_simulateV1` calls (the simulated child block cannot be retraced at its parent) or when the backend lacks tracer support.
 	 */
 	trace?: boolean
 }

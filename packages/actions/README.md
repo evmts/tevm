@@ -33,4 +33,4 @@ try {
 }
 ```
 
-With `eth_simulateV1`, bundles run without persisting writes. Single calls can also include `debug_traceCall` output. A backend without `eth_simulateV1` uses the latest block and temporarily mines transactions inside a snapshot, so the caller needs exclusive use of the node until cleanup finishes. Full storage replacement with `state` requires `eth_simulateV1`; both paths support storage patches with `stateDiff`.
+With `eth_simulateV1`, bundles run without persisting writes. V1 returns `null` for traces and state diffs because `debug_traceCall` at the selected parent cannot reproduce the simulated child block. A backend without `eth_simulateV1` uses the latest block and temporarily mines transactions inside a snapshot, so the caller needs exclusive use of the node until cleanup finishes. Full storage replacement with `state` requires `eth_simulateV1`; both paths support storage patches with `stateDiff`.
