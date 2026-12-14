@@ -180,6 +180,40 @@ describe('evm_simulate_bundle and evm_trace_call tracers', () => {
 		expect(await balanceOf(bob)).toBe('1')
 	})
 
+	it.each([
+		{ tracer: 'callTracer' },
+		{ tracer: 'prestateTracer', diffMode: false },
+		{ tracer: 'prestateTracer', diffMode: true },
+	])('reports native ABI reverts for %j', async (options) => {
+		const call = { session, address: token, abi: tokenAbi, functionName: 'transfer', args: [bob, '500'], from: alice }
+		const trace = await executeTool('evm_trace_call', { ...call, ...options }, sessions)
+		expect(trace).toMatchObject({ source: 'native', failed: true, revertReason: 'InsufficientBalance: 100, 500' })
+	})
+
+	it('keeps prestate but reports unknown status if a matching call trace is unavailable', async () => {
+		const native = engine().request.bind(engine())
+		const blocks: string[] = []
+		const spy = vi.spyOn(engine(), 'request').mockImplementation((payload: any) => {
+			if (payload.method === 'debug_traceCall') {
+				blocks.push(payload.params[1])
+				if (payload.params[2].tracer === 'callTracer') return Promise.reject(new Error('Invalid params'))
+			}
+			return native(payload)
+		})
+		try {
+			const head = await native({ method: 'eth_blockNumber' })
+			const trace = await executeTool(
+				'evm_trace_call',
+				{ session, address: token, signature: 'totalSupply()', tracer: 'prestateTracer' },
+				sessions,
+			)
+			expect(trace).toMatchObject({ source: 'native', failed: null, result: expect.any(Object) })
+			expect(blocks).toEqual([head, head])
+		} finally {
+			spy.mockRestore()
+		}
+	})
+
 	it('returns prestate and diffMode state for touched accounts', async () => {
 		const call = { session, address: token, abi: tokenAbi, functionName: 'transfer', args: [bob, '7'], from: alice }
 		const pre: any = await executeTool('evm_trace_call', { ...call, tracer: 'prestateTracer' }, sessions)
