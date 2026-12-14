@@ -323,6 +323,21 @@ describe('CLI integration', () => {
 		})
 	}, 180_000)
 
+	it.each([
+		['--to', testAddress],
+		['--data', '0x00'],
+	])('rejects deploy %s before opening a session', (flag, value) => {
+		const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-deploy-'))
+		try {
+			const invalid = ['deploy', '--bytecode', '0x60006000f3', '--session', 'missing', flag, value, '--json']
+			const output = runCliProcess(invalid, packageDirectory, scratch)
+			expect(output.status).not.toBe(0)
+			expect(output.stderr).toContain(`unknown option '${flag}'`)
+		} finally {
+			rmSync(scratch, { recursive: true, force: true })
+		}
+	})
+
 	it('deploys and exercises contracts, filters, access lists, simulations, and multicalls', () => {
 		const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-contracts-'))
 		const sessions = path.join(scratch, 'sessions')

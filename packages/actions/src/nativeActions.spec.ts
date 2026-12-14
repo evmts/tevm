@@ -49,6 +49,20 @@ it('exports standalone account, storage, call and state actions over native RPC'
 	}
 })
 
+it('rejects call-only fields before sending a deployment request', async () => {
+	const requests: string[] = []
+	const client = {
+		request: async ({ method }: { method: string }) => {
+			requests.push(method)
+			return []
+		},
+	}
+	for (const extra of [{ to: address }, { data: runtime }]) {
+		await expect(tevmDeploy(client, { ...extra, bytecode: initcode, value: 7n })).rejects.toThrow(/deployment/i)
+	}
+	expect(requests).toEqual([])
+})
+
 it('deploys, submits and mines native transactions with ABI helpers', async () => {
 	const engine = createZevmEngine({ mining: { auto: false } })
 	try {

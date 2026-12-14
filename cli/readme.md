@@ -12,7 +12,7 @@ node cli/dist/cli.js serve --host 127.0.0.1 --port 8545 --json
 
 `--json` runs commands directly and prints a stable result envelope. Interactive commands open an editable script linked to the current CLI installation; they do not install another execution engine.
 
-`contract` accepts `--abi`, `--function-name`, and JSON `--args`. `call` and `contract` simulate by default; `--submit` mines a transaction and `--queue` defers mining. `deploy` accepts creation bytecode and mines unless queued. `mine --block-count 2` advances a session. Signed raw transactions use `send-raw-transaction`.
+`contract` accepts `--abi`, `--function-name`, and JSON `--args`. `call` and `contract` simulate by default; `--submit` mines a transaction and `--queue` defers mining. `deploy` accepts creation bytecode and mines unless queued. It rejects `--to` and `--data`. Use `call` to target an existing address. `mine --block-count 2` advances a session. Signed raw transactions use `send-raw-transaction`.
 
 `dump-state` writes a JSON-encoded native hex blob, which `load-state` restores. Sessions retain that blob and local height. Fork sessions retain their upstream URL and pinned block. ZEVM 0.2 starts at the upstream block number. A session pinned at 123 and mined twice reopens at 125.
 
