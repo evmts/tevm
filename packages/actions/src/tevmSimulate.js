@@ -37,7 +37,7 @@ function prepareCall({ to, from, data, value, gas, abi, functionName, args }, de
  */
 function toCallResult({ abi, functionName, args }, { error, ...outcome }) {
 	if (error !== undefined) return { ...outcome, error: decodeSimulateRevert(error.message, error.data, abi) }
-	if (abi === undefined || functionName === undefined) return outcome
+	if (outcome.returnData === null || abi === undefined || functionName === undefined) return outcome
 	const parameters = { abi, functionName, args, data: outcome.returnData }
 	return {
 		...outcome,

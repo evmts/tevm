@@ -14,7 +14,10 @@ export type PreparedCall = {
 /** Raw outcome from a simulation backend. */
 export type SimulateOutcome = {
 	success: boolean
-	returnData: Hex
+	/** Return or revert bytes. Null when the mined transaction cannot be traced. */
+	returnData: Hex | null
+	/** True if the snapshot fallback rejected the preflight and did not submit the call. */
+	preflight?: true
 	gasUsed: bigint
 	logs: SimulateLog[]
 	error?: { message: string; data: Hex }

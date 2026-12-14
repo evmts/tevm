@@ -34,3 +34,5 @@ try {
 ```
 
 With `eth_simulateV1`, bundles run without persisting writes. V1 returns `null` for traces and state diffs because `debug_traceCall` at the selected parent cannot reproduce the simulated child block. A backend without `eth_simulateV1` uses the latest block and temporarily mines transactions inside a snapshot, so the caller needs exclusive use of the node until cleanup finishes. Full storage replacement with `state` requires `eth_simulateV1`; both paths support storage patches with `stateDiff`.
+
+The snapshot fallback marks calls that reverted before submission with `preflight: true` and zero gas used. For mined transactions, it reads the output by transaction hash before restoring the snapshot. With `trace: false`, it requests only the top call frame and omits traces from the result. If output is unavailable, `returnData` is `null` and the decoded result is omitted. A mined revert includes the receipt's gas use and allows later calls to run.

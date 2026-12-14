@@ -1,4 +1,5 @@
 import { toHex, zeroAddress } from 'viem'
+import { getMinedReceipt } from './getMinedReceipt.js'
 
 /**
  * Simulate an EVM call, or submit and optionally mine a native transaction.
@@ -36,12 +37,7 @@ export async function tevmCall(client, params) {
 			await client.request({ method: 'eth_sendTransaction', params: [transaction] })
 		)
 		if (!params.addToBlockchain) return { rawData: '0x', txHash }
-		let receipt = await client.request({ method: 'eth_getTransactionReceipt', params: [txHash] })
-		if (receipt === null) {
-			await client.request({ method: 'evm_mine' })
-			receipt = await client.request({ method: 'eth_getTransactionReceipt', params: [txHash] })
-		}
-		if (receipt === null) throw Object.assign(new Error(`Transaction ${txHash} was not mined`), { txHash })
+		const receipt = await getMinedReceipt(client, txHash)
 		if (typeof receipt === 'object' && 'status' in receipt && receipt['status'] === '0x0')
 			throw Object.assign(new Error(`Transaction ${txHash} reverted`), { txHash, receipt })
 		return { rawData: '0x', txHash, receipt }

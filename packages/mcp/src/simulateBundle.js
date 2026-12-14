@@ -16,7 +16,7 @@ import { withSnapshot } from './withSnapshot.js'
  * Decodes a successful call's return data when the call was described by an ABI.
  *
  * @param {ReturnType<typeof resolveFunction> | undefined} resolved - Resolved function, if any.
- * @param {string | undefined} returnData - Raw return data.
+ * @param {string | null} returnData - Raw return data.
  * @returns {unknown} Decoded output, or undefined.
  */
 const decodeOutput = (resolved, returnData) => {

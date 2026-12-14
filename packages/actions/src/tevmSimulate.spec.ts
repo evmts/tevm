@@ -1,5 +1,5 @@
 import { createZevmEngine, type EngineRequest, type JsonValue, type ZevmEngine } from '@tevm/node'
-import { type Address, getAddress, type Hex, parseAbi, toHex } from 'viem'
+import { type Address, encodeErrorResult, getAddress, type Hex, parseAbi, toHex } from 'viem'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { bytecode } from '../fixtures/tokens.js'
 import type { RpcClient, SimulateParams } from './index.js'
@@ -128,10 +128,18 @@ describe('tevmSimulate tracing', () => {
 	const tracing = (extra: Record<string, (request: EngineRequest) => Promise<JsonValue>> = {}) => {
 		const seen: string[] = []
 		const client = intercept({
-			debug_traceCall: async ({ params }) => {
-				const config = (params as [unknown, unknown, { tracer: string }])[2]
+			debug_traceCall: async () => {
+				seen.push('debug_traceCall')
+				return null
+			},
+			debug_traceTransaction: async ({ params }) => {
+				const config = (params as [unknown, { tracer: string }])[1]
 				seen.push(config.tracer)
-				return config.tracer === 'prestateTracer' ? prestate : { type: 'CALL', calls: [], tracer: seen.length }
+				if (config.tracer === 'prestateTracer') return prestate
+				const frame = (await engine.request({ method: 'debug_traceTransaction', params: params! })) as {
+					output?: string
+				}
+				return { type: 'CALL', output: frame.output ?? '0x', calls: [], tracer: seen.length }
 			},
 			...extra,
 		})
@@ -146,7 +154,7 @@ describe('tevmSimulate tracing', () => {
 		const result = await tevmSimulate(client, { calls, stateOverride, trace: true })
 		expect(result).toEqual(await tevmSimulate(client, { calls, stateOverride, trace: false }))
 		expect(result.calls.slice(0, 3).map((call) => call.result)).toEqual([true, true, 15n])
-		expect(BigInt(result.calls[3]!.returnData)).toBe(BigInt(before.block as Hex) + 1n)
+		expect(BigInt(result.calls[3]!.returnData!)).toBe(BigInt(before.block as Hex) + 1n)
 		expect(result.calls[4]!.returnData).toBe(result.calls[3]!.returnData)
 		expect([result.stateDiff, result.callTrace, seen]).toEqual([null, null, []])
 		expect(await chainState()).toEqual(before)
@@ -158,7 +166,9 @@ describe('tevmSimulate tracing', () => {
 		const result = await tevmSimulate(client, { calls: approveThenTransferFrom() })
 		expect(result.calls.map((call) => call.result)).toEqual([true, true, 15n])
 		expect(result.stateDiff).toEqual([prestate, prestate, prestate])
-		expect(result.callTrace).toEqual([2, 4, 6].map((tracer) => ({ type: 'CALL', calls: [], tracer })))
+		expect(result.callTrace).toEqual(
+			[2, 4, 6].map((tracer, index) => ({ type: 'CALL', output: result.calls[index]!.returnData, calls: [], tracer })),
+		)
 		expect(seen).toEqual([
 			'prestateTracer',
 			'callTracer',
@@ -168,6 +178,35 @@ describe('tevmSimulate tracing', () => {
 			'callTracer',
 		])
 		expect(await chainState()).toEqual(before)
+	})
+
+	it.each([false, true])('uses the mined child for logs, output, revert bytes and status (trace %s)', async (trace) => {
+		const head = BigInt((await chainState()).block as Hex)
+		const abi = parseAbi(['error Denied()', 'function number() returns (uint256)'])
+		const data = encodeErrorResult({ abi, errorName: 'Denied' })
+		// Revert only in the first child. The second contract logs and returns NUMBER.
+		const revert = `0x4360${toHex(head + 1n, { size: 1 }).slice(2)}14600857005b63${data.slice(2)}6000526004601cfd`
+		await engine.request({ method: 'anvil_setCode', params: [outsider, revert] })
+		await engine.request({ method: 'anvil_setCode', params: [recipient, '0x4360005260206000a060206000f3'] })
+		const result = await tevmSimulate(withoutSimulateV1(), {
+			calls: [
+				{ to: outsider, abi, gas: 100000n },
+				{ to: recipient, abi, functionName: 'number' },
+			],
+			trace,
+		})
+		const word = toHex(head + 2n, { size: 32 })
+		expect(result.calls[0]).toMatchObject({ success: false, returnData: data, error: { data, errorName: 'Denied' } })
+		expect(result.calls[0]!.gasUsed).toBeGreaterThan(21000n)
+		expect(result.calls[1]).toMatchObject({
+			success: true,
+			returnData: word,
+			result: head + 2n,
+			logs: [{ data: word }],
+		})
+		if (trace) expect(result.calls[1]!.callTrace).toMatchObject({ output: word })
+		else expect(result.callTrace).toBeNull()
+		expect((await chainState()).block).toBe(toHex(head))
 	})
 
 	it.each([false, true])('never attaches parent traces to a V1 child block (override %s)', async (override) => {
@@ -194,10 +233,8 @@ describe('tevmSimulate tracing', () => {
 		async (unavailable) => {
 			const { client } = tracing({
 				eth_simulateV1: methodNotFound,
-				debug_traceCall: async ({ params }) =>
-					(params as [unknown, unknown, { tracer: string }])[2].tracer === 'prestateTracer'
-						? unavailable
-						: { type: 'CALL' },
+				debug_traceTransaction: async ({ params }) =>
+					(params as [unknown, { tracer: string }])[1].tracer === 'prestateTracer' ? unavailable : { type: 'CALL' },
 			})
 			const result = await tevmSimulate(client, { calls: [{ to: recipient }] })
 			expect(result.stateDiff).toBeNull()
@@ -208,8 +245,8 @@ describe('tevmSimulate tracing', () => {
 	it('keeps a prestate diff when the call tracer rejects', async () => {
 		const { client } = tracing({
 			eth_simulateV1: methodNotFound,
-			debug_traceCall: async ({ params }) => {
-				if ((params as [unknown, unknown, { tracer: string }])[2].tracer === 'prestateTracer') return prestate
+			debug_traceTransaction: async ({ params }) => {
+				if ((params as [unknown, { tracer: string }])[1].tracer === 'prestateTracer') return prestate
 				throw new Error('Tracer unavailable')
 			},
 		})
@@ -218,9 +255,13 @@ describe('tevmSimulate tracing', () => {
 		expect(result.callTrace).toBeNull()
 	})
 
-	it('degrades to null traces when unsupported and skips tracing when disabled', async () => {
-		const withoutTracer = intercept({ eth_simulateV1: methodNotFound, debug_traceCall: methodNotFound })
-		const degraded = await tevmSimulate(withoutTracer, { calls: [{ to: recipient }] })
+	it('reports unavailable output and omits optional traces when disabled', async () => {
+		const withoutTracer = intercept({ eth_simulateV1: methodNotFound, debug_traceTransaction: methodNotFound })
+		const degraded = await tevmSimulate(withoutTracer, {
+			calls: [{ to: token, abi, functionName: 'inverse', args: [1n] }],
+		})
+		expect(degraded.calls[0]!.returnData).toBeNull()
+		expect(degraded.calls[0]).not.toHaveProperty('result')
 		expect([degraded.stateDiff, degraded.calls[0]!.callTrace]).toEqual([null, null])
 		const traced = await tevmSimulate(withoutSimulateV1(), { calls: [{ to: recipient }] })
 		if (traced.stateDiff !== null) {
@@ -231,11 +272,14 @@ describe('tevmSimulate tracing', () => {
 		}
 		const { client, seen } = tracing({ eth_simulateV1: methodNotFound })
 		const untraced = await tevmSimulate(client, { calls: [{ to: recipient }], trace: false })
-		expect([untraced.stateDiff, untraced.callTrace, seen]).toEqual([null, null, []])
+		expect([untraced.stateDiff, untraced.callTrace, seen]).toEqual([null, null, ['callTracer']])
 	})
 
 	it('ignores backends that answer tracer requests with struct logs', async () => {
-		const client = intercept({ eth_simulateV1: methodNotFound, debug_traceCall: async () => ({ structLogs: [] }) })
+		const client = intercept({
+			eth_simulateV1: methodNotFound,
+			debug_traceTransaction: async () => ({ structLogs: [] }),
+		})
 		expect((await tevmSimulate(client, { calls: [{ to: recipient }] })).stateDiff).toBeNull()
 	})
 })
@@ -481,6 +525,7 @@ describe('tevmSimulate edge cases', () => {
 		const fallback = withoutSimulateV1()
 		const result = await tevmSimulate(fallback, { calls: [{ to: reverter }, { to: recipient, data: '0x' }] })
 		expect(result.calls[0]!.error).toEqual({ message: expect.any(String), data: '0xdeadbeef' })
+		expect(result.calls[0]).toMatchObject({ preflight: true, gasUsed: 0n, callTrace: null, stateDiff: null })
 		await expect(
 			tevmSimulate(fallback, { calls: [{ to: recipient }], stateOverride: { [recipient]: 1 } }),
 		).rejects.toThrow('Expected an account object')
