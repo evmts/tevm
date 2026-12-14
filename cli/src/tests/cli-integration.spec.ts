@@ -1,4 +1,5 @@
-import { spawn, spawnSync } from 'node:child_process'
+import { fork, spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -76,6 +77,30 @@ async function freePort() {
 }
 
 describe('CLI integration', () => {
+	it.each([true, false])(
+		'reopens a nonzero local upstream with explicit pin %s',
+		async (explicit) => {
+			const directory = mkdtempSync(path.join(tmpdir(), 'tevm-cli-fork-'))
+			const upstream = fork(new URL('../../../packages/node/fixtures/fork-server.cjs', import.meta.url), {
+				stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
+			})
+			try {
+				const [{ url }] = await once(upstream, 'message')
+				const pin = explicit ? ['--fork-block', '1'] : []
+				const run = (...args: string[]) => runCli([...args, '--json'], packageDirectory, directory)
+				expectOk(run('session', 'forked', '--fork', url, ...pin), 'session')
+				const height = () => expectOk(run('get-block-number', '--session', 'forked'), 'get-block-number')
+				expect(height()).toBe('1')
+				expectOk(run('mine', '--block-count', '2', '--session', 'forked'), 'mine')
+				expect(height()).toBe('3')
+			} finally {
+				upstream.kill('SIGTERM')
+				rmSync(directory, { recursive: true, force: true })
+			}
+		},
+		120_000,
+	)
+
 	it('mutates and reads persistent local state through the public commands', () => {
 		const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-integration-'))
 		const sessions = path.join(scratch, 'sessions')

@@ -14,7 +14,7 @@ node cli/dist/cli.js serve --host 127.0.0.1 --port 8545 --json
 
 `contract` accepts `--abi`, `--function-name`, and JSON `--args`. `call` and `contract` simulate by default; `--submit` mines a transaction and `--queue` defers mining. `deploy` accepts creation bytecode and mines unless queued. `mine --block-count 2` advances a session. Signed raw transactions use `send-raw-transaction`.
 
-`dump-state` writes a JSON-encoded native hex blob, which `load-state` restores. Sessions retain that blob and local height. Fork sessions retain their upstream URL and pinned block, but local block numbering starts at zero; upstream history is not imported.
+`dump-state` writes a JSON-encoded native hex blob, which `load-state` restores. Sessions retain that blob and local height. Fork sessions retain their upstream URL and pinned block. ZEVM 0.2 starts at the upstream block number. A session pinned at 123 and mined twice reopens at 125.
 
 Tracing returns native opcode steps, gas, output and failure status. JavaScript step callbacks, custom JavaScript precompiles, and direct state-manager mutation are retired. Unlocked native transaction submission currently uses legacy fees; typed transactions can be signed externally and submitted raw.
 

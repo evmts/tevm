@@ -101,7 +101,9 @@ export function parseSessionBlockNumber(value: string, field: 'forkBlock' | 'blo
  * ```
  */
 export async function restoreSessionBlockNumber(client: SessionClient, session: CliSession): Promise<void> {
-	if (!session.blockNumber) {
+	// Earlier v2 sessions stored a placeholder zero before their first state dump.
+	const newFork = session.forkUrl && session.state === undefined && session.blockNumber === '0'
+	if (!session.blockNumber || newFork) {
 		return
 	}
 	const current = await client.getBlockNumber()

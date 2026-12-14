@@ -100,8 +100,8 @@ export default function Session({ args: [name], options }: Props) {
 					version: 2,
 					name,
 					...(options.fork ? { forkUrl: options.fork } : {}),
-					...(forkBlock ? { forkBlock } : {}),
-					blockNumber: '0',
+					// Save the backend's actual fork height on first open.
+					...(forkBlock ? { forkBlock } : { blockNumber: '0' }),
 					updatedAt: new Date().toISOString(),
 				}
 				const sessionPath = writeSession(session)
