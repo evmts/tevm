@@ -57,36 +57,39 @@ describe('native ZEVM engine', () => {
 			}
 		}
 	})
-	it('activates EIP-7939 CLZ at the mainnet Osaka timestamp', async () => {
-		const node = create({ chainId: 1 })
-		// Local genesis is deterministic (timestamp zero), independent of wall time.
-		expect(await node.request({ method: 'eth_getBlockByNumber', params: ['latest', false] })).toMatchObject({
-			number: '0x0',
-			timestamp: '0x0',
-		})
-		// PUSH1 0; CLZ; MSTORE(0); RETURN(0, 32). EIP-7939 requires CLZ(0) = 256.
-		await node.request({ method: 'anvil_setCode', params: [address, '0x60001e60005260206000f3'] })
-		const call = JSON.stringify({
-			jsonrpc: '2.0',
-			id: 7939,
-			method: 'eth_call',
-			params: [{ to: address }, 'pending'],
-		})
-		await node.request({ method: 'evm_setNextBlockTimestamp', params: [`0x${(1764798551 - 1).toString(16)}`] })
-		expect(JSON.parse((await node.rpc(call))!)).toEqual({
-			jsonrpc: '2.0',
-			id: 7939,
-			error: { code: 3, message: 'execution reverted', data: '0x' },
-		})
-		await node.request({ method: 'evm_setNextBlockTimestamp', params: [`0x${(1764798551).toString(16)}`] })
-		const response = await node.rpc(call)
-		expect(JSON.parse(response!)).toEqual({
-			jsonrpc: '2.0',
-			id: 7939,
-			result: `0x${'0'.repeat(61)}100`,
-		})
-		expect(JSON.stringify(JSON.parse(response!))).toBe(response)
-	})
+	it.each([{}, { postQuantum: {} }, { postQuantum: { enableEip8141: false, enablePqPrecompiles: false } }])(
+		'activates EIP-7939 CLZ at the mainnet Osaka timestamp with %j',
+		async (options) => {
+			const node = create({ chainId: 1, ...options })
+			// Local genesis is deterministic (timestamp zero), independent of wall time.
+			expect(await node.request({ method: 'eth_getBlockByNumber', params: ['latest', false] })).toMatchObject({
+				number: '0x0',
+				timestamp: '0x0',
+			})
+			// PUSH1 0; CLZ; MSTORE(0); RETURN(0, 32). EIP-7939 requires CLZ(0) = 256.
+			await node.request({ method: 'anvil_setCode', params: [address, '0x60001e60005260206000f3'] })
+			const call = JSON.stringify({
+				jsonrpc: '2.0',
+				id: 7939,
+				method: 'eth_call',
+				params: [{ to: address }, 'pending'],
+			})
+			await node.request({ method: 'evm_setNextBlockTimestamp', params: [`0x${(1764798551 - 1).toString(16)}`] })
+			expect(JSON.parse((await node.rpc(call))!)).toEqual({
+				jsonrpc: '2.0',
+				id: 7939,
+				error: { code: 3, message: 'execution reverted', data: '0x' },
+			})
+			await node.request({ method: 'evm_setNextBlockTimestamp', params: [`0x${(1764798551).toString(16)}`] })
+			const response = await node.rpc(call)
+			expect(JSON.parse(response!)).toEqual({
+				jsonrpc: '2.0',
+				id: 7939,
+				result: `0x${'0'.repeat(61)}100`,
+			})
+			expect(JSON.stringify(JSON.parse(response!))).toBe(response)
+		},
+	)
 	it('enforces the Osaka transaction gas cap on the native JSON-RPC wire', async () => {
 		const node = create({ chainId: 1, mining: { auto: false } })
 		const accounts = await node.request({ method: 'eth_accounts' })

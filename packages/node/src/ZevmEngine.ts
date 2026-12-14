@@ -36,9 +36,8 @@ export type ZevmEngineOptions = {
 	/**
 	 * Optional execution hardfork selector (e.g. `'osaka'`, `'amsterdam'`, `'bogota'`).
 	 * Selecting `'bogota'` (alias `'hegota'`) enables EIP-8141 Frame Transaction rules by default.
-	 * When `hardfork` or `postQuantum` is set, the native backend receives `hardfork`,
-	 * `enable_eip8141` and `enable_pq_precompiles`. The WASM backend must advertise support
-	 * for the execution options it receives.
+	 * Omit to follow the backend's chain defaults and activation schedule, even when
+	 * post-quantum flags are supplied.
 	 */
 	hardfork?: 'osaka' | 'amsterdam' | 'bogota' | (string & {})
 	/**
@@ -113,6 +112,7 @@ export type ZevmEngineOptions = {
  * `events` is a zero-dependency emitter, not a `node:events` `EventEmitter`.
  */
 export type ResolvedPostQuantumConfig = {
+	/** Normalized selector, or 'auto' when the backend chooses the active hardfork. */
 	readonly hardfork: string
 	readonly enableEip8141: boolean
 	readonly enablePqPrecompiles: boolean

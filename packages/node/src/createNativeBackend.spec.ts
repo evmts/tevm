@@ -131,7 +131,7 @@ describe('createZevmEngine native configuration', () => {
 			{},
 			{ chain_id: 1 },
 			{ hardfork: 'bogota', enable_eip8141: true, enable_pq_precompiles: false },
-			{ chain_id: 1, hardfork: 'osaka', enable_eip8141: false, enable_pq_precompiles: true },
+			{ chain_id: 1, enable_eip8141: false, enable_pq_precompiles: true },
 		])
 	})
 

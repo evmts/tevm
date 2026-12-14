@@ -112,20 +112,20 @@ export const resolveEngineOptions = (options) => {
 	validateExecutionOptions(options)
 	validateFullClientOptions(options)
 	const chainId = options.chainId ?? options.common?.id
-	const hardfork = (options.hardfork ?? 'osaka').trim().toLowerCase()
+	const hardfork = options.hardfork?.trim().toLowerCase()
 	const isBogota = hardfork === 'bogota' || hardfork === 'hegota'
 	/** @type {import('./ZevmEngine.js').ResolvedPostQuantumConfig} */
 	const postQuantum = Object.freeze({
-		hardfork,
+		hardfork: hardfork ?? 'auto',
 		enableEip8141: options.postQuantum?.enableEip8141 ?? isBogota,
 		enablePqPrecompiles: options.postQuantum?.enablePqPrecompiles ?? false,
 	})
 	const explicit = options.hardfork !== undefined || options.postQuantum !== undefined
 	const nativeConfig = {
 		...(chainId === undefined ? {} : { chain_id: chainId }),
+		...(hardfork === undefined ? {} : { hardfork }),
 		...(explicit
 			? {
-					hardfork,
 					enable_eip8141: postQuantum.enableEip8141,
 					enable_pq_precompiles: postQuantum.enablePqPrecompiles,
 				}
@@ -144,9 +144,9 @@ export const resolveEngineOptions = (options) => {
 		...(wasmSource === undefined ? {} : { wasm: wasmSource }),
 		...(options.fork === undefined ? {} : { fork: options.fork }),
 		...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+		...(hardfork === undefined ? {} : { hardfork }),
 		...(explicit
 			? {
-					hardfork,
 					postQuantum: {
 						enableEip8141: postQuantum.enableEip8141,
 						enablePqPrecompiles: postQuantum.enablePqPrecompiles,

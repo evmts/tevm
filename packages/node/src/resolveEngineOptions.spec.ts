@@ -5,7 +5,7 @@ describe('resolveEngineOptions', () => {
 	it('sends no hardfork or post-quantum fields to backends by default', () => {
 		expect(resolveEngineOptions({})).toEqual({
 			chainId: undefined,
-			postQuantum: { hardfork: 'osaka', enableEip8141: false, enablePqPrecompiles: false },
+			postQuantum: { hardfork: 'auto', enableEip8141: false, enablePqPrecompiles: false },
 			nativeConfig: {},
 			wasmOptions: {},
 		})
@@ -15,6 +15,16 @@ describe('resolveEngineOptions', () => {
 			wasmOptions: { chainId: 7 },
 		})
 	})
+
+	it.each([{}, { enableEip8141: false }, { enablePqPrecompiles: true }])(
+		'preserves the automatic hardfork with postQuantum %j',
+		(postQuantum) => {
+			const resolved = resolveEngineOptions({ chainId: 1, postQuantum })
+			expect(resolved.postQuantum.hardfork).toBe('auto')
+			expect(resolved.nativeConfig).not.toHaveProperty('hardfork')
+			expect(resolved.wasmOptions).not.toHaveProperty('hardfork')
+		},
+	)
 
 	it('forwards explicit hardfork, post-quantum, wasm bytes, fork and fetch', () => {
 		const wasm = new Uint8Array([0])

@@ -124,7 +124,6 @@ describe('selectEngineBackend outside server runtimes', () => {
 		expect(control.wasmCalls).toEqual([
 			{
 				wasm: bytes,
-				hardfork: 'osaka',
 				postQuantum: { enableEip8141: false, enablePqPrecompiles: true },
 			},
 			{},
