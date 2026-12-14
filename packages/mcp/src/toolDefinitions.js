@@ -12,7 +12,7 @@ const descriptions = {
 	evm_call_contract:
 		'Read a contract without changing state. Use an ABI or one human-readable function signature. Returns decoded and raw output.',
 	evm_send_transaction:
-		'Execute a state-changing contract function and add it to the session txpool. Use evm_mine afterward to commit it. Returns a gas estimate and transaction hash. Read the mined receipt for actual gas use and logs.',
+		'Execute a state-changing contract function and add it to the session txpool. Gas estimation and submission use the first developer account unless from is supplied. Use evm_mine afterward to commit it. Returns the transaction hash and either an estimate or the supplied gas limit. Read the mined receipt for actual gas use and logs.',
 	evm_deploy_contract:
 		'Deploy EVM bytecode or compile and deploy Solidity source into a session. The deployment enters the txpool, so use evm_mine to commit it. Returns the predicted address, gas limit, and transaction hash. Confirm creation in the mined receipt.',
 	evm_get_account:

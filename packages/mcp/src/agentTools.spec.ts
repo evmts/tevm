@@ -56,6 +56,16 @@ describe('agent EVM tools', () => {
 		expect(trace.inputSchema.properties.tracer.enum).toEqual(['structLogger', 'callTracer', 'prestateTracer'])
 	})
 
+	it('estimates and queues an owner-only call with the same default sender', async () => {
+		const recipient = '0x000000000000000000000000000000000000000a'
+		const call = { session, address: token, signature: 'mint(address,uint256)', args: [recipient, '11'] }
+		await expect(executeTool('evm_send_transaction', { ...call, from: alice }, sessions)).rejects.toThrow('only owner')
+		const sent = await executeTool('evm_send_transaction', call, sessions)
+		expect(sent).toMatchObject({ estimatedGas: expect.any(String), txHash: expect.stringMatching(/^0x/) })
+		await executeTool('evm_mine', { session }, sessions)
+		expect(await balanceOf(token, recipient)).toBe('11')
+	})
+
 	it('impersonates an address and stops impersonating it', async () => {
 		const send = () => rpc('eth_sendTransaction', [{ from: alice, to: bob, value: '0x1', gas: '0x5208' }])
 		await expect(send()).rejects.toThrow()
