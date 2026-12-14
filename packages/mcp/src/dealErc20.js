@@ -38,17 +38,21 @@ const mappingKey = (holder, slot, layout) => {
 }
 
 /**
- * Writes a sentinel to a candidate key inside a reverted snapshot and checks `balanceOf` reads it back.
+ * Verify every bit with complementary full words, as in @tevm/actions findErc20BalanceSlot.
  *
  * @param {import('@tevm/memory-client').MemoryClient} client - Session client.
- * @param {{token: `0x${string}`, data: string, sentinel: bigint}} probe - Token, calldata, and sentinel value.
+ * @param {{token: `0x${string}`, data: string}} probe - Token and calldata.
  * @param {`0x${string}`} key - Candidate storage key.
  * @returns {Promise<boolean>} Whether the key holds the holder's balance.
  */
 const keyControlsBalance = (client, probe, key) =>
 	withSnapshot(client, async () => {
-		await rpc(client, 'anvil_setStorageAt', [probe.token, key, pad(toHex(probe.sentinel))])
-		return (await readBalance(client, probe.token, probe.data)) === probe.sentinel
+		for (const byte of ['aa', '55']) {
+			const word = `0x${byte.repeat(32)}`
+			if ((await rpc(client, 'anvil_setStorageAt', [probe.token, key, word])) === false) return false
+			if ((await readBalance(client, probe.token, probe.data)) !== BigInt(word)) return false
+		}
+		return true
 	})
 
 /**
@@ -133,9 +137,7 @@ export const dealErc20 = async (client, input) => {
 	const data = encodeFunctionData({ abi: balanceOfAbi, functionName: 'balanceOf', args: [input.holder] })
 	const previousBalance = await readBalance(client, input.token, data)
 	if (previousBalance === undefined) throw new Error(`${input.token} does not answer balanceOf(address) with a uint256`)
-	// Flip the lowest bit so the sentinel differs from the current balance and stays inside uint256.
-	const sentinel = amount === previousBalance ? amount ^ 1n : amount
-	const probe = { token: input.token, data, sentinel }
+	const probe = { token: input.token, data }
 	for (const candidate of await candidateKeys(client, { ...input, data })) {
 		if (!(await keyControlsBalance(client, probe, candidate.key))) continue
 		const balance = await writeVerified(client, { token: input.token, data, amount }, candidate.key)

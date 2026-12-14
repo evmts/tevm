@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { encodeAbiParameters, keccak256, toHex } from 'viem'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createSessionManager } from './createSessionManager.js'
 import { executeTool } from './executeTool.js'
@@ -64,6 +65,21 @@ describe('agent EVM tools', () => {
 		expect(sent).toMatchObject({ estimatedGas: expect.any(String), txHash: expect.stringMatching(/^0x/) })
 		await executeTool('evm_mine', { session }, sessions)
 		expect(await balanceOf(token, recipient)).toBe('11')
+	})
+
+	it('preserves both fields of a packed balance with discovery and an explicit slot', async () => {
+		const packed = await deploy('PackedToken')
+		const key = keccak256(encodeAbiParameters([{ type: 'address' }, { type: 'uint256' }], [bob, 0n]))
+		const read = () => rpc('eth_getStorageAt', [packed, key, 'latest'])
+		const initial = toHex(0x123n, { size: 32 })
+		expect(await read()).toBe(initial)
+		for (const override of [{}, { slot: '0' }]) {
+			for (const amount of ['7', '35']) {
+				const input = { session, token: packed, holder: bob, amount, ...override }
+				await expect(executeTool('evm_deal_erc20', input, sessions)).rejects.toThrow('Could not find')
+				expect(await read()).toBe(initial)
+			}
+		}
 	})
 
 	it('impersonates an address and stops impersonating it', async () => {
