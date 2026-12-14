@@ -1,6 +1,6 @@
 import { hexToBigInt } from 'viem'
 import { applyStateOverride } from './applyStateOverride.js'
-import { isExecutionRevert } from './isExecutionRevert.js'
+import { readExecutionRevert } from './readExecutionRevert.js'
 import { tevmCall } from './tevmCall.js'
 import { toRpcTransaction } from './toRpcTransaction.js'
 import { traceSimulateCall } from './traceSimulateCall.js'
@@ -24,14 +24,14 @@ async function executeCall(client, call, trace, accounts) {
 			await client.request({ method: 'eth_call', params: [toRpcTransaction(call), 'latest'] })
 		)
 	} catch (error) {
-		if (!isExecutionRevert(error)) throw error
-		const { message, data } = /** @type {{message: string; data?: import('viem').Hex}} */ (error)
+		const revert = readExecutionRevert(error)
+		if (!revert) throw error
 		return {
 			success: false,
 			returnData: '0x',
 			gasUsed: 0n,
 			logs: [],
-			error: { message, data: typeof data === 'string' && /^0x(?:[\da-fA-F]{2})*$/.test(data) ? data : '0x' },
+			error: revert,
 			...traces,
 		}
 	}
