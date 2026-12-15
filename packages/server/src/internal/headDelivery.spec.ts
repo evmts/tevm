@@ -1,4 +1,4 @@
-import type { EngineRequest, JsonValue } from '@tevm/node'
+import { createZevmEngine, type EngineRequest, type JsonValue } from '@tevm/node'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createRpcConnection } from './createRpcConnection.js'
 
@@ -120,21 +120,63 @@ it.each([false, true])(
 )
 
 it('still removes active filters when terminal cleanup fails again on close', async () => {
-	const { conn, removed } = await subscribe(
-		() => null,
-		async () => {
-			throw new Error('backend busy')
+	const engine = createZevmEngine()
+	let heads = ''
+	let backendBusy = true
+	let pending = ''
+	const messages: unknown[] = []
+	const conn = createRpcConnection(
+		{
+			rpc: engine.rpc,
+			request: async (request) => {
+				if (request.method === 'eth_getBlockByHash') throw new Error('header unavailable')
+				if (request.method === 'eth_uninstallFilter' && request.params?.[0] === heads) {
+					if (backendBusy) {
+						backendBusy = false
+						throw new Error('backend busy')
+					}
+					// The retry reaches the native registry but its response is lost.
+					await engine.request(request)
+					throw new Error('connection interrupted')
+				}
+				const result = await engine.request(request)
+				if (request.method === 'eth_newBlockFilter') heads = String(result)
+				if (request.method === 'eth_newPendingTransactionFilter') pending = String(result)
+				return result
+			},
 		},
+		(json) => messages.push(JSON.parse(json)),
 	)
 	try {
-		await vi.advanceTimersByTimeAsync(150)
-		expect(removed).toEqual(['0xf1'])
+		await conn.rpc(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_subscribe', params: ['newHeads'] }))
+		await conn.rpc(
+			JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'eth_subscribe', params: ['newPendingTransactions'] }),
+		)
+		const changes = (filter: string) => engine.request({ method: 'eth_getFilterChanges', params: [filter] })
+		expect(await changes(pending)).toEqual([])
+		await engine.request({ method: 'evm_mine' })
+		await vi.waitFor(
+			() =>
+				expect(messages.at(-1)).toMatchObject({
+					method: 'eth_subscription',
+					params: { subscription: '0x1', error: { code: -32000 } },
+				}),
+			{ timeout: 3000 },
+		)
+		expect(await changes(heads)).toEqual([])
+		expect(await changes(pending)).toEqual([])
+		const missing = { code: -32000, shortMessage: 'filter not found' }
 		await conn.close()
-		await conn.close()
-		expect(removed.sort()).toEqual(['0xf1', '0xf1', '0xf2'])
+		await expect(changes(heads)).rejects.toMatchObject(missing)
+		await expect(changes(pending)).rejects.toMatchObject(missing)
 		expect(vi.getTimerCount()).toBe(0)
+		const repeated: EngineRequest[] = []
+		engine.events.on('request', (request) => repeated.push(request))
+		await conn.close()
+		expect(repeated).toEqual([])
 	} finally {
 		await conn.close()
+		await engine.close()
 	}
 })
 
