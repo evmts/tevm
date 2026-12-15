@@ -40,6 +40,10 @@ export function createRpcConnection(engine, send, options = {}) {
 	let installing = 0
 	/** @type {Map<string, {kind: string; filter?: string; last?: string; heads?: HeadBatch}>} */
 	const subscriptions = new Map()
+	// A terminal header error stops delivery immediately. Keep ownership of its
+	// native filter through an in-flight uninstall and retry failures on close.
+	/** @type {Map<string, Promise<boolean>>} */
+	const retiring = new Map()
 	let nextId = 0
 	let closed = false
 	let polling = false
@@ -79,10 +83,14 @@ export function createRpcConnection(engine, send, options = {}) {
 					message: 'Unable to resolve newHeads block after 3 attempts',
 					data: { blockHash },
 				}
+				const cleanup = Promise.resolve()
+					.then(() => engine.request({ method: 'eth_uninstallFilter', params: [filter] }))
+					.then(() => true, isFilterNotFound)
+				retiring.set(filter, cleanup)
 				try {
 					send(JSON.stringify({ jsonrpc: '2.0', method: 'eth_subscription', params: { subscription: id, error } }))
 				} finally {
-					await engine.request({ method: 'eth_uninstallFilter', params: [filter] })
+					if (await cleanup) retiring.delete(filter)
 				}
 				return
 			}
@@ -173,7 +181,7 @@ export function createRpcConnection(engine, send, options = {}) {
 			if (params.length === 2 && (params[1] === null || typeof params[1] !== 'object' || Array.isArray(params[1])))
 				return invalidParams
 
-			if (subscriptions.size + installing >= maxSubscriptions)
+			if (subscriptions.size + retiring.size + installing >= maxSubscriptions)
 				return {
 					jsonrpc: '2.0',
 					id,
@@ -235,6 +243,11 @@ export function createRpcConnection(engine, send, options = {}) {
 			stopTimer()
 			const active = Array.from(subscriptions.values())
 			subscriptions.clear()
+			const pending = Array.from(retiring)
+			retiring.clear()
+			for (const [filter, cleanup] of pending) {
+				if (!(await cleanup)) await engine.request({ method: 'eth_uninstallFilter', params: [filter] }).catch(() => {})
+			}
 			for (const { filter } of active) {
 				if (filter) await engine.request({ method: 'eth_uninstallFilter', params: [filter] }).catch(() => {})
 			}

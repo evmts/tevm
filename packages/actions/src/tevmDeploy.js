@@ -8,8 +8,14 @@ import { tevmCall } from './tevmCall.js'
  * @returns {Promise<import('./TevmActions.js').CallResult & {createdAddress?: import('viem').Address}>}
  */
 export async function tevmDeploy(client, params) {
-	if (('to' in params && params.to !== undefined) || ('data' in params && params.data !== undefined)) {
-		throw new TypeError('Contract deployment accepts creation bytecode and constructor arguments. Omit to and data.')
+	if (
+		('to' in params && params.to !== undefined) ||
+		('data' in params && params.data !== undefined) ||
+		('code' in params && params.code !== undefined)
+	) {
+		throw new TypeError(
+			'Contract deployment accepts creation bytecode and constructor arguments. Omit to, data and code.',
+		)
 	}
 	const result = await tevmCall(client, {
 		...params,

@@ -285,6 +285,35 @@ describe('tevmSimulate tracing', () => {
 })
 
 describe('tevmSimulate edge cases', () => {
+	it.each([false, true])('stops snapshot impersonation after submission (fails %s)', async (fails) => {
+		const requests: EngineRequest[] = []
+		const failure = new Error('Submission failed')
+		const record = (request: EngineRequest) => {
+			requests.push(request)
+			if (fails && request.method === 'eth_sendTransaction') return Promise.reject(failure)
+			return engine.request(request)
+		}
+		const client = intercept({
+			eth_simulateV1: methodNotFound,
+			anvil_impersonateAccount: record,
+			eth_sendTransaction: record,
+			anvil_stopImpersonatingAccount: record,
+			evm_revert: record,
+		})
+		const simulation = tevmSimulate(client, {
+			calls: [{ from: outsider, to: recipient }],
+			stateOverride: { [outsider]: { balance: toHex(10n ** 18n) } },
+		})
+		if (fails) await expect(simulation).rejects.toBe(failure)
+		else await expect(simulation).resolves.toMatchObject({ success: true })
+		expect(requests).toEqual([
+			{ method: 'anvil_impersonateAccount', params: [outsider] },
+			{ method: 'eth_sendTransaction', params: [expect.objectContaining({ from: outsider, to: recipient })] },
+			{ method: 'anvil_stopImpersonatingAccount', params: [outsider] },
+			{ method: 'evm_revert', params: [expect.any(String)] },
+		])
+	})
+
 	it('requires eth_simulateV1 for historical blocks', async () => {
 		await expect(tevmSimulate(withoutSimulateV1(), { calls: [{ to: recipient }], blockTag: '0x0' })).rejects.toThrow(
 			'Simulating at block 0x0 requires eth_simulateV1',

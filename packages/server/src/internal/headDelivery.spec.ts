@@ -9,7 +9,10 @@ afterEach(() => {
 	vi.useRealTimers()
 })
 
-const subscribe = async (lookup: (hash: string) => JsonValue | Promise<JsonValue>) => {
+const subscribe = async (
+	lookup: (hash: string) => JsonValue | Promise<JsonValue>,
+	uninstallHead?: () => Promise<void>,
+) => {
 	const batches = [['0xaa', '0xbb'], ['0xcc']]
 	const lookups: string[] = []
 	const removed: JsonValue[] = []
@@ -25,7 +28,10 @@ const subscribe = async (lookup: (hash: string) => JsonValue | Promise<JsonValue
 				lookups.push(hash)
 				return lookup(hash)
 			}
-			if (method === 'eth_uninstallFilter') removed.push(params![0]!)
+			if (method === 'eth_uninstallFilter') {
+				removed.push(params![0]!)
+				if (params?.[0] === '0xf1') await uninstallHead?.()
+			}
 			return true
 		},
 	}
@@ -67,32 +73,70 @@ it.each(['throws', 'returns null'])('drains a head batch in order when the first
 	}
 })
 
-it('reports the first undeliverable hash once, removes its filter and keeps other subscriptions active', async () => {
-	const { conn, messages, lookups, removed } = await subscribe((hash) => (hash === '0xaa' ? { hash } : null))
-	try {
-		await vi.advanceTimersByTimeAsync(200)
-		expect(lookups).toEqual(['0xaa', '0xbb', '0xbb', '0xbb'])
-		expect(removed).toEqual(['0xf1'])
-		expect(messages).toEqual([
-			head('0xaa'),
-			pending,
-			pending,
-			{
-				jsonrpc: '2.0',
-				method: 'eth_subscription',
-				params: {
-					subscription: '0x1',
-					error: {
-						code: -32000,
-						message: 'Unable to resolve newHeads block after 3 attempts',
-						data: { blockHash: '0xbb' },
+it.each([false, true])(
+	'reports the missing hash once and retries only failed cleanup on close (uninstall fails: %s)',
+	async (fails) => {
+		let first = true
+		const { conn, messages, lookups, removed } = await subscribe(
+			(hash) => (hash === '0xaa' ? { hash } : null),
+			async () => {
+				if (fails && first) {
+					first = false
+					throw new Error('backend busy')
+				}
+			},
+		)
+		try {
+			await vi.advanceTimersByTimeAsync(200)
+			expect(lookups).toEqual(['0xaa', '0xbb', '0xbb', '0xbb'])
+			expect(removed).toEqual(['0xf1'])
+			expect(messages).toEqual([
+				head('0xaa'),
+				pending,
+				pending,
+				{
+					jsonrpc: '2.0',
+					method: 'eth_subscription',
+					params: {
+						subscription: '0x1',
+						error: {
+							code: -32000,
+							message: 'Unable to resolve newHeads block after 3 attempts',
+							data: { blockHash: '0xbb' },
+						},
 					},
 				},
-			},
-			pending,
-			pending,
-		])
+				pending,
+				pending,
+			])
+			await conn.close()
+			await conn.close()
+			expect(removed.sort()).toEqual(fails ? ['0xf1', '0xf1', '0xf2'] : ['0xf1', '0xf2'])
+			expect(vi.getTimerCount()).toBe(0)
+		} finally {
+			await conn.close()
+		}
+	},
+)
+
+it('retries a terminal uninstall that rejects while close is in progress', async () => {
+	const deferred = Promise.withResolvers<void>()
+	let attempts = 0
+	const { conn, removed } = await subscribe(
+		() => null,
+		async () => {
+			if (++attempts === 1) await deferred.promise
+		},
+	)
+	try {
+		await vi.advanceTimersByTimeAsync(150)
+		expect(removed).toEqual(['0xf1'])
+		const closing = conn.close()
+		deferred.reject(new Error('backend busy'))
+		await closing
+		expect(removed.sort()).toEqual(['0xf1', '0xf1', '0xf2'])
 	} finally {
+		deferred.resolve()
 		await conn.close()
 	}
 })

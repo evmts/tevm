@@ -5,7 +5,7 @@ import { createPublicClient, http } from 'viem'
 import { z } from 'zod'
 import RawOutput from '../components/RawOutput.js'
 import { formatJsonFailure, formatJsonSuccess } from '../utils/output.js'
-import { type CliSession, parseSessionBlockNumber, readSession, writeSession } from '../utils/session.js'
+import { type CliSession, lockSession, parseSessionBlockNumber, readSession, writeSession } from '../utils/session.js'
 
 export const description =
 	'Create or inspect a persistent local fork session\nExample: tevm session optimism --fork https://mainnet.optimism.io --json'
@@ -62,6 +62,7 @@ export default function Session({ args: [name], options }: Props) {
 	useEffect(() => {
 		let cancelled = false
 		const createOrReadSession = async (): Promise<void> => {
+			let release: (() => void) | undefined
 			try {
 				if (options.fork && options.local) {
 					throw new Error('Choose either --fork or --local, not both')
@@ -72,6 +73,8 @@ export default function Session({ args: [name], options }: Props) {
 				const requestedForkBlock = options.forkBlock
 					? parseSessionBlockNumber(options.forkBlock, 'forkBlock').toString()
 					: undefined
+				release = await lockSession(name)
+				if (cancelled) return
 				const existing = readSession(name)
 				if (existing) {
 					if (options.fork && existing.forkUrl !== options.fork) {
@@ -113,6 +116,8 @@ export default function Session({ args: [name], options }: Props) {
 					process.exitCode = 1
 					setState({ status: 'error', error: error instanceof Error ? error : new Error(String(error)) })
 				}
+			} finally {
+				release?.()
 			}
 		}
 		void createOrReadSession()

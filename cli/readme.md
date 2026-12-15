@@ -22,7 +22,7 @@ node cli/dist/cli.js call --session demo --queue --to 0x000000000000000000000000
 node cli/dist/cli.js mine --session demo --json
 ```
 
-`dump-state` writes a JSON-encoded native hex blob, which `load-state` restores. Sessions retain that blob and local height. Fork sessions retain their upstream URL and pinned block. ZEVM 0.2 starts at the upstream block number. A session pinned at 123 and mined twice reopens at 125.
+`dump-state` writes a JSON-encoded native hex blob, which `load-state` restores. Sessions retain that blob and local height. Commands sharing a session wait up to ten seconds for its lock before reading. After a crash, confirm that no command is using the session before removing the empty lock directory shown in the error. Fork sessions retain their upstream URL and pinned block. ZEVM 0.2 starts at the upstream block number. A session pinned at 123 and mined twice reopens at 125.
 
 Tracing returns native opcode steps, gas, output and failure status. JavaScript step callbacks, custom JavaScript precompiles, and direct state-manager mutation are retired. Unlocked native transaction submission currently uses legacy fees; typed transactions can be signed externally and submitted raw.
 

@@ -57,9 +57,13 @@ it('rejects call-only fields before sending a deployment request', async () => {
 			return []
 		},
 	}
-	for (const extra of [{ to: address }, { data: runtime }]) {
+	for (const extra of [{ to: address }, { data: runtime }, { code: runtime }, { code: '0x', addToMempool: true }]) {
 		await expect(tevmDeploy(client, { ...extra, bytecode: initcode, value: 7n })).rejects.toThrow(/deployment/i)
 	}
+	// @ts-expect-error Runtime code overrides are invalid even for simulated deployments.
+	await expect(tevmDeploy(client, { bytecode: initcode, code: runtime, addToBlockchain: false })).rejects.toThrow(
+		/deployment/i,
+	)
 	expect(requests).toEqual([])
 })
 
