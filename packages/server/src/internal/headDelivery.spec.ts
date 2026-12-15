@@ -119,6 +119,25 @@ it.each([false, true])(
 	},
 )
 
+it('still removes active filters when terminal cleanup fails again on close', async () => {
+	const { conn, removed } = await subscribe(
+		() => null,
+		async () => {
+			throw new Error('backend busy')
+		},
+	)
+	try {
+		await vi.advanceTimersByTimeAsync(150)
+		expect(removed).toEqual(['0xf1'])
+		await conn.close()
+		await conn.close()
+		expect(removed.sort()).toEqual(['0xf1', '0xf1', '0xf2'])
+		expect(vi.getTimerCount()).toBe(0)
+	} finally {
+		await conn.close()
+	}
+})
+
 it('retries a terminal uninstall that rejects while close is in progress', async () => {
 	const deferred = Promise.withResolvers<void>()
 	let attempts = 0
