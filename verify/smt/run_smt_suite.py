@@ -403,7 +403,7 @@ THEOREMS: Sequence[Theorem] = (
     ),
     Theorem(
         name="engine_options_pq_defaults_off",
-        title="When hardfork and postQuantum are omitted, the fields withheld from the backend are both off.",
+        title="With the automatic hardfork schedule, each flag defaults to off unless explicitly enabled.",
         pins=(Pin(RESOLVE, "resolveEngineOptions"),),
         declarations=bools("hardforkSet", "pqSet", "isBogota", "eipDefined", "eipValue", "preDefined", "preValue")
         + [
@@ -411,9 +411,12 @@ THEOREMS: Sequence[Theorem] = (
             define("enableEip8141", "Bool", "(ite (and pqSet eipDefined) eipValue isBogota)"),
             define("enablePqPrecompiles", "Bool", "(ite (and pqSet preDefined) preValue false)"),
         ],
-        # Without `hardfork` the resolved fork is 'osaka', which is not Bogota.
+        # An omitted hardfork leaves the backend schedule alone. The resolver reports 'auto',
+        # so neither Bogota alias can supply a default, even when postQuantum is present.
         hypotheses=["(=> (not hardforkSet) (not isBogota))"],
-        claim="(=> (not explicit) (and (not enableEip8141) (not enablePqPrecompiles)))",
+        claim="(and (=> (not explicit) (and (not enableEip8141) (not enablePqPrecompiles)))"
+        " (=> (not hardforkSet) (and (= enableEip8141 (and pqSet eipDefined eipValue))"
+        " (= enablePqPrecompiles (and pqSet preDefined preValue)))))",
     ),
     Theorem(
         name="fork_configured_exactly_once",

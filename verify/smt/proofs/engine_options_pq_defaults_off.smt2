@@ -1,5 +1,5 @@
 ; engine_options_pq_defaults_off
-; When hardfork and postQuantum are omitted, the fields withheld from the backend are both off.
+; With the automatic hardfork schedule, each flag defaults to off unless explicitly enabled.
 ; models: packages/node/src/resolveEngineOptions.js::resolveEngineOptions
 ; expected: unsat (hypotheses and the negated claim have no model)
 (set-logic ALL)
@@ -14,5 +14,5 @@
 (define-fun enableEip8141 () Bool (ite (and pqSet eipDefined) eipValue isBogota))
 (define-fun enablePqPrecompiles () Bool (ite (and pqSet preDefined) preValue false))
 (assert (=> (not hardforkSet) (not isBogota)))
-(assert (not (=> (not explicit) (and (not enableEip8141) (not enablePqPrecompiles)))))
+(assert (not (and (=> (not explicit) (and (not enableEip8141) (not enablePqPrecompiles))) (=> (not hardforkSet) (and (= enableEip8141 (and pqSet eipDefined eipValue)) (= enablePqPrecompiles (and pqSet preDefined preValue)))))))
 (check-sat)

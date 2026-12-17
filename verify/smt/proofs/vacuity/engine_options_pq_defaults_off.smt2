@@ -1,5 +1,5 @@
 ; engine_options_pq_defaults_off (vacuity)
-; When hardfork and postQuantum are omitted, the fields withheld from the backend are both off.
+; With the automatic hardfork schedule, each flag defaults to off unless explicitly enabled.
 ; models: packages/node/src/resolveEngineOptions.js::resolveEngineOptions
 ; expected: sat (the hypotheses are consistent)
 (set-logic ALL)
