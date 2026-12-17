@@ -40,7 +40,7 @@ assert(
 	workspace.includes("S.Mise({ config: S.file('//mise.toml') })"),
 	'WORKSPACE.ts must declare mise.toml as the S.Mise layer',
 )
-for (const tool of ['bun', 'foundry', 'zig']) {
+for (const tool of ['bun', 'foundry', 'uv', 'zig']) {
 	assert(new RegExp(`^${tool}\\s*=\\s*"[^"]+"`, 'm').test(miseConfig), `mise.toml must pin ${tool}`)
 }
 assert(
