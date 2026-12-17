@@ -126,5 +126,5 @@
 		],
 		"testing": ["configsWorkspace", "default"]
 	},
-	"nxCloudAccessToken": "MDdkNmQwZWEtOGYwNy00ZjhkLWI5NGMtNjBiNGExY2Q5MzI2fHJlYWQ="
+	"neverConnectToCloud": true
 }

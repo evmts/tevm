@@ -71,7 +71,7 @@ const docsLlmsInputs = S.Filegroup({
 const policyLint = S.Shell.Test({
 	bin: S.Runtime.bin,
 	args: ['scripts/factory/check-policy.mjs'],
-	data: [policy, issueForms, conventions, scripts, S.file('//.github/workflows/factory-issue.yml')],
+	data: [policy, issueForms, conventions, scripts, S.file('//nx.json'), S.file('//.github/workflows/factory-issue.yml')],
 })
 
 const queueLint = S.Shell.Test({

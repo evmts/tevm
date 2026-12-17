@@ -8,6 +8,7 @@ const policy = await readPolicy()
 const schema = await readJson(resolve(repositoryRoot, 'factory/schemas/issue-intake.schema.json'))
 const planSchema = await readJson(resolve(repositoryRoot, 'factory/schemas/issue-plan.schema.json'))
 const packageJson = await readJson(resolve(repositoryRoot, 'package.json'))
+const nx = await readJson(resolve(repositoryRoot, 'nx.json'))
 const workspace = await readFile(resolve(repositoryRoot, 'WORKSPACE.ts'), 'utf8')
 const smithersTypes = await readFile(resolve(repositoryRoot, 'smithers.d.ts'), 'utf8')
 const labels = await readFile(resolve(repositoryRoot, '.github/labels.yml'), 'utf8')
@@ -17,6 +18,8 @@ const configureWorkflow = await readFile(resolve(repositoryRoot, '.github/workfl
 const intakeWorkflow = await readFile(resolve(repositoryRoot, '.github/workflows/factory-intake.yml'), 'utf8')
 const issueWorkflow = await readFile(resolve(repositoryRoot, '.github/workflows/factory-issue.yml'), 'utf8')
 
+// Scheduled workflows invoke Nx directly without the Smithers targets' NX_NO_CLOUD environment.
+assert(nx.neverConnectToCloud === true && !('nxCloudAccessToken' in nx), 'Keep remote caching in Smithers and Nx local')
 assert(policy.schemaVersion === 1, 'factory/policy.json must use schemaVersion 1')
 assert(/^[0-9a-f]{40}$/.test(policy.toolchain.flows.revision), 'Flows revision must be a full Git SHA')
 assert(policy.toolchain.zevm.localPath === '../zevm', 'ZEVM must resolve to the maintained sibling repository')
