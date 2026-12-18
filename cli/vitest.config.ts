@@ -9,6 +9,13 @@ export default defineConfig({
 			include: ['src/**/*.{js,ts,tsx}'],
 			exclude: ['src/**/*.{spec,test}.{ts,tsx}', 'src/tests/**'],
 			reporter: ['text', 'json-summary'],
+			thresholds: {
+				autoUpdate: false,
+				lines: 48,
+				functions: 42,
+				branches: 43,
+				statements: 48,
+			},
 		},
 	},
 })

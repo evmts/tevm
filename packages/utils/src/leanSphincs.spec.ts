@@ -31,6 +31,9 @@ describe('LeanSphincs core and tree edge cases', () => {
 		expect(ctx.view1.getUint32(off + 13, false)).toBe(0x01020304)
 		expect(ctx.view1.getUint32(off + 17, false)).toBe(0x07) // chain / height
 		expect(ctx.view1.getUint32(off + 21, false)).toBe(0x11223344)
+
+		writeAdrs(ctx.buf1, ctx.view1, 0x01, 0, undefined, 0, 0, 0)
+		expect(ctx.view1.getBigUint64(off + 5, false)).toBe(0n)
 	})
 
 	it('signs and verifies empty messages and rejects cross-key or cross-preset verification', () => {

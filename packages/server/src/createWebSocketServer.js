@@ -82,7 +82,6 @@ export function createWebSocketServer(client, server, options = {}) {
 		)
 			.then(() => queue)
 			.then(() => connection.close())
-			.catch(() => {})
 		cleanups.add(cleanup)
 		void cleanup.finally(() => cleanups.delete(cleanup))
 	})

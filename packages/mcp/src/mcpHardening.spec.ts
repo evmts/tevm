@@ -15,6 +15,7 @@ import {
 import { loadProjectRemappings } from './loadProjectRemappings.js'
 import { netAssetChanges } from './netAssetChanges.js'
 import { resolveFunction } from './resolveFunction.js'
+import { validateForkUrl } from './validateForkUrl.js'
 
 const SESSION = '11111111-1111-4111-8111-111111111111'
 const ADDR = '0x0000000000000000000000000000000000000123'
@@ -318,5 +319,22 @@ describe('MCP compiler, TOML/symlink, JSON, ABI, and schema hardening', () => {
 		const err = new SnapshotRestoreError('0x9', { reason: 'evicted' })
 		expect(err).toBeInstanceOf(SnapshotRestoreError)
 		expect(err.meta).toEqual({ snapshotId: '0x9', reason: 'evicted' })
+
+		// Exercise IPv4-mapped IPv6, NAT64, CGNAT, trailing-dot metadata, and URL policy branches directly.
+		expect(() => validateForkUrl('not-a-url', { allowPrivateForkUrls: true })).toThrow(/Invalid fork URL/)
+		expect(() => validateForkUrl('ftp://eth.llamarpc.com', { allowPrivateForkUrls: true })).toThrow(/http or https/)
+		expect(() => validateForkUrl('https://u:p@eth.llamarpc.com', { allowPrivateForkUrls: true })).toThrow(/credentials/)
+		expect(() => validateForkUrl('https://eth.llamarpc.com/#frag', { allowPrivateForkUrls: true })).toThrow(/fragments/)
+		expect(() => validateForkUrl('http://[::ffff:169.254.169.254]', { allowPrivateForkUrls: true })).toThrow(/metadata/)
+		expect(() => validateForkUrl('http://[64:ff9b::169.254.169.254]', { allowPrivateForkUrls: true })).toThrow(
+			/metadata/,
+		)
+		expect(() => validateForkUrl('http://[64:ff9b::]', { allowPrivateForkUrls: false })).toThrow(/blocked/)
+		expect(() => validateForkUrl('http://[64:ff9b::1]', { allowPrivateForkUrls: false })).toThrow(/blocked/)
+		expect(() => validateForkUrl('http://[::ffff:127.0.0.1]', { allowPrivateForkUrls: false })).toThrow(/blocked/)
+		expect(() => validateForkUrl('http://100.64.0.1', { allowPrivateForkUrls: false })).toThrow(/blocked/)
+		expect(() => validateForkUrl('http://[fc00::1]', { allowPrivateForkUrls: false })).toThrow(/blocked/)
+		expect(() => validateForkUrl('http://[2001:4860:4860::8888]', { allowPrivateForkUrls: false })).not.toThrow()
+		expect(() => validateForkUrl('https://eth.llamarpc.com', { allowPrivateForkUrls: false })).not.toThrow()
 	})
 })

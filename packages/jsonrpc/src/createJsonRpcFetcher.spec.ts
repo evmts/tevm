@@ -1,3 +1,4 @@
+import { RpcError, RpcRequestError } from 'viem'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createJsonRpcFetcher } from './index.js'
 
@@ -286,4 +287,87 @@ it('keeps the error envelope when reading provider diagnostics throws', async ()
 		id: 0,
 		error: { code: -32603, message: 'failure' },
 	})
+})
+
+it('survives hostile throwing cause/code/message getters and normalizes primitive data types', async () => {
+	const throwingCause = Object.create(RpcRequestError.prototype)
+	Object.defineProperty(throwingCause, 'cause', {
+		get() {
+			throw new Error('boom cause')
+		},
+	})
+	Object.defineProperty(throwingCause, 'message', {
+		get() {
+			throw new Error('boom message')
+		},
+	})
+	Object.defineProperty(throwingCause, 'code', {
+		get() {
+			throw new Error('boom code')
+		},
+	})
+	const fetcher = createJsonRpcFetcher({
+		request: async () => {
+			throw throwingCause
+		},
+	})
+	expect(await fetcher.request({ jsonrpc: '2.0', method: 'eth_call', id: 1, params: [] })).toEqual({
+		jsonrpc: '2.0',
+		method: 'eth_call',
+		id: 1,
+		error: { code: -32000, message: 'Unknown error in jsonrpc request' },
+	})
+
+	const throwingRpcErr = Object.create(RpcError.prototype)
+	Object.defineProperty(throwingRpcErr, 'cause', {
+		get() {
+			throw new Error('rpc cause boom')
+		},
+	})
+	Object.defineProperty(throwingRpcErr, 'message', { value: 'fallback msg' })
+	const fetcher2 = createJsonRpcFetcher({
+		request: async () => {
+			throw throwingRpcErr
+		},
+	})
+	expect(await fetcher2.request({ jsonrpc: '2.0', method: 'eth_call', id: 2, params: [] })).toEqual({
+		jsonrpc: '2.0',
+		method: 'eth_call',
+		id: 2,
+		error: { code: -32000, message: 'fallback msg' },
+	})
+
+	const codelessNonStringMsg = createJsonRpcFetcher({
+		request: async () => {
+			throw { message: 123 }
+		},
+	})
+	expect(await codelessNonStringMsg.request({ jsonrpc: '2.0', method: 'eth_call', id: 4, params: [] })).toEqual({
+		jsonrpc: '2.0',
+		method: 'eth_call',
+		id: 4,
+		error: { code: -32000, message: 'Unknown error in jsonrpc request' },
+	})
+
+	for (const [data, expected] of [
+		[null, { data: null }],
+		[true, { data: true }],
+		['0x1234', { data: '0x1234' }],
+		[42, { data: 42 }],
+		[Number.POSITIVE_INFINITY, {}],
+		[99n, { data: '99' }],
+	] as const) {
+		const f = createJsonRpcFetcher({
+			request: async () => {
+				throw { code: -0, message: 'zero', data }
+			},
+		})
+		const res = await f.request({ jsonrpc: '2.0', method: 'eth_call', id: 3, params: [] })
+		expect(res).toEqual({
+			jsonrpc: '2.0',
+			method: 'eth_call',
+			id: 3,
+			error: { code: 0, message: 'zero', ...expected },
+		})
+	}
 })

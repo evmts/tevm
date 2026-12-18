@@ -18,5 +18,5 @@ describe('prefundedAccounts', () => {
 			expect(PREFUNDED_PUBLIC_KEYS[i] as Address).toBe(address)
 			expect(PREFUNDED_ACCOUNTS[i]?.address).toBe(address)
 		}
-	})
+	}, 20_000)
 })

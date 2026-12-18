@@ -26,7 +26,6 @@ const isJsSpace = (code) =>
  * @param {string} slice
  */
 const appendPart = (state, slice) => {
-	if (slice.length === 0) return
 	let bytes = Buffer.byteLength(slice, 'utf8')
 	const first = slice.charCodeAt(0)
 	if (state.endsHighSurrogate && first >= 0xdc00 && first <= 0xdfff) bytes -= 2
@@ -39,17 +38,12 @@ const appendPart = (state, slice) => {
 /**
  * Join accumulated slices into one string and reset the buffer.
  * @param {{ parts: string[]; pendingBytes: number; endsHighSurrogate: boolean }} state
- * @param {string} [tail]
+ * @param {string} tail
  * @returns {string}
  */
-const flushParts = (state, tail = '') => {
-	let result
-	if (state.parts.length === 0) result = tail
-	else if (state.parts.length === 1 && tail === '') result = /** @type {string} */ (state.parts[0])
-	else {
-		if (tail !== '') state.parts.push(tail)
-		result = state.parts.join('')
-	}
+const flushParts = (state, tail) => {
+	if (tail !== '') state.parts.push(tail)
+	const result = state.parts.length === 1 ? /** @type {string} */ (state.parts[0]) : state.parts.join('')
 	state.parts.length = 0
 	state.pendingBytes = 0
 	state.endsHighSurrogate = false

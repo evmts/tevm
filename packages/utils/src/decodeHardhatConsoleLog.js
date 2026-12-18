@@ -53,8 +53,7 @@ const buildSelectorTable = () => {
 		table.set(literalSelector(signature), entry)
 		const legacy = `${name}(${types.map((type) => type.replace(/^(u?int)256$/, '$1')).join(',')})`
 		if (legacy !== signature) {
-			const legacySelector = literalSelector(legacy)
-			if (!table.has(legacySelector)) table.set(legacySelector, entry)
+			table.set(literalSelector(legacy), entry)
 		}
 	}
 	return table

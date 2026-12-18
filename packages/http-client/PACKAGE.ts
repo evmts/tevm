@@ -17,6 +17,7 @@ const packageJson = S.file('package.json')
 const tsconfig = S.file('tsconfig.json')
 const tsupConfig = S.file('tsup.config.js')
 const typedocConfig = S.file('typedoc.json')
+const vitestConfig = S.file('vitest.config.ts')
 const biomeConfig = S.file('biome.json')
 const rootBiomeConfig = S.file('//biome.json')
 
@@ -71,7 +72,7 @@ const typecheck = Shell.Test({
 const test = Shell.Test({
 	bin: S.NodeModule.Bin('vitest'),
 	args: ['run'],
-	data: [srcs, tests, deps, tsconfig],
+	data: [srcs, tests, deps, vitestConfig, tsconfig],
 	sandbox: { network: 'loopback' },
 })
 
@@ -79,9 +80,11 @@ const test = Shell.Test({
 const testCoverage = Shell.Test({
 	bin: S.NodeModule.Bin('vitest'),
 	args: ['run', '--coverage'],
-	data: [srcs, tests, deps, tsconfig],
+	data: [srcs, tests, deps, vitestConfig, tsconfig],
 	sandbox: { network: 'loopback' },
 })
+
+const coverageGate = S.Alias(testCoverage)
 
 // generate:docs.
 const docs = Shell.Build({
@@ -136,7 +139,7 @@ const clean = S.Clean({
 })
 
 const check = S.Suite({
-	tests: [lint, typecheck, test, depsLint, packageLint],
+	tests: [lint, typecheck, test, coverageGate, depsLint, packageLint],
 })
 
 // Not targets: `all` is a meta script that chains the others; `build` is the
@@ -156,6 +159,7 @@ export const Package = S.Package({
 		build,
 		check,
 		clean,
+		coverageGate,
 		declarations,
 		depsLint,
 		docs,

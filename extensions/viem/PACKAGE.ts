@@ -78,6 +78,8 @@ const testCoverage = Shell.Test({
 	data: [srcs, tests, deps, vitestConfig, tsconfig],
 })
 
+const coverageGate = S.Alias(testCoverage)
+
 const docs = Shell.Build({
 	bin: S.NodeModule.Bin('typedoc'),
 	data: [srcs, deps, typedocConfig, packageJson],
@@ -126,7 +128,7 @@ const clean = S.Clean({
 })
 
 const check = S.Suite({
-	tests: [lint, typecheck, test, depsLint, packageLint],
+	tests: [lint, typecheck, test, coverageGate, depsLint, packageLint],
 })
 
 const bench = vitestBench('extensions/viem', {
@@ -141,6 +143,7 @@ export const Package = S.Package({
 		build,
 		check,
 		clean,
+		coverageGate,
 		declarations,
 		depsLint,
 		docs,

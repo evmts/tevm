@@ -118,7 +118,7 @@ code {
 		color 140ms ease;
 }
 
-.tevm-sidebar nav > a span {
+.tevm-sidebar :where(nav > a) span {
 	color: #ee3f98;
 	font-family: var(--font-mono, monospace);
 	font-size: 9px;
@@ -282,13 +282,13 @@ code {
 	letter-spacing: -0.065em;
 }
 
-.tevm-hero h1 span {
+.tevm-hero :where(h1) span {
 	position: relative;
 	color: var(--brand);
 	font-style: italic;
 }
 
-.tevm-hero h1 span::after {
+.tevm-hero :where(h1) span::after {
 	position: absolute;
 	right: 0.02em;
 	bottom: -0.04em;
@@ -763,7 +763,7 @@ code {
 		padding: 0 9px;
 	}
 
-	.tevm-sidebar nav > a span {
+	.tevm-sidebar :where(nav > a) span {
 		display: none;
 	}
 

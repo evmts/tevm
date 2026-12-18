@@ -54,4 +54,9 @@ describe(eventsFactory.name, () => {
 		const events = eventsFactory({ events: [] })
 		expect(Object.keys(events)).toHaveLength(0)
 	})
+
+	it('should ignore non-event entries in a mixed ABI passed directly to eventsFactory', () => {
+		const events = eventsFactory({ events: dummyAbi })
+		expect(Object.keys(events)).toEqual(['exampleEvent'])
+	})
 })

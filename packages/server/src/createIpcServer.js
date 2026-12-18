@@ -81,7 +81,6 @@ export function createIpcServer(client, options = {}, limits = {}) {
 		)
 			.then(() => queue)
 			.then(() => connection.close())
-			.catch(() => {})
 		cleanups.add(cleanup)
 		void cleanup.finally(() => cleanups.delete(cleanup))
 	})

@@ -1,5 +1,6 @@
 import { DefensiveNullCheckError } from '@tevm/errors'
 import { describe, expect, it } from 'vitest'
+import { bigintToMinimalBytes } from './frameTransactionCodec.js'
 import {
 	decodeHardhatConsoleLog,
 	Eip8288Claim,
@@ -263,6 +264,12 @@ describe('@tevm/utils hardening contracts', () => {
 			expect(() => FrameTransaction.deserialize(rlpWrap([empty, empty, addr20, empty, empty, [], []]))).toThrow(
 				RangeError,
 			)
+			expect(() =>
+				FrameTransaction.deserialize(
+					rlpWrap([empty, empty, new Uint8Array(19).fill(0x11), empty, empty, [validFrame], []]),
+				),
+			).toThrow(RangeError)
+			expect(() => bigintToMinimalBytes(-1n)).toThrow(RangeError)
 		})
 
 		it('round-trips maximum EIP-8250 keyed nonceKey (uint192) and nonce (uint64) across serialize and deserialize', () => {
