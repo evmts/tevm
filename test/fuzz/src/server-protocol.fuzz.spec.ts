@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { createMemoryClient } from '@tevm/memory-client'
 import { createZevmEngine } from '@tevm/node'
 import { createHttpHandler, createIpcServer, createServer } from '@tevm/server'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error ws types are resolved in server package; raw runtime constructor used for socket fuzzing
 import { WebSocket } from 'ws'
@@ -38,7 +38,7 @@ const feedChunked = (input: string, cutPoints: number[]): [string[], string] => 
 }
 
 describe('@tevm/server protocol, framing, HTTP, WebSocket, and IPC fuzzing', () => {
-	it('fuzz: extractJsonRpcFrames never throws and satisfies exact chunk-splitting invariance', () => {
+	it('fuzz: extractJsonRpcFrames never throws and satisfies exact chunk-splitting invariance', async () => {
 		const validFrameArb = fc
 			.record({
 				jsonrpc: fc.constant('2.0'),
@@ -51,7 +51,7 @@ describe('@tevm/server protocol, framing, HTTP, WebSocket, and IPC fuzzing', () 
 			.map((obj) => JSON.stringify(obj))
 
 		// 1) Valid concatenated / whitespace-separated JSON-RPC frames MUST extract cleanly regardless of chunking.
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.array(validFrameArb, { minLength: 1, maxLength: 8 }),
 				fc.array(fc.constantFrom('', ' ', '\n', '\r\n', '\t  \n'), { minLength: 1, maxLength: 8 }),
@@ -72,7 +72,7 @@ describe('@tevm/server protocol, framing, HTTP, WebSocket, and IPC fuzzing', () 
 
 		// 2) Arbitrary adversarial strings (malformed braces, escapes, unicode, garbage) MUST never throw
 		// and MUST satisfy exact chunk-splitting invariance.
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				adversarialJsonStringArb,
 				fc.array(fc.integer({ min: 1, max: 256 }), { maxLength: 16 }),

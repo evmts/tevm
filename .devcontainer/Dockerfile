@@ -1,6 +1,6 @@
 # See https://containers.dev/
-ARG VARIANT="bullseye"
-FROM mcr.microsoft.com/vscode/devcontainers/javascript-node:18-${VARIANT}
+ARG VARIANT="bookworm"
+FROM node:26.15.1-${VARIANT}
 
 # https://code.visualstudio.com/remote/advancedcontainers/reduce-docker-warnings
 ENV APT_KEY_DONT_WARN_ON_DANGEROUS_USAGE=DontWarn
@@ -26,7 +26,7 @@ RUN forge build
 SHELL ["/bin/bash", "-c"]
 
 # Install dependencies
-RUN npm install --global pnpm@8.6.0 && \
+RUN npm install --global pnpm@12.30.1 && \
   SHELL=bash pnpm setup && \
   source /root/.bashrc && \
   pnpm config set store-dir /root/.local/share/pnpm/store && \

@@ -25,7 +25,7 @@ Tevm is an ethereum development toolkit that offers
 - A powerful solidity scripting environment akin to [foundry scripts](https://book.getfoundry.sh/guides/scripting-with-solidity)
 - Build tooling to create a smooth interface between your Solidity scripts and TypeScript code
 
-Use Node.js 24 for the native client. Browser applications can connect to a running Tevm server with a viem HTTP transport.
+Use Node.js 26 for the native client. Browser applications can connect to a running Tevm server with a viem HTTP transport.
 
 ## Try it out
 

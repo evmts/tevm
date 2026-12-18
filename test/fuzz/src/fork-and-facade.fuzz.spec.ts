@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import { createMemoryClient } from '@tevm/memory-client'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import * as tevmRoot from 'tevm'
 import { getAddress, toHex } from 'viem'
 import { describe, expect, it } from 'vitest'

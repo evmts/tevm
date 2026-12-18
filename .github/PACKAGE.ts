@@ -25,8 +25,6 @@ const releaseSteps = (prerelease: boolean): Steps => [
 		with: { version: 'pnpm release:version', publish: 'pnpm release:publish' },
 		env: {
 			GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}',
-			NPM_TOKEN: '${{ secrets.NPM_TOKEN }}',
-			NODE_AUTH_TOKEN: '${{ secrets.NPM_TOKEN }}',
 			NPM_CONFIG_PROVENANCE: 'true',
 		},
 	},
@@ -243,8 +241,6 @@ const snapshot = S.Github.Workflow({
 		{
 			run: 'pnpm exec smthrs target //:snapshot',
 			env: {
-				NPM_TOKEN: '${{ secrets.NPM_TOKEN }}',
-				NODE_AUTH_TOKEN: '${{ secrets.NPM_TOKEN }}',
 				GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}',
 				NPM_CONFIG_PROVENANCE: 'true',
 			},

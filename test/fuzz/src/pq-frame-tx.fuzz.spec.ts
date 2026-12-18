@@ -11,7 +11,7 @@ import {
 	MlKem768,
 	MlKem1024,
 } from '@tevm/utils'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import type { Hex } from 'viem'
 import { describe, expect, it } from 'vitest'
 import { addressArb, bytes32Arb } from './arbitraries.js'
@@ -47,8 +47,8 @@ const frameTxInputArb = fc.record({
 })
 
 describe('@tevm/utils EIP-8141 FrameTransaction, EIP-8288 claims, and post-quantum crypto fuzzing', () => {
-	it('fuzz: Eip8288Claim encode/decode round-trips exactly and rejects invalid lengths, schemes, and hex', () => {
-		fc.assert(
+	it('fuzz: Eip8288Claim encode/decode round-trips exactly and rejects invalid lengths, schemes, and hex', async () => {
+		await fc.assert(
 			fc.property(claimArb, (claim) => {
 				const encoded = Eip8288Claim.encode(claim)
 				expect(encoded.length).toBe(65)
@@ -62,7 +62,7 @@ describe('@tevm/utils EIP-8141 FrameTransaction, EIP-8288 claims, and post-quant
 			fcParams('pure', { numRuns: 300 }),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.uint8Array({ minLength: 0, maxLength: 128 }).filter((b) => b.length !== 65),
 				(badBytes) => {
@@ -72,7 +72,7 @@ describe('@tevm/utils EIP-8141 FrameTransaction, EIP-8288 claims, and post-quant
 			fcParams('pure', { numRuns: 150 }),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.oneof(fc.integer({ min: -1000, max: -1 }), fc.integer({ min: 256, max: 10000 }), fc.constant(Number.NaN)),
 				bytes32Arb,
@@ -85,8 +85,8 @@ describe('@tevm/utils EIP-8141 FrameTransaction, EIP-8288 claims, and post-quant
 		)
 	})
 
-	it('fuzz: FrameTransaction keyed nonce bijection, serialize/deserialize round-trip, and verify-frame signing hash masking', () => {
-		fc.assert(
+	it('fuzz: FrameTransaction keyed nonce bijection, serialize/deserialize round-trip, and verify-frame signing hash masking', async () => {
+		await fc.assert(
 			fc.property(u192Arb, u64Arb, (nonceKey, sequence) => {
 				const encoded = FrameTransaction.encodeKeyedNonce(nonceKey, sequence)
 				const decoded = FrameTransaction.decodeKeyedNonce(encoded)
@@ -95,7 +95,7 @@ describe('@tevm/utils EIP-8141 FrameTransaction, EIP-8288 claims, and post-quant
 			fcParams('pure', { numRuns: 300 }),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(frameTxInputArb, fc.uint8Array({ minLength: 1, maxLength: 64 }), (input, altVerifyData) => {
 				const tx = FrameTransaction.create(input)
 				const raw = FrameTransaction.serialize(tx)
@@ -122,7 +122,7 @@ describe('@tevm/utils EIP-8141 FrameTransaction, EIP-8288 claims, and post-quant
 		)
 	})
 
-	it('fuzz: FrameTransaction.deserialize rejects hostile arbitrary byte streams cleanly without crashing or accepting malformed frames', () => {
+	it('fuzz: FrameTransaction.deserialize rejects hostile arbitrary byte streams cleanly without crashing or accepting malformed frames', async () => {
 		const hostileBytesArb = fc.oneof(
 			fc.uint8Array({ minLength: 0, maxLength: 256 }),
 			fc.uint8Array({ minLength: 0, maxLength: 255 }).map((rest) => {
@@ -133,7 +133,7 @@ describe('@tevm/utils EIP-8141 FrameTransaction, EIP-8288 claims, and post-quant
 			}),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(hostileBytesArb, (bytes) => {
 				try {
 					const parsed = FrameTransaction.deserialize(bytes)
@@ -151,9 +151,9 @@ describe('@tevm/utils EIP-8141 FrameTransaction, EIP-8288 claims, and post-quant
 		)
 	})
 
-	it('fuzz: FIPS-204 ML-DSA-44/65/87 sign/verify round-trips, rejects tampered signatures/messages, and validates key lengths', () => {
+	it('fuzz: FIPS-204 ML-DSA-44/65/87 sign/verify round-trips, rejects tampered signatures/messages, and validates key lengths', async () => {
 		const schemeArb = fc.constantFrom(MlDsa44, MlDsa65, MlDsa87)
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				schemeArb,
 				fc.uint8Array({ minLength: 32, maxLength: 32 }),
@@ -182,7 +182,7 @@ describe('@tevm/utils EIP-8141 FrameTransaction, EIP-8288 claims, and post-quant
 			fcParams('io', { numRuns: 24 }),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				schemeArb,
 				fc.uint8Array({ minLength: 0, maxLength: 64 }).filter((b) => b.length !== 32),
@@ -194,9 +194,9 @@ describe('@tevm/utils EIP-8141 FrameTransaction, EIP-8288 claims, and post-quant
 		)
 	})
 
-	it('fuzz: FIPS-203 ML-KEM-512/768/1024 encapsulate/decapsulate recovers identical shared secrets and rejects bad lengths', () => {
+	it('fuzz: FIPS-203 ML-KEM-512/768/1024 encapsulate/decapsulate recovers identical shared secrets and rejects bad lengths', async () => {
 		const kemArb = fc.constantFrom(MlKem512, MlKem768, MlKem1024)
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				kemArb,
 				fc.uint8Array({ minLength: 64, maxLength: 64 }),
@@ -215,7 +215,7 @@ describe('@tevm/utils EIP-8141 FrameTransaction, EIP-8288 claims, and post-quant
 			fcParams('io', { numRuns: 30 }),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(kemArb, fc.uint8Array({ minLength: 0, maxLength: 48 }), (kem, badBytes) => {
 				expect(() => kem.keygen(badBytes)).toThrow(RangeError)
 				expect(() => kem.encapsulate(badBytes)).toThrow(RangeError)
@@ -225,8 +225,8 @@ describe('@tevm/utils EIP-8141 FrameTransaction, EIP-8288 claims, and post-quant
 		)
 	})
 
-	it('fuzz: LeanSphincs rejects invalid seeds, secret keys, public keys, presets, and malformed signatures cleanly', () => {
-		fc.assert(
+	it('fuzz: LeanSphincs rejects invalid seeds, secret keys, public keys, presets, and malformed signatures cleanly', async () => {
+		await fc.assert(
 			fc.property(
 				fc.uint8Array({ minLength: 0, maxLength: 96 }).filter((b) => b.length !== LeanSphincs.SEED_LENGTH),
 				(badSeed) => {
@@ -236,7 +236,7 @@ describe('@tevm/utils EIP-8141 FrameTransaction, EIP-8288 claims, and post-quant
 			fcParams('pure', { numRuns: 60 }),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.uint8Array({ minLength: 0, maxLength: 128 }),
 				fc.uint8Array({ minLength: 0, maxLength: 64 }),

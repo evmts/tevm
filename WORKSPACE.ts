@@ -7,7 +7,7 @@ const packageJson = S.file('//package.json')
 const lockfile = S.file('//pnpm-lock.yaml')
 const workspaceConfig = S.file('//pnpm-workspace.yaml')
 
-// engines.node (^24) comes from the manifest; .nvmrc pins the exact release
+// engines.node (^26.15.1) comes from the manifest; .nvmrc pins the exact release
 // CI installs. Current Flows accepts one runtime authority, so the graph uses
 // the compatible manifest range while factory policy and preflight enforce
 // the exact .nvmrc release. flake.nix is not an authority here.
@@ -17,8 +17,8 @@ const runtime = S.Runtime.Node({ manifest: packageJson })
 // through it, several packages test with `bun test`, and two packages preload
 // the tevm bun plugin from bunfig.toml. The version is the one
 // .github/actions/setup pins. Targets reach it as S.Runtime.Bun.bin.
-// packageManager pins pnpm@10.33.4. pnpm-workspace.yaml carries the package
-// globs and onlyBuiltDependencies; passing it makes those graph inputs.
+// packageManager pins pnpm@12.30.1. pnpm-workspace.yaml carries the package
+// globs and allowBuilds; passing it makes those graph inputs.
 const packageManager = S.PackageManager.Pnpm({
 	manifest: packageJson,
 	lockfile,
@@ -79,7 +79,7 @@ const agents = S.Agents({
 
 // Sandboxing is the default: a target's process is confined to the workspace
 // with no network unless it declares otherwise. The docker sandbox builds the
-// repo's own Dockerfile (node 24, rust, bun, zig) for targets that need the
+// repo's own Dockerfile (node 26, rust, bun, zig) for targets that need the
 // full native toolchain on a host without it.
 const sandboxes = S.Sandboxes({
 	default: S.Sandbox.Bubblewrap(),
