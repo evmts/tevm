@@ -12,7 +12,7 @@
  *   or a mode-600 file only.
  */
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
-import { readFile, stat } from 'node:fs/promises'
+import { open } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -159,13 +159,19 @@ export function mintOneTimeToken(options) {
  * @param {{
  *   token: string,
  *   secret: string,
- *   replayStore: Set<string>,
+ *   replayStore: Set<string> | Map<string, number>,
  *   requiredScope?: string,
  *   nowMs?: number
  * }} options
  */
 export function verifyAndConsumeOneTimeToken(options) {
 	const { token, secret, replayStore, requiredScope, nowMs = Date.now() } = options
+	if (typeof secret !== 'string' || secret.length < 32) {
+		throw new SandboxAuthError(
+			'weak_secret',
+			'Signing secret must be at least 32 characters (from env or mode-600 file)',
+		)
+	}
 	if (typeof token !== 'string' || !token.startsWith(TOKEN_PREFIX)) {
 		throw new SandboxAuthError('malformed_token', 'Token must begin with smthrs_ot_')
 	}
@@ -189,39 +195,85 @@ export function verifyAndConsumeOneTimeToken(options) {
 	} catch {
 		throw new SandboxAuthError('malformed_claims', 'Token claims are not valid JSON')
 	}
-	if (claims?.v !== 1 || typeof claims.jti !== 'string' || typeof claims.exp !== 'number') {
-		throw new SandboxAuthError('malformed_claims', 'Token claims missing required v/jti/exp fields')
+	if (
+		claims?.v !== 1 ||
+		typeof claims.jti !== 'string' ||
+		claims.jti.length === 0 ||
+		typeof claims.iat !== 'number' ||
+		!Number.isFinite(claims.iat) ||
+		typeof claims.exp !== 'number' ||
+		!Number.isFinite(claims.exp)
+	) {
+		throw new SandboxAuthError('malformed_claims', 'Token claims missing required v/jti/iat/exp fields')
+	}
+	const ttl = claims.exp - claims.iat
+	if (ttl <= 0 || ttl > MAX_TTL_SECONDS) {
+		throw new SandboxAuthError('invalid_ttl', `Token TTL must be between 1 and ${MAX_TTL_SECONDS} seconds`)
 	}
 	const nowSec = Math.floor(nowMs / 1000)
 	if (nowSec >= claims.exp) {
 		throw new SandboxAuthError('token_expired', 'One-time token has expired')
 	}
-	if (replayStore.has(claims.jti)) {
-		throw new SandboxAuthError('token_replayed', 'One-time token has already been consumed')
+	if (!ROLES.includes(claims.role)) {
+		throw new SandboxAuthError('invalid_role', `Unsupported role: ${String(claims.role)}`)
 	}
-	// Enforce untrusted role invariants even if claims were crafted inconsistently.
+	if (!Array.isArray(claims.scopes)) {
+		throw new SandboxAuthError('malformed_claims', 'Token claims must carry a scopes array')
+	}
+	// Enforce untrusted role & per-role scope allowlist invariants even if claims were crafted inconsistently.
 	if (claims.role === 'untrusted-contributor' && (claims.trusted || claims.cacheWrite || claims.gateAttest)) {
 		throw new SandboxAuthError('untrusted_privilege_escalation', 'Untrusted role cannot carry privileged flags')
 	}
-	if (requiredScope && (!Array.isArray(claims.scopes) || !claims.scopes.includes(requiredScope))) {
+	const allowed = ROLE_ALLOWED_SCOPES[claims.role]
+	for (const scope of claims.scopes) {
+		if (typeof scope !== 'string' || !allowed.has(scope)) {
+			throw new SandboxAuthError(
+				claims.role === 'untrusted-contributor' && PRIVILEGED_SCOPES.has(scope)
+					? 'untrusted_privilege_escalation'
+					: 'scope_denied',
+				`Role ${claims.role} cannot hold scope ${String(scope)}`,
+			)
+		}
+	}
+	if (requiredScope && !claims.scopes.includes(requiredScope)) {
 		throw new SandboxAuthError('scope_denied', `Token does not carry required scope ${requiredScope}`)
 	}
 
-	replayStore.add(claims.jti)
+	if (replayStore instanceof Map) {
+		for (const [jti, exp] of replayStore) {
+			if (exp <= nowSec) replayStore.delete(jti)
+		}
+	}
+	if (replayStore.has(claims.jti)) {
+		throw new SandboxAuthError('token_replayed', 'One-time token has already been consumed')
+	}
+	if (replayStore instanceof Map) {
+		replayStore.set(claims.jti, claims.exp)
+	} else {
+		replayStore.add(claims.jti)
+	}
 	return claims
 }
 
 /**
- * Reads a secret from a mode-600 file (rejects world/group readable files).
+ * Reads a secret from a regular mode-600 file via a single opened descriptor (no stat->readFile TOCTOU).
  * @param {string} filePath
  * @returns {Promise<string>}
  */
 export async function readSecretFile(filePath) {
-	const info = await stat(filePath)
-	if ((info.mode & 0o077) !== 0) {
-		throw new SandboxAuthError('insecure_secret_file', `Secret file ${filePath} must have mode 0600`)
+	const handle = await open(filePath, 'r')
+	try {
+		const info = await handle.stat()
+		if (!info.isFile()) {
+			throw new SandboxAuthError('insecure_secret_file', `Secret path ${filePath} must be a regular file`)
+		}
+		if ((info.mode & 0o077) !== 0) {
+			throw new SandboxAuthError('insecure_secret_file', `Secret file ${filePath} must have mode 0600`)
+		}
+		return (await handle.readFile('utf8')).trim()
+	} finally {
+		await handle.close()
 	}
-	return (await readFile(filePath, 'utf8')).trim()
 }
 
 /**
@@ -253,7 +305,7 @@ export function buildByoaMcpGuide({ origin = 'https://smithers.sh', owner = 'evm
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
 	const args = process.argv.slice(2)
 	const mode = args[0] ?? 'guide'
-	if (mode === 'guide') {
+	if (mode === 'guide' || mode === 'mcp-guide') {
 		console.log(JSON.stringify(buildByoaMcpGuide(), null, 2))
 	} else if (mode === 'mint') {
 		const flag = (name, fallback) => {
@@ -290,6 +342,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
 		}
 		console.log(JSON.stringify(output, null, 2))
 	} else {
-		throw new SandboxAuthError('usage', 'Usage: sandbox-auth.mjs [guide|mint --role <role> --run <id> [--emit-token]]')
+		throw new SandboxAuthError(
+			'usage',
+			'Usage: sandbox-auth.mjs [guide|mcp-guide|mint --role <role> --run <id> [--emit-token]]',
+		)
 	}
 }

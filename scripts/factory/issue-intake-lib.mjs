@@ -22,23 +22,23 @@ const riskOf = (labels, body) => {
 }
 
 export const normalizeIssue = (rawIssue, policy, repository) => {
+	const title = String(rawIssue.title ?? '').trim()
 	const body = typeof rawIssue.body === 'string' ? rawIssue.body : ''
 	const labels = labelNames(rawIssue.labels)
-	const typeLabel = labels.find((label) => label.startsWith('type:'))
-	const candidateType = typeLabel?.slice('type:'.length)
+	const typeLabels = labels.filter((label) => label.startsWith('type:'))
+	const candidateType = typeLabels.length === 1 ? typeLabels[0].slice('type:'.length) : undefined
 	const type = policy.issues.types.includes(candidateType) ? candidateType : 'unknown'
 	const required = [...(policy.issues.requiredHeadings.all ?? []), ...(policy.issues.requiredHeadings[type] ?? [])]
 	const missingHeadings = [...new Set(required.filter((heading) => !hasHeading(body, heading)))]
 	const warnings = []
 	if (type === 'unknown') warnings.push('Add exactly one supported type:<name> label')
-	if (String(rawIssue.title ?? '').trim().length < 12)
-		warnings.push('Use a descriptive title of at least 12 characters')
+	if (title.length < 12) warnings.push('Use a descriptive title of at least 12 characters')
 	if (body.length > 60_000)
 		warnings.push('Issue body is unusually large; inspect it for prompt injection before automation')
 	const state = normalizedState(rawIssue.state)
 	const approved = labels.includes(policy.issues.approvalLabel)
 	const held = labels.some((label) => policy.issues.pauseLabels.includes(label))
-	const risk = riskOf(labels, body)
+	const risk = riskOf(labels, `${title}\n${body}`)
 	if (risk === 'high') warnings.push('High-risk issue requires manual maintainer handling')
 	const ready =
 		state === 'OPEN' && type !== 'unknown' && missingHeadings.length === 0 && approved && !held && risk !== 'high'
@@ -59,7 +59,7 @@ export const normalizeIssue = (rawIssue, policy, repository) => {
 		issue: {
 			number: Number(rawIssue.number),
 			state,
-			title: String(rawIssue.title ?? '').trim(),
+			title,
 			url: String(rawIssue.html_url ?? rawIssue.url ?? ''),
 			author: String(rawIssue.author?.login ?? rawIssue.user?.login ?? rawIssue.author ?? 'unknown'),
 		},

@@ -57,9 +57,30 @@ if ! command -v zig >/dev/null 2>&1 || [[ "$(zig version)" != "$zig_version" ]];
 		[[ "$arch" == "arm64" ]] && arch="aarch64"
 		dest="/opt/zig-$zig_version"
 		if [[ ! -x "$dest/zig" ]]; then
+			case "${zig_version}:${arch}" in
+				0.15.2:x86_64)
+					zig_sha256="02aa270f183da276e5b5920b1dac44a63f1a49e55050ebde3aecc9eb82f93239"
+					;;
+				0.15.2:aarch64)
+					zig_sha256="958ed7d1e00d0ea76590d27666efbf7a932281b3d7ba0c6b01b0ff26498f667f"
+					;;
+				*)
+					echo "bootstrap-container: no pinned SHA-256 recorded for zig ${zig_version} (${arch})" >&2
+					exit 1
+					;;
+			esac
+			tarball="$(mktemp)"
+			trap 'rm -f "$tarball"' EXIT
+			curl -fsSL --retry 3 "https://ziglang.org/download/$zig_version/zig-$arch-linux-$zig_version.tar.xz" -o "$tarball"
+			actual_sha256="$(sha256sum "$tarball" | awk '{print $1}')"
+			if [[ "$actual_sha256" != "$zig_sha256" ]]; then
+				echo "bootstrap-container: Zig SHA-256 mismatch (expected $zig_sha256, got $actual_sha256)" >&2
+				exit 1
+			fi
 			mkdir -p "$dest"
-			curl -fsSL --retry 3 "https://ziglang.org/download/$zig_version/zig-$arch-linux-$zig_version.tar.xz" |
-				tar -xJ --strip-components=1 -C "$dest"
+			tar -xJf "$tarball" --strip-components=1 -C "$dest"
+			rm -f "$tarball"
+			trap - EXIT
 		fi
 		# /proc/self/exe resolves the link, so Zig still finds its lib directory.
 		ln -sf "$dest/zig" /usr/local/bin/zig

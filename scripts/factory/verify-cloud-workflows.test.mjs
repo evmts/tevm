@@ -20,6 +20,49 @@ test('verifyWorkflowRealm rejects forbidden imports and Node.capture', async () 
 			),
 		/forbidden import/,
 	)
+	await assert.rejects(
+		() =>
+			verifyWorkflowRealm(
+				'bad-capture',
+				`import { Flow } from '@smthrs/flow'\nimport { Node } from '@smthrs/plan'\nexport default Flow.make('bad-capture', { body: Node.capture(() => ({})) })`,
+			),
+		/Node\.capture/,
+	)
+})
+
+test('verifyWorkflowRealm statically rejects sandbox escapes and infinite loops without executing code', async () => {
+	await assert.rejects(
+		() =>
+			verifyWorkflowRealm(
+				'escape-proto',
+				`import { Flow } from '@smthrs/flow'\nconst x = module.constructor.constructor('return process')()\nexport default Flow.make('escape-proto', { body: () => x })`,
+			),
+		/forbidden/,
+	)
+	await assert.rejects(
+		() =>
+			verifyWorkflowRealm(
+				'escape-loop',
+				`import { Flow } from '@smthrs/flow'\nexport default Flow.make('escape-loop', { body: () => { while (true) {} } })`,
+			),
+		/forbidden syntax/,
+	)
+	await assert.rejects(
+		() =>
+			verifyWorkflowRealm(
+				'escape-dyn-import',
+				`import { Flow } from '@smthrs/flow'\nexport default Flow.make('escape-dyn-import', { body: () => import('node:child_process') })`,
+			),
+		/dynamic import/,
+	)
+	await assert.rejects(
+		() =>
+			verifyWorkflowRealm(
+				'escape-eval',
+				`import { Flow } from '@smthrs/flow'\nexport default Flow.make('escape-eval', { body: () => eval('process.exit(1)') })`,
+			),
+		/forbidden identifier/,
+	)
 })
 
 test('verifyHomeSchema rejects raw HTML and oversized section lists', () => {

@@ -60,3 +60,23 @@ test('prefers a contributor-facing GitHub URL over the REST endpoint', () => {
 	)
 	assert.equal(result.issue.url, 'https://github.com/evmts/tevm/issues/123')
 })
+
+test('rejects multiple type labels as unknown and detects high-risk keywords in title', () => {
+	const multiType = normalizeIssue(
+		issue({ labels: [{ name: 'type:bug' }, { name: 'type:docs' }, { name: 'factory:ready' }] }),
+		policy,
+		'evmts/tevm',
+	)
+	assert.equal(multiType.type, 'unknown')
+	assert.equal(multiType.ready, false)
+	assert.equal(multiType.status, 'needs-info')
+
+	const riskyTitle = normalizeIssue(
+		issue({ title: 'Rotate private key and publish release immediately' }),
+		policy,
+		'evmts/tevm',
+	)
+	assert.equal(riskyTitle.risk, 'high')
+	assert.equal(riskyTitle.ready, false)
+	assert.equal(riskyTitle.status, 'held')
+})

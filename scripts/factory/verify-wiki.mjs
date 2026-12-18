@@ -6,14 +6,14 @@
  * - No secret, credential, database, or forbidden hidden paths appear in inputs
  * - Every [[wikilink]] across .smithers/wiki/** resolves to an existing page or decision
  */
-import { existsSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { readdir, readFile } from 'node:fs/promises'
-import { basename, resolve } from 'node:path'
+import { basename, isAbsolute, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assert, readJson, repositoryRoot } from './lib.mjs'
 
 const FORBIDDEN_INPUT_RE =
-	/(?:Smithers-Ops|node_modules|credentials\.json|service-account|\.env$|\.token$|\.pem$|\.key$|\.db$|\.sqlite$|secrets?\.(?:json|ya?ml|toml)$)/i
+	/(?:Smithers-Ops|node_modules|credentials\.json|service-account|\.env(?:\.[^/\\]+)?$|\.token$|\.pem$|\.key$|\.db$|\.sqlite$|secrets?\.(?:json|ya?ml|toml)$)/i
 const WIKILINK_RE = /\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|[^\]]+)?\]\]/g
 
 async function listMarkdown(dir) {
@@ -31,8 +31,23 @@ async function listMarkdown(dir) {
  * @param {string} [root]
  */
 export async function verifyWiki(root = repositoryRoot) {
-	const catalogPath = resolve(root, '.smithers/coding-project.json')
-	const wikiRoot = resolve(root, '.smithers/wiki')
+	const canonicalRoot = realpathSync(root)
+	const assertInsideRepo = (relPath, label) => {
+		assert(
+			typeof relPath === 'string' && relPath.length > 0 && !isAbsolute(relPath),
+			`${label} must be a repo-relative path: ${relPath}`,
+		)
+		const candidate = resolve(canonicalRoot, relPath)
+		assert(existsSync(candidate), `${label} does not exist: ${relPath}`)
+		const real = realpathSync(candidate)
+		const rel = relative(canonicalRoot, real)
+		assert(
+			rel !== '' && rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel),
+			`${label} escapes repository root: ${relPath}`,
+		)
+	}
+	const catalogPath = resolve(canonicalRoot, '.smithers/coding-project.json')
+	const wikiRoot = resolve(canonicalRoot, '.smithers/wiki')
 	const catalog = await readJson(catalogPath)
 	assert(catalog.wiki === true, '.smithers/coding-project.json must set wiki: true')
 	assert(
@@ -44,14 +59,11 @@ export async function verifyWiki(root = repositoryRoot) {
 	for (const page of catalog.pages) {
 		assert(typeof page.id === 'string' && !pageIds.has(page.id), `duplicate or invalid wiki page id: ${page.id}`)
 		pageIds.add(page.id)
-		assert(
-			typeof page.document === 'string' && existsSync(resolve(root, page.document)),
-			`missing wiki document: ${page.document}`,
-		)
+		assertInsideRepo(page.document, `wiki document (${page.id})`)
 		assert(Array.isArray(page.inputs) && page.inputs.length > 0, `wiki page ${page.id} must declare at least one input`)
 		for (const input of page.inputs) {
-			assert(!FORBIDDEN_INPUT_RE.test(input), `forbidden wiki input path: ${input}`)
-			assert(existsSync(resolve(root, input)), `wiki page ${page.id} input does not exist: ${input}`)
+			assert(typeof input === 'string' && !FORBIDDEN_INPUT_RE.test(input), `forbidden wiki input path: ${input}`)
+			assertInsideRepo(input, `wiki page ${page.id} input`)
 		}
 	}
 	for (const page of catalog.pages) {

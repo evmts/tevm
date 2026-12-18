@@ -15,7 +15,7 @@ TEVM's correctness suite combines **four complementary fuzzing engines** spannin
 3. **Coverage-Guided Native LibFuzzer for Node.js (`@jazzer.js/core`)** — `jazzer/*.fuzz.mjs` (5 targets)
    - V8/JS bytecode-instrumented libFuzzer targets (`ipc-framing`, `request-body`, `mcp-tools`, `jsonrpc-fetcher`, `zevm-rpc`) with committed seed files under `__fuzz__/jazzer/` and ephemeral mutated corpora cached in `node_modules/.cache/jazzer-corpus/`.
 4. **Native Linux Zig Coverage-Guided Fuzzing (`std.testing.fuzz --fuzz`)**
-   - `scripts/fuzz/run-zig-fuzz-remote.mjs` runs Zig's native Linux coverage-guided fuzzer locally on Linux or remotely on bare-metal Ubuntu Latitude hosts (`TEVM_ZIG_FUZZ_HOST`, default `nyc-01`) with the pinned Zig toolchain from `mise.toml`.
+   - `scripts/fuzz/run-zig-fuzz-remote.mjs` runs Zig's native Linux coverage-guided fuzzer locally on Linux or remotely over SSH on a user-configured Linux host (`TEVM_ZIG_FUZZ_HOST`, required with no default host) with the pinned Zig toolchain from `mise.toml`.
 
 ## Commands
 
@@ -24,7 +24,7 @@ pnpm fuzz                  # Run TS/Effect/Jazzer.js fuzz campaign
 pnpm fuzz:intensive        # Extended campaign (higher runs, executions, and durations)
 pnpm fuzz:jazzer           # Run Jazzer.js native LibFuzzer targets
 pnpm fuzz:effect           # Run @smthrs/fuzz feedback-guided + FuzzSimulation suite
-pnpm fuzz:zig              # Run Zig --fuzz on Linux or remote Ubuntu Latitude server
+pnpm fuzz:zig              # Run Zig --fuzz on Linux or remote Linux host (TEVM_ZIG_FUZZ_HOST required)
 
 # Incremental Flows / Smithers targets (fine-grained dependency slices)
 pnpm exec smthrs target //test/fuzz:testNode

@@ -55,15 +55,11 @@ const packageSources = S.Filegroup({
 	srcs: S.glob(['//packages/**/src/**']),
 })
 
-const triageSources = S.Filegroup({
-	srcs: S.glob(['claude-triage/**']),
-})
-
 // find-missing-jsdoc.js lists exported symbols missing JSDoc across the
 // packages. A pure node script: no model API, no network.
 const findMissingJsdoc = S.Shell.Test({
 	bin: S.Runtime.bin,
-	args: ['jsdoc-helper/find-missing-jsdoc.js'],
+	args: ['scripts/jsdoc-helper/find-missing-jsdoc.js'],
 	data: [packageSources, findMissingJsdocScript],
 })
 
@@ -72,7 +68,7 @@ const findMissingJsdoc = S.Shell.Test({
 // the finder, so no secret and no network.
 const addJsdoc = S.Shell.Diff({
 	bin: S.Runtime.bin,
-	args: ['jsdoc-helper/add-jsdoc.js'],
+	args: ['scripts/jsdoc-helper/add-jsdoc.js'],
 	data: [packageSources, addJsdocScript],
 	changes: ['//packages/**/src/**'],
 })
@@ -81,7 +77,7 @@ const addJsdoc = S.Shell.Diff({
 // directory (packages here).
 const batchAddJsdoc = S.Shell.Diff({
 	bin: S.Runtime.bin,
-	args: ['jsdoc-helper/batch-add-jsdoc.js', 'packages'],
+	args: ['scripts/jsdoc-helper/batch-add-jsdoc.js', 'packages'],
 	data: [packageSources, batchAddJsdocScript],
 	changes: ['//packages/**/src/**'],
 })
@@ -90,7 +86,7 @@ const batchAddJsdoc = S.Shell.Diff({
 // in from the files present there.
 const createBarrelFiles = S.Shell.Diff({
 	bin: S.Mise.bin('bun'),
-	args: ['createBarrelFiles.ts'],
+	args: ['scripts/createBarrelFiles.ts'],
 	data: [packageSources, createBarrelFilesScript],
 	changes: ['**/index.js', '**/index.ts'],
 })
@@ -99,19 +95,9 @@ const createBarrelFiles = S.Shell.Diff({
 // from the tree. Committed codegen: check fails on drift, --write updates.
 const updateBiomeConfig = S.Generate({
 	bin: S.Mise.bin('bun'),
-	args: ['updateBiomeConfig.ts'],
+	args: ['scripts/updateBiomeConfig.ts'],
 	data: [updateBiomeConfigScript, S.file('//biome.json')],
 	changes: ['//biome.json'],
-})
-
-// claude-triage/run-triage.sh checks for python3 and gh, then runs
-// triage-loop.py, which drives the claude CLI over open issues and writes
-// reports under .claude/triage-reports.
-const claudeTriage = S.Shell.Run({
-	bin: S.Host.bin('python3'),
-	args: ['claude-triage/triage-loop.py'],
-	data: [triageSources],
-	sandbox: { network: true },
 })
 
 // prepare-changeset-publish.mjs validates publishable manifests, facade parity,
@@ -153,7 +139,6 @@ export const Package = S.Package({
 	targets: {
 		addJsdoc,
 		batchAddJsdoc,
-		claudeTriage,
 		context7ConfigTest,
 		createBarrelFiles,
 		findMissingJsdoc,

@@ -60,9 +60,9 @@ const mise = S.Mise({ config: S.file('//mise.toml') })
 // the hive simulator and the docker sandbox; git materializes the vendored
 // submodules and clones hive; bash runs the hive and parity shell scripts;
 // cargo builds Voltaire's Rust crypto under the ZEVM addon build;
-// python3 runs scripts/claude-triage; codex is the coding-agent CLI
-// //evals:evalSuite spawns per case. Undeclared host binaries are a
-// graph-load error.
+// python3 runs the SAFETY.md, SMT, and Lean verification scripts; codex is
+// the coding-agent CLI //evals:evalSuite spawns per case. Undeclared host
+// binaries are a graph-load error.
 const host = S.Host({
 	bins: ['docker', 'git', 'bash', 'cargo', 'python3', 'codex'],
 })

@@ -4,7 +4,7 @@
  *   1. Vitest + fast-check property & stateful model-based EVM fuzzing
  *   2. @smthrs/fuzz Effect feedback-guided fuzzing + FuzzSimulation interleavings
  *   3. Jazzer.js native LibFuzzer V8 coverage-guided fuzzing
- *   4. Optional native Linux Zig `--fuzz` (locally on Linux or on Latitude Ubuntu host)
+ *   4. Optional native Linux Zig `--fuzz` (locally on Linux or on a user-configured remote Linux host via `TEVM_ZIG_FUZZ_HOST`)
  */
 import { spawnSync } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
