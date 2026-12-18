@@ -4,7 +4,6 @@ const S = Smithers
 import { Package as tsupconfigPkg } from '../../configs/tsupconfig/PACKAGE.js'
 import { vitestBench } from '../../factory/bench.js'
 import { scopedShell } from '../../factory/scoped-shell.js'
-import { Package as pkg_common } from '../common/PACKAGE.js'
 import { Package as pkg_memory_client } from '../memory-client/PACKAGE.js'
 
 const Shell = scopedShell('packages/mcp')
@@ -38,9 +37,9 @@ const benches = S.Filegroup({
 	srcs: S.glob(['bench/**']),
 })
 
-const deps = S.Filegroup({ srcs: [packageJson, pkg_common.build, pkg_memory_client.build] })
+const deps = S.Filegroup({ srcs: [packageJson, pkg_memory_client.build] })
 
-const typeDeps = S.Filegroup({ srcs: [pkg_common.types, pkg_memory_client.types] })
+const typeDeps = S.Filegroup({ srcs: [pkg_memory_client.types] })
 
 // build:dist. tsup builds both entries from tsup.config.js: the library and
 // the tevm-mcp CLI the manifest's bin points at.

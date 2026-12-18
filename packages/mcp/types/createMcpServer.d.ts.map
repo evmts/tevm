@@ -1,1 +1,1 @@
-{"version":3,"file":"createMcpServer.d.ts","sourceRoot":"","sources":["../src/createMcpServer.js"],"names":[],"mappings":"AAwBO,0CAbI;IAAC,SAAS,CAAC,EAAE,MAAM,CAAC;IAAC,eAAe,CAAC,EAAE,MAAM,CAAC;IAAC,mBAAmB,CAAC,EAAE,SAAS,MAAM,EAAE,CAAA;CAAC,GAErF,MAAM,CA6ClB;uBA1DsB,2CAA2C"}
+{"version":3,"file":"createMcpServer.d.ts","sourceRoot":"","sources":["../src/createMcpServer.js"],"names":[],"mappings":"AAwBO,0CAbI,OAAO,2BAA2B,EAAE,qBAAqB,GAAG;IAAC,mBAAmB,CAAC,EAAE,SAAS,MAAM,EAAE,CAAA;CAAC,GAEnG,MAAM,CA8ClB;uBA3DsB,2CAA2C"}

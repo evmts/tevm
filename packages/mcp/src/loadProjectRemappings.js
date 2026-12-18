@@ -4,6 +4,31 @@ import { isInsideRoot } from './isInsideRoot.js'
 
 /** A TOML table header line, for example `[profile.ci]`. */
 const tableHeader = /^\s*\[[^\]]*\]\s*(?:#.*)?$/
+const MAX_CONFIG_BYTES = 256 * 1024
+
+/**
+ * Strips unquoted `# ...` TOML comments from a line while respecting basic (`"`) and literal (`'`) strings.
+ *
+ * @param {string} line
+ * @returns {string}
+ */
+const stripTomlComment = (line) => {
+	let quote = ''
+	for (let i = 0; i < line.length; i++) {
+		const ch = line[i]
+		if (quote === '"') {
+			if (ch === '\\') i++
+			else if (ch === '"') quote = ''
+		} else if (quote === "'") {
+			if (ch === "'") quote = ''
+		} else if (ch === '"' || ch === "'") {
+			quote = ch
+		} else if (ch === '#') {
+			return line.slice(0, i)
+		}
+	}
+	return line
+}
 
 /**
  * Returns the real path of an entry in the project when it exists and stays inside the root.
@@ -29,7 +54,11 @@ const realInside = (root, name) => {
  */
 const readInside = (root, name) => {
 	const real = realInside(root, name)
-	return real && statSync(real).isFile() ? readFileSync(real, 'utf8') : ''
+	if (!real) return ''
+	const stats = statSync(real)
+	if (!stats.isFile()) return ''
+	if (stats.size > MAX_CONFIG_BYTES) throw new Error(`${name} exceeds maximum size of ${MAX_CONFIG_BYTES} bytes`)
+	return readFileSync(real, 'utf8')
 }
 
 /**
@@ -44,7 +73,7 @@ const parseFoundryToml = (toml) => {
 	if (start < 0) return []
 	const rest = lines.slice(start + 1)
 	const end = rest.findIndex((line) => tableHeader.test(line))
-	const table = (end < 0 ? rest : rest.slice(0, end)).join('\n')
+	const table = (end < 0 ? rest : rest.slice(0, end)).map(stripTomlComment).join('\n')
 	const block = /^\s*remappings\s*=\s*\[([\s\S]*?)\]/m.exec(table)?.[1]
 	if (!block) return []
 	return Array.from(block.matchAll(/"([^"]*)"|'([^']*)'/g), (match) => (match[1] ?? match[2] ?? '').trim()).filter(
@@ -54,7 +83,7 @@ const parseFoundryToml = (toml) => {
 
 /**
  * Derives Foundry's automatic `lib/<name>` remappings: `<name>/=lib/<name>/src/` when `src/` exists,
- * otherwise `<name>/=lib/<name>/`. Libraries whose real path leaves the root are skipped.
+ * otherwise `<name>/=lib/<name>/`. Dangling symlinks or libraries outside the root are skipped.
  *
  * @param {string} root - Real project directory.
  * @returns {string[]} Automatic remappings sorted by library name.
@@ -65,10 +94,21 @@ const libRemappings = (root) => {
 	return readdirSync(lib)
 		.sort()
 		.flatMap((name) => {
-			const real = realpathSync(join(lib, name))
-			if (!isInsideRoot(root, real) || !statSync(real).isDirectory()) return []
+			/** @type {string} */
+			let real
+			try {
+				real = realpathSync(join(lib, name))
+				if (!isInsideRoot(root, real) || !statSync(real).isDirectory()) return []
+			} catch {
+				return []
+			}
 			const src = join(real, 'src')
-			const hasSrc = existsSync(src) && isInsideRoot(root, realpathSync(src)) && statSync(src).isDirectory()
+			let hasSrc = false
+			try {
+				hasSrc = existsSync(src) && isInsideRoot(root, realpathSync(src)) && statSync(src).isDirectory()
+			} catch {
+				hasSrc = false
+			}
 			return [`${name}/=lib/${name}/${hasSrc ? 'src/' : ''}`]
 		})
 }

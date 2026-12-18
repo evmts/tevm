@@ -4,7 +4,7 @@ export function diffAccountState(pre: Record<string, AccountState>, post: Record
 };
 export type AccountState = {
     balance: string;
-    nonce: number;
+    nonce: number | bigint;
     code?: string;
     storage?: Record<string, string>;
 };

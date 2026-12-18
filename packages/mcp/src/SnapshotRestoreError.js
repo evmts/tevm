@@ -4,7 +4,7 @@
  *
  * @example
  * ```js
- * import { SnapshotRestoreError } from './SnapshotRestoreError.js'
+ * import { SnapshotRestoreError } from '@tevm/mcp'
  *
  * try {
  *   await withSnapshot(client, work)
@@ -31,5 +31,12 @@ export class SnapshotRestoreError extends Error {
 		this.name = 'SnapshotRestoreError'
 		/** Snapshot that failed to restore. */
 		this.snapshotId = snapshotId
+		/** Optional reason reported by the revert failure. */
+		this.reason = details.reason
+		/** Structured diagnostic details matching TEVM error conventions. */
+		this.meta = {
+			snapshotId,
+			...(details.reason ? { reason: details.reason } : {}),
+		}
 	}
 }

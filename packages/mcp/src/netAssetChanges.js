@@ -2,7 +2,7 @@
  * Sums transfers into a signed balance delta per token and holder.
  *
  * @param {ReadonlyArray<{token: string, from: string, to: string, amount: bigint}>} transfers - Ordered transfers.
- * @returns {Array<{token: string, holder: string, delta: bigint}>} Non-zero deltas sorted by token and holder.
+ * @returns {Array<{token: string, holder: string, delta: bigint}>} Non-zero deltas sorted deterministically by token and holder.
  *
  * @example
  * ```js
@@ -17,7 +17,7 @@ export const netAssetChanges = (transfers) => {
 	const totals = new Map()
 	/** @type {(token: string, holder: string, delta: bigint) => void} */
 	const add = (token, holder, delta) => {
-		const key = `${token}:${holder}`
+		const key = `${token.toLowerCase()}:${holder.toLowerCase()}`
 		const entry = totals.get(key) ?? { token, holder, delta: 0n }
 		entry.delta += delta
 		totals.set(key, entry)
@@ -28,5 +28,9 @@ export const netAssetChanges = (transfers) => {
 	}
 	return Array.from(totals.values())
 		.filter((entry) => entry.delta !== 0n)
-		.sort((a, b) => `${a.token}:${a.holder}`.localeCompare(`${b.token}:${b.holder}`))
+		.sort((a, b) => {
+			const aKey = `${a.token}:${a.holder}`
+			const bKey = `${b.token}:${b.holder}`
+			return aKey < bKey ? -1 : aKey > bKey ? 1 : 0
+		})
 }

@@ -2,6 +2,9 @@ import { toHex } from 'viem'
 import { prefundReplay } from './prefundReplay.js'
 import { rpc } from './rpc.js'
 
+/** EIP-7825 Osaka per-transaction gas limit cap. */
+const OSAKA_TX_GAS_CAP = 16_777_216n
+
 /**
  * @typedef {{from: `0x${string}`, to?: `0x${string}`, data: `0x${string}`, value?: bigint, gas?: bigint}} CallRequest
  * @typedef {{status: string, gasUsed: string, effectiveGasPrice?: string, contractAddress?: string | null, blockNumber: string, logs: Array<{address: string, topics: string[], data: string}>}} RpcReceipt
@@ -22,7 +25,7 @@ const toRpcCall = (call) => ({
 })
 
 /**
- * Picks a gas limit: the caller's, then an estimate, then the latest block limit for reverting calls.
+ * Picks a gas limit: the caller's, then an estimate, then `min(block.gasLimit, EIP-7825 cap)` for reverting calls.
  *
  * @param {import('@tevm/memory-client').MemoryClient} client - Session client.
  * @param {Record<string, string>} params - JSON-RPC call object.
@@ -34,7 +37,8 @@ const chooseGas = async (client, params) => {
 		return /** @type {string} */ (await rpc(client, 'eth_estimateGas', [params]))
 	} catch {
 		const block = /** @type {{gasLimit: string}} */ (await rpc(client, 'eth_getBlockByNumber', ['latest', false]))
-		return block.gasLimit
+		const limit = BigInt(block.gasLimit)
+		return toHex(limit > OSAKA_TX_GAS_CAP ? OSAKA_TX_GAS_CAP : limit)
 	}
 }
 

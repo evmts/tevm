@@ -9,8 +9,8 @@ import { toolDefinitions } from './toolDefinitions.js'
 /**
  * Creates the Tevm MCP protocol server and its isolated session store.
  *
- * @param {{idleTtlMs?: number, maximumSessions?: number, allowedProjectRoots?: readonly string[]}} [options] - Session
- *   lifetime and capacity, and the directories `evm_compile_solidity` may read as `projectRoot` (default `[process.cwd()]`).
+ * @param {import('./createSessionManager.js').SessionManagerOptions & {allowedProjectRoots?: readonly string[]}} [options] - Session
+ *   lifetime, capacity, fork URL policy, and directories `evm_compile_solidity` may read as `projectRoot` (default `[process.cwd()]`).
  * @returns {Server} An unconnected MCP server.
  *
  * @example
@@ -40,11 +40,12 @@ export const createMcpServer = (options = {}) => {
 			const result = await executeTool(request.params.name, request.params.arguments, sessions, {
 				allowedProjectRoots,
 			})
+			const normalized = toJsonValue(result)
 			const structuredContent = /** @type {Record<string, unknown>} */ (
-				result && typeof result === 'object' && !Array.isArray(result) ? result : { result }
+				normalized && typeof normalized === 'object' && !Array.isArray(normalized) ? normalized : { result: normalized }
 			)
 			return {
-				content: [{ type: 'text', text: JSON.stringify(toJsonValue(result)) }],
+				content: [{ type: 'text', text: JSON.stringify(normalized) }],
 				structuredContent,
 			}
 		} catch (error) {

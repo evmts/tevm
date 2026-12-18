@@ -1,6 +1,7 @@
 export namespace schemaPrimitives {
     export { handle };
     export { address };
+    export { bytes32 };
     export { hex };
     export { storageWord };
     export { quantity };
@@ -23,6 +24,7 @@ export namespace schemaPrimitives {
 }
 declare const handle: z.ZodString;
 declare const address: z.ZodString;
+declare const bytes32: z.ZodString;
 declare const hex: z.ZodString;
 declare const storageWord: z.ZodString;
 declare const quantity: z.ZodString;

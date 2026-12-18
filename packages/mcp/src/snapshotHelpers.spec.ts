@@ -100,31 +100,29 @@ describe('withSnapshot restore failures', () => {
 describe('dealErc20 final write', () => {
 	it('restores the previous storage word when balanceOf does not read the write back', async () => {
 		const word = (value: bigint) => `0x${value.toString(16).padStart(64, '0')}`
+		const token = '0x00000000000000000000000000000000000000aa'
+		const holder = '0x00000000000000000000000000000000000000bb'
 		const writes: string[] = []
-		let reads = 0
+		let stored = word(9n)
 		const answers: Record<string, (params: any[]) => unknown> = {
-			evm_snapshot: () => '0x1',
-			evm_revert: () => true,
-			eth_getStorageAt: () => word(9n),
+			eth_getStorageAt: () => stored,
 			anvil_setStorageAt: (params) => {
 				writes.push(params[2])
+				stored = params[2]
 				return true
 			},
-			eth_call: () => {
-				reads += 1
-				if (reads === 1) return word(5n)
-				return reads === 2 ? writes.at(-1) : word(7n)
+			eth_call: (params) => {
+				const diff = params[2]?.[token]?.stateDiff
+				if (diff) return Object.values(diff)[0]
+				return writes.length === 0 ? word(5n) : word(7n)
 			},
 		}
 		const client = {
 			transport: { tevm: { request: async ({ method, params }: any) => answers[method]?.(params) } },
 		} as never
-		const token = '0x00000000000000000000000000000000000000aa'
-		const holder = '0x00000000000000000000000000000000000000bb'
-		await expect(dealErc20(client, { token, holder, amount: '5', slot: '0' })).rejects.toThrow(
-			/but balanceOf returned 7/,
-		)
-		expect(writes).toEqual([word(4n), word(5n), word(9n)])
+		await expect(dealErc20(client, { token, holder, amount: '5', slot: '0' })).rejects.toThrow(/is 7 after writing 5/)
+		expect(writes).toEqual([word(5n), word(9n)])
+		expect(stored).toBe(word(9n))
 		await expect(dealErc20(client, { token, holder, amount: (2n ** 256n).toString() })).rejects.toThrow(
 			/must be a uint256/,
 		)

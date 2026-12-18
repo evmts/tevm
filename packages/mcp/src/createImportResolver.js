@@ -2,8 +2,10 @@ import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { isInsideRoot } from './isInsideRoot.js'
 
+const MAX_IMPORT_BYTES = 1024 * 1024
+
 /**
- * Creates a solc import callback that reads only `.sol` files from inside a project directory.
+ * Creates a solc import callback that reads only bounded `.sol` files from inside a project directory.
  * Paths arrive after solc applies remappings. Each import is tried at the project root, then under
  * `node_modules`. Non-`.sol` paths, and paths that escape the root directly or through a symlink, are refused,
  * so solc diagnostics can never echo the contents of `.env`, keys, or other non-Solidity files.
@@ -13,10 +15,9 @@ import { isInsideRoot } from './isInsideRoot.js'
  *
  * @example
  * ```js
- * import solc from 'solc'
  * import { createImportResolver } from './createImportResolver.js'
  *
- * solc.compile(JSON.stringify(input), { import: createImportResolver('/work/project') })
+ * const resolveImport = createImportResolver('/work/project')
  * ```
  */
 export const createImportResolver = (root) => (importPath) => {
@@ -25,10 +26,20 @@ export const createImportResolver = (root) => (importPath) => {
 		const candidate = resolve(base, importPath)
 		if (!isInsideRoot(root, candidate)) return { error: `Import "${importPath}" resolves outside projectRoot` }
 		if (!existsSync(candidate)) continue
-		const real = realpathSync(candidate)
-		if (!isInsideRoot(root, real)) return { error: `Import "${importPath}" resolves outside projectRoot` }
-		if (!real.endsWith('.sol')) return { error: `Import "${importPath}" is not a .sol file` }
-		if (statSync(real).isFile()) return { contents: readFileSync(real, 'utf8') }
+		try {
+			const real = realpathSync(candidate)
+			if (!isInsideRoot(root, real)) return { error: `Import "${importPath}" resolves outside projectRoot` }
+			if (!real.endsWith('.sol')) return { error: `Import "${importPath}" is not a .sol file` }
+			const stats = statSync(real)
+			if (!stats.isFile()) continue
+			if (stats.size > MAX_IMPORT_BYTES) {
+				return { error: `Import "${importPath}" exceeds maximum size of ${MAX_IMPORT_BYTES} bytes` }
+			}
+			return { contents: readFileSync(real, 'utf8') }
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error)
+			return { error: `Failed to read import "${importPath}": ${message}` }
+		}
 	}
 	return { error: `Import "${importPath}" was not found under projectRoot` }
 }

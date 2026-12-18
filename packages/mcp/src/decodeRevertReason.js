@@ -1,4 +1,8 @@
 import { decodeErrorResult } from 'viem'
+import { toJsonValue } from './toJsonValue.js'
+
+/** @param {unknown} value */
+const formatArg = (value) => (value && typeof value === 'object' ? JSON.stringify(toJsonValue(value)) : String(value))
 
 /**
  * Decodes `Error(string)`, `Panic(uint256)`, or an ABI-declared custom error from revert data.
@@ -21,7 +25,7 @@ export const decodeRevertReason = (returnValue, abi = []) => {
 			abi: /** @type {import('viem').Abi} */ (abi),
 			data: /** @type {`0x${string}`} */ (returnValue),
 		})
-		const args = (decoded.args ?? []).map((value) => String(value))
+		const args = (decoded.args ?? []).map(formatArg)
 		return args.length > 0 ? `${decoded.errorName}: ${args.join(', ')}` : decoded.errorName
 	} catch {
 		return undefined

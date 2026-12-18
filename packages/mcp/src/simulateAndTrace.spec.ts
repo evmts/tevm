@@ -339,7 +339,7 @@ describe('evm_simulate_bundle and evm_trace_call tracers', () => {
 		})
 		const trace = executeTool(
 			'evm_trace_call',
-			{ session, address: token, signature: 'totalSupply()', tracer: 'prestateTracer' },
+			{ session, address: token, signature: 'totalSupply()', tracer: 'prestateTracer', diffMode: true },
 			sessions,
 		)
 		await expect(trace.finally(() => spy.mockRestore())).rejects.toThrow(SnapshotRestoreError)

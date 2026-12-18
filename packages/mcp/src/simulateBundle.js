@@ -49,9 +49,10 @@ const runStep = async (client, call, sender, index) => {
 		...(call.gasLimit ? { gas: BigInt(call.gasLimit) } : {}),
 	})
 	const success = mined.receipt.status === '0x1'
+	const recipient = call.to ?? mined.receipt.contractAddress ?? undefined
 	const transfers = collectAssetChanges({
 		from,
-		...(call.to ? { to: call.to } : {}),
+		...(recipient ? { to: recipient } : {}),
 		...(value === undefined ? {} : { value }),
 		success,
 		logs: mined.receipt.logs,

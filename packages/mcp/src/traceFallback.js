@@ -13,15 +13,16 @@ import { withSnapshot } from './withSnapshot.js'
  * @returns {Promise<Map<string, Set<string>>>} Lowercase addresses mapped to storage keys.
  */
 const touchedState = async (client, call, params) => {
-	const list = /** @type {{accessList?: Array<{address: string, storageKeys: string[]}>}} */ (
+	const list = /** @type {{accessList?: Array<{address?: string, storageKeys?: string[]}>}} */ (
 		await rpc(client, 'eth_createAccessList', [params, 'latest']).catch(() => ({}))
 	)
 	/** @type {Map<string, Set<string>>} */
 	const touched = new Map([[call.from.toLowerCase(), new Set()]])
 	if (call.to) touched.set(call.to.toLowerCase(), new Set())
 	for (const entry of list.accessList ?? []) {
+		if (!entry?.address) continue
 		const keys = touched.get(entry.address.toLowerCase()) ?? new Set()
-		for (const key of entry.storageKeys) keys.add(key)
+		for (const key of entry.storageKeys ?? []) keys.add(key)
 		touched.set(entry.address.toLowerCase(), keys)
 	}
 	return touched
@@ -47,6 +48,15 @@ const touchedState = async (client, call, params) => {
 export const traceFallback = async (client, call, options) => {
 	const touched = options.tracer === 'prestateTracer' ? await touchedState(client, call, options.params) : undefined
 	const pre = touched ? await readAccountState(client, touched) : undefined
+	if (options.tracer === 'prestateTracer' && !options.diffMode) {
+		try {
+			const returnData = /** @type {string} */ (await rpc(client, 'eth_call', [options.params, 'latest']))
+			return { result: pre, failed: false, returnData }
+		} catch (error) {
+			const failure = /** @type {{data?: unknown}} */ (error ?? {})
+			return { result: pre, failed: true, returnData: typeof failure.data === 'string' ? failure.data : undefined }
+		}
+	}
 	return withSnapshot(client, async () => {
 		await rpc(client, 'anvil_dropAllTransactions')
 		const mined = await mineCall(client, call)
@@ -59,7 +69,14 @@ export const traceFallback = async (client, call, options) => {
 			return { result, failed, returnData: mined.returnData }
 		}
 		if (!touched || !pre) throw new Error('prestateTracer requires touched state')
-		if (!options.diffMode) return { result: pre, failed, returnData: mined.returnData }
+		if (mined.receipt.contractAddress) {
+			const created = mined.receipt.contractAddress.toLowerCase()
+			if (!touched.has(created)) touched.set(created, new Set())
+		}
+		for (const log of mined.receipt.logs) {
+			const addr = log.address.toLowerCase()
+			if (!touched.has(addr)) touched.set(addr, new Set())
+		}
 		const post = await readAccountState(client, touched)
 		return { result: diffAccountState(pre, post), failed, returnData: mined.returnData }
 	})

@@ -68,7 +68,6 @@
 	},
 	"dependencies": {
 		"@modelcontextprotocol/sdk": "^1.32.2",
-		"@tevm/common": "workspace:^",
 		"@tevm/memory-client": "workspace:^",
 		"solc": "0.8.39",
 		"viem": "^2.58.10",

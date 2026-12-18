@@ -1,6 +1,4 @@
-export function startMcpServer(options?: {
-    idleTtlMs?: number;
-    maximumSessions?: number;
+export function startMcpServer(options?: import("./createSessionManager.js").SessionManagerOptions & {
     allowedProjectRoots?: readonly string[];
-}): Promise<void>;
+}): Promise<import("@modelcontextprotocol/sdk/server/index.js").Server>;
 //# sourceMappingURL=startMcpServer.d.ts.map

@@ -173,8 +173,11 @@ describe('multi-file and Foundry project compilation', () => {
 
 	it('validates projectRoot and reports imports without one', () => {
 		expect(() => compileSolidity({ source: 'contract A {}', projectRoot: 'relative/dir' })).toThrow(/absolute path/)
+		expect(() =>
+			compileSolidity({ source: 'contract A {}', projectRoot: join(root, 'foundry.toml') }, allowed),
+		).toThrow(/not a directory/)
 		expect(() => compileSolidity({ source: 'contract A {}', projectRoot: join(root, 'foundry.toml') })).toThrow(
-			/not a directory/,
+			/outside the allowed project roots/,
 		)
 		expect(() => compileSolidity({ source: `${pragma}import "./Missing.sol";\ncontract A {}` })).toThrow(
 			/is not in sources; pass it or set projectRoot/,

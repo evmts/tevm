@@ -2,7 +2,9 @@ import { z } from 'zod'
 import { agentToolSchemas } from './agentToolSchemas.js'
 import { schemaPrimitives } from './schemaPrimitives.js'
 
-const { handle, address, hex, storageWord, quantity, abi, jsonArgs, signature, contractTarget } = schemaPrimitives
+const { handle, address, bytes32, hex, storageWord, quantity, abi, jsonArgs, signature, contractTarget } =
+	schemaPrimitives
+const maxSafeBlock = BigInt(Number.MAX_SAFE_INTEGER)
 
 const remapping = z
 	.string()
@@ -28,10 +30,22 @@ export const toolSchemas = {
 			url: z
 				.string()
 				.url()
-				.refine((url) => url.startsWith('http://') || url.startsWith('https://'), {
-					message: 'Fork URL must use http or https',
-				}),
-			blockNumber: quantity.optional(),
+				.refine(
+					(raw) => {
+						try {
+							const parsed = new URL(raw)
+							return (
+								(parsed.protocol === 'http:' || parsed.protocol === 'https:') && !parsed.username && !parsed.password
+							)
+						} catch {
+							return false
+						}
+					},
+					{ message: 'Fork URL must use http or https without credentials' },
+				),
+			blockNumber: quantity
+				.refine((value) => BigInt(value) <= maxSafeBlock, `Expected blockNumber <= ${Number.MAX_SAFE_INTEGER}`)
+				.optional(),
 			chain: z.enum(['auto', 'mainnet', 'optimism', 'base']).default('auto'),
 		})
 		.strict(),
@@ -76,9 +90,16 @@ export const toolSchemas = {
 			storage: z.record(storageWord, storageWord).optional(),
 		})
 		.strict()
-		.refine((input) => input.balance || input.nonce || input.code || input.storage, {
-			message: 'Provide at least one state field to write',
-		}),
+		.refine(
+			(input) =>
+				input.balance !== undefined ||
+				input.nonce !== undefined ||
+				input.code !== undefined ||
+				(input.storage !== undefined && Object.keys(input.storage).length > 0),
+			{
+				message: 'Provide at least one state field to write',
+			},
+		),
 	evm_mine: z
 		.object({
 			session: handle,
@@ -90,14 +111,14 @@ export const toolSchemas = {
 		.object({
 			session: handle,
 			blockNumber: quantity.optional(),
-			blockHash: hex.optional(),
+			blockHash: bytes32.optional(),
 			includeTransactions: z.boolean().default(false),
 		})
 		.strict()
 		.refine((input) => !(input.blockNumber && input.blockHash), {
 			message: 'Provide only one of blockNumber or blockHash',
 		}),
-	evm_get_transaction_receipt: z.object({ session: handle, transactionHash: hex }).strict(),
+	evm_get_transaction_receipt: z.object({ session: handle, transactionHash: bytes32 }).strict(),
 	evm_get_txpool: z.object({ session: handle }).strict(),
 	evm_trace_call: z
 		.object({

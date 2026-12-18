@@ -5,6 +5,10 @@ const address = z
 	.string()
 	.regex(/^0x[0-9a-fA-F]{40}$/)
 	.describe('20-byte EVM address')
+const bytes32 = z
+	.string()
+	.regex(/^0x[0-9a-fA-F]{64}$/, 'Expected a 32-byte 0x-prefixed hex hash')
+	.describe('32-byte 0x-prefixed hexadecimal hash')
 const hex = z
 	.string()
 	.regex(/^0x(?:[0-9a-fA-F]{2})*$/)
@@ -15,6 +19,7 @@ const storageWord = z
 const maxUint256 = 2n ** 256n - 1n
 const quantity = z
 	.string()
+	.max(78, 'Expected a uint256 (at most 2^256 - 1)')
 	.regex(/^(0|[1-9][0-9]*)$/)
 	.refine((value) => BigInt(value) <= maxUint256, 'Expected a uint256 (at most 2^256 - 1)')
 	.describe('Non-negative base-10 uint256 encoded as a string')
@@ -23,7 +28,7 @@ const jsonArgs = z.array(z.unknown()).default([])
 const signature = z
 	.string()
 	.regex(
-		/^(?:function\s+)?[A-Za-z_$][A-Za-z0-9_$]*\s*\(.*\)/s,
+		/^(?:function\s+)?[A-Za-z_$][A-Za-z0-9_$]*\s*\([^)]*\)(?:\s+.*)?$/s,
 		'Signature must name a function and its parameter list, for example "balanceOf(address)"',
 	)
 	.describe('Human-readable function signature, for example "balanceOf(address) view returns (uint256)"')
@@ -41,6 +46,7 @@ const signature = z
 export const schemaPrimitives = {
 	handle,
 	address,
+	bytes32,
 	hex,
 	storageWord,
 	quantity,

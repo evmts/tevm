@@ -1,8 +1,11 @@
 import { toHex } from 'viem'
 import { rpc } from './rpc.js'
 
+const MAX_UINT256 = (1n << 256n) - 1n
+
 /**
- * Adds `delta` wei to an account's balance.
+ * Adds `delta` wei to an account's balance, clamping to `[0, 2^256 - 1]` so settlement can never
+ * underflow or overflow `toHex`.
  *
  * @param {import('@tevm/memory-client').MemoryClient} client - Session client.
  * @param {string} address - Account to adjust.
@@ -12,15 +15,16 @@ import { rpc } from './rpc.js'
 const adjustBalance = async (client, address, delta) => {
 	if (delta === 0n) return
 	const balance = BigInt(/** @type {string} */ (await rpc(client, 'eth_getBalance', [address, 'latest'])))
-	await rpc(client, 'anvil_setBalance', [address, toHex(balance + delta)])
+	const next = balance + delta
+	const clamped = next < 0n ? 0n : next > MAX_UINT256 ? MAX_UINT256 : next
+	await rpc(client, 'anvil_setBalance', [address, toHex(clamped)])
 }
 
 /**
  * Makes a replayed transaction fee-free, like `eth_call` and `debug_traceCall`.
- * It credits the sender `gas * gasPrice` before sending, so senders without ETH can be replayed.
- * After mining, `settle` takes back the credit, refunds the fee actually paid, and removes the priority fee
- * credited to the block's coinbase. Balances then change only through value transfers and contract effects.
- * Call it only inside a snapshot that is reverted afterward.
+ * Credits the sender `gas * gasPrice` before sending (choosing `max(eth_gasPrice, nextBaseFee * 2)`
+ * so EIP-1559 blocks always mine the transaction), then settles sender and coinbase balances after
+ * mining with safe `[0, 2^256 - 1]` clamping. Call only inside a snapshot that is reverted afterward.
  *
  * @param {import('@tevm/memory-client').MemoryClient} client - Session client.
  * @param {`0x${string}`} from - Sender of the replayed transaction.
@@ -39,7 +43,16 @@ const adjustBalance = async (client, address, delta) => {
  * ```
  */
 export const prefundReplay = async (client, from, gas) => {
-	const gasPrice = BigInt(/** @type {string} */ (await rpc(client, 'eth_gasPrice')))
+	const [rawGasPrice, latest] = await Promise.all([
+		rpc(client, 'eth_gasPrice'),
+		rpc(client, 'eth_getBlockByNumber', ['latest', false]).catch(() => null),
+	])
+	const quoted = BigInt(/** @type {string} */ (rawGasPrice))
+	const baseFee =
+		latest && typeof latest === 'object' && 'baseFeePerGas' in latest && typeof latest.baseFeePerGas === 'string'
+			? BigInt(latest.baseFeePerGas)
+			: 0n
+	const gasPrice = quoted >= baseFee * 2n ? quoted : baseFee * 2n
 	const credit = BigInt(gas) * gasPrice
 	await adjustBalance(client, from, credit)
 	return {
@@ -51,8 +64,8 @@ export const prefundReplay = async (client, from, gas) => {
 			const block = /** @type {{miner: string, baseFeePerGas?: string}} */ (
 				await rpc(client, 'eth_getBlockByNumber', [receipt.blockNumber, false])
 			)
-			const baseFee = block.baseFeePerGas ? BigInt(block.baseFeePerGas) : 0n
-			await adjustBalance(client, block.miner, -(used * (price - baseFee)))
+			const minedBaseFee = block.baseFeePerGas ? BigInt(block.baseFeePerGas) : 0n
+			await adjustBalance(client, block.miner, -(used * (price - minedBaseFee)))
 		},
 	}
 }

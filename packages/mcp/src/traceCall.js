@@ -61,8 +61,6 @@ const isInvalidParams = (error) => {
 
 /**
  * Replays a call inside a reverted snapshot for a tracer the engine rejected.
- * Replay failures become a `source: 'unavailable'` diagnostic. A failed snapshot restore is rethrown,
- * because the session state may have leaked.
  *
  * @param {import('@tevm/memory-client').MemoryClient} client - Session client.
  * @param {TraceInput & {tracer: 'callTracer' | 'prestateTracer'}} args - Trace input.
@@ -91,6 +89,23 @@ const replayTrace = async (client, args, params, diagnostic) => {
 }
 
 /**
+ * Probes `eth_call` outcome for native `prestateTracer`, whose response carries `{ pre, post }` without `error`/`output`.
+ *
+ * @param {import('@tevm/memory-client').MemoryClient} client
+ * @param {RpcCallParams} params
+ * @param {ReadonlyArray<unknown> | undefined} abi
+ */
+const probePrestateOutcome = async (client, params, abi) => {
+	try {
+		await rpc(client, 'eth_call', [params, 'latest'])
+		return { failed: false, revertReason: undefined }
+	} catch (error) {
+		const failure = /** @type {{data?: unknown}} */ (error ?? {})
+		return { failed: true, revertReason: decodeRevertReason(failure.data, abi) }
+	}
+}
+
+/**
  * Runs a non-default tracer natively. Falls back to a snapshot replay only when the engine answers
  * `Invalid params` for the tracer while `eth_call` accepts the same call object; any other failure is rethrown.
  *
@@ -105,11 +120,15 @@ const traceWithTracer = async (client, args, params) => {
 	}
 	const base = { tracer: args.tracer, ...(args.tracer === 'prestateTracer' ? { diffMode: args.diffMode } : {}) }
 	try {
-		const result = /** @type {{error?: string, output?: string}} */ (
+		const result = /** @type {{error?: string, output?: string} | null} */ (
 			await rpc(client, 'debug_traceCall', [params, 'latest', config])
 		)
-		const failed = Boolean(result.error)
-		const revertReason = failed ? decodeRevertReason(result.output, args.abi) : undefined
+		if (args.tracer === 'prestateTracer') {
+			const outcome = await probePrestateOutcome(client, params, args.abi)
+			return { ...base, source: 'native', ...outcome, result }
+		}
+		const failed = Boolean(result && typeof result === 'object' && result.error)
+		const revertReason = failed && result ? decodeRevertReason(result.output, args.abi) : undefined
 		return { ...base, source: 'native', failed, revertReason, result }
 	} catch (error) {
 		if (!isInvalidParams(error)) throw error

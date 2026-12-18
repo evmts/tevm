@@ -18,14 +18,16 @@
  * ```
  */
 export const coerceAbiValue = (value, parameter) => {
+	if (!parameter || typeof parameter.type !== 'string') throw new Error('ABI parameter is missing a valid type')
 	if (parameter.type.endsWith(']') && Array.isArray(value)) {
 		const elementType = parameter.type.replace(/\[[0-9]*\]$/, '')
 		return value.map((item) => coerceAbiValue(item, { ...parameter, type: elementType }))
 	}
 	if (parameter.type === 'tuple' && parameter.components) {
 		const components = parameter.components
-		if (Array.isArray(value) && value.length === components.length)
+		if (Array.isArray(value) && value.length === components.length) {
 			return components.map((field, i) => coerceAbiValue(value[i], field))
+		}
 		if (value && typeof value === 'object' && !Array.isArray(value)) {
 			return components.map((field) => {
 				if (!field.name || !Object.hasOwn(value, field.name)) throw new Error(`Missing tuple field: ${field.name}`)

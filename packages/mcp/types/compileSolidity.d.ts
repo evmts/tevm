@@ -20,6 +20,7 @@ export type SolcContract = {
     evm?: {
         bytecode?: {
             object?: string;
+            linkReferences?: Record<string, Record<string, unknown[]>>;
         };
         deployedBytecode?: {
             object?: string;
@@ -35,5 +36,15 @@ export type SolcOutput = {
 };
 export type CompileOptions = {
     allowedProjectRoots?: readonly string[];
+};
+export type SolcModule = {
+    compile: (input: string, callbacks?: {
+        import?: (path: string) => {
+            contents: string;
+        } | {
+            error: string;
+        };
+    }) => string;
+    version: () => string;
 };
 //# sourceMappingURL=compileSolidity.d.ts.map
