@@ -26,8 +26,8 @@ describe('@tevm/cli parser and session storage fuzzing', () => {
 		rmSync(sessionDir, { recursive: true, force: true })
 	})
 
-	it('fuzz: parseEnvBoolean is total and respects truthy/falsy spellings and default fallback', () => {
-		fc.assert(
+	it('fuzz: parseEnvBoolean is total and respects truthy/falsy spellings and default fallback', async () => {
+		await fc.assert(
 			fc.property(fc.option(fc.string({ maxLength: 32 }), { nil: undefined }), fc.boolean(), (raw, def) => {
 				const out = parseEnvBoolean(raw, def)
 				expect(typeof out).toBe('boolean')
@@ -40,8 +40,8 @@ describe('@tevm/cli parser and session storage fuzzing', () => {
 		)
 	})
 
-	it('fuzz: parseNonNegativeSafeInt, parseOptionalBigInt, parseBlockIdentifier, and parseStorageWord validate bounds strictly', () => {
-		fc.assert(
+	it('fuzz: parseNonNegativeSafeInt, parseOptionalBigInt, parseBlockIdentifier, and parseStorageWord validate bounds strictly', async () => {
+		await fc.assert(
 			fc.property(fc.integer({ min: 0, max: Number.MAX_SAFE_INTEGER }), (n) => {
 				expect(parseNonNegativeSafeInt(n, 'n')).toBe(n)
 				expect(parseNonNegativeSafeInt(String(n), 'n')).toBe(n)
@@ -53,7 +53,7 @@ describe('@tevm/cli parser and session storage fuzzing', () => {
 			fcParams('pure', { numRuns: 250 }),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(fc.bigInt({ min: 0n, max: (1n << 256n) - 1n }), (word) => {
 				const fromDec = parseStorageWord(word.toString(10), 'slot')
 				const fromHex = parseStorageWord(`0x${word.toString(16)}`, 'slot')
@@ -64,7 +64,7 @@ describe('@tevm/cli parser and session storage fuzzing', () => {
 			fcParams('pure', { numRuns: 250 }),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(fc.bigInt({ min: 1n << 256n, max: 1n << 320n }), (oversized) => {
 				expect(() => parseStorageWord(oversized.toString(10), 'slot')).toThrow(/longer than 32 bytes/)
 				expect(() => parseStorageWord(`0x${oversized.toString(16)}`, 'slot')).toThrow(/longer than 32 bytes/)
@@ -72,7 +72,7 @@ describe('@tevm/cli parser and session storage fuzzing', () => {
 			fcParams('pure', { numRuns: 100 }),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(fc.constantFrom('latest', 'earliest', 'pending', 'safe', 'finalized'), (tag) => {
 				expect(parseBlockIdentifier(tag)).toBe(tag)
 			}),
@@ -80,12 +80,12 @@ describe('@tevm/cli parser and session storage fuzzing', () => {
 		)
 	})
 
-	it('fuzz: parseCliJsonArgs rejects unquoted integers that lose IEEE-754 precision while accepting quoted bigints', () => {
+	it('fuzz: parseCliJsonArgs rejects unquoted integers that lose IEEE-754 precision while accepting quoted bigints', async () => {
 		const unsafeIntArb = fc
 			.bigInt({ min: BigInt(Number.MAX_SAFE_INTEGER) + 1n, max: 1n << 128n })
 			.filter((n) => BigInt(n).toString() !== String(Number(n)))
 
-		fc.assert(
+		await fc.assert(
 			fc.property(unsafeIntArb, (unsafeBig) => {
 				const raw = `[${unsafeBig.toString()}]`
 				expect(() => parseCliJsonArgs(raw)).toThrow(/Unsafe integer/)
@@ -95,7 +95,7 @@ describe('@tevm/cli parser and session storage fuzzing', () => {
 			fcParams('pure', { numRuns: 200 }),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(fc.string({ maxLength: 64 }), (raw) => {
 				try {
 					const parsed = parseCliJsonArgs(raw)
@@ -107,7 +107,7 @@ describe('@tevm/cli parser and session storage fuzzing', () => {
 			fcParams('pure', { numRuns: 250 }),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.dictionary(fc.string({ minLength: 1, maxLength: 12 }), fc.string({ maxLength: 24 }), { maxKeys: 6 }),
 				(dict) => {
@@ -118,8 +118,8 @@ describe('@tevm/cli parser and session storage fuzzing', () => {
 		)
 	})
 
-	it('fuzz: loadCliAbi and resolveCliEventAbi reject arbitrary malformed inline JSON cleanly', () => {
-		fc.assert(
+	it('fuzz: loadCliAbi and resolveCliEventAbi reject arbitrary malformed inline JSON cleanly', async () => {
+		await fc.assert(
 			fc.property(fc.string({ minLength: 1, maxLength: 64 }), (raw) => {
 				// Prefix with `{` or `[` so loadCliAbi treats it as inline JSON rather than a path.
 				const inline = raw.startsWith('[') || raw.startsWith('{') ? raw : `{${raw}`
@@ -137,21 +137,21 @@ describe('@tevm/cli parser and session storage fuzzing', () => {
 		expect(() => resolveCliEventAbi('[]')).toThrow(/does not contain any event/)
 	})
 
-	it('fuzz: CLI session storage rejects traversal names, validates block numbers, round-trips valid sessions, and rejects tampered JSON', () => {
+	it('fuzz: CLI session storage rejects traversal names, validates block numbers, round-trips valid sessions, and rejects tampered JSON', async () => {
 		const validNameArb = fc.stringMatching(/^[a-zA-Z0-9_-]{1,24}$/)
 		const badNameArb = fc.oneof(
 			fc.constantFrom('', '.', '..', '../escape', 'a/b', 'a\\b', 'name\0bad', 'space name', 'a:b', 'a*b'),
 			fc.string({ minLength: 1, maxLength: 32 }).filter((s) => s === '.' || s === '..' || !/^[a-zA-Z0-9._-]+$/.test(s)),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(badNameArb, (badName) => {
 				expect(() => getSessionPath(badName, sessionDir)).toThrow()
 			}),
 			fcParams('pure', { numRuns: 200 }),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				validNameArb,
 				fc.bigInt({ min: 0n, max: 10n ** 12n }),
@@ -174,7 +174,7 @@ describe('@tevm/cli parser and session storage fuzzing', () => {
 		)
 
 		// Corrupted / tampered JSON payloads on disk MUST be rejected by readSession.
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.oneof(
 					fc.jsonValue({ maxDepth: 2 }).map((v) => JSON.stringify(v)),

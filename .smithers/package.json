@@ -33,6 +33,9 @@
     "@xyflow/react": "13.1.0",
     "dagre": "0.8.5"
   },
+  "overrides": {
+    "@effect/platform-node-shared": "4.0.0-beta.102"
+  },
   "devDependencies": {
     "typescript": "7.1.2",
     "@types/react": "19.3.4",

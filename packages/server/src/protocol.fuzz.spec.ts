@@ -48,8 +48,8 @@ const frame = fc
 	.map(([value, pretty]) => JSON.stringify(value, null, pretty ? 1 : undefined))
 
 // 300 seeded runs take ~0.2 s locally but over 5 s on a loaded CI runner with coverage.
-it('emits the exact object and batch frames under arbitrary UTF-8 byte partitions', { timeout: 60_000 }, () => {
-	fc.assert(
+it('emits the exact object and batch frames under arbitrary UTF-8 byte partitions', { timeout: 60_000 }, async () => {
+	await fc.assert(
 		fc.property(
 			fc.array(fc.tuple(fc.constantFrom('', ' ', '\r\n', '\t'), frame), { maxLength: 5 }),
 			widths,

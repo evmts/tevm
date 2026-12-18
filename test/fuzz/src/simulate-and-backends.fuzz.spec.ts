@@ -90,7 +90,7 @@ describe('@tevm/actions tevmSimulate/snapshot isolation and @tevm/node WASM/disk
 		}
 	})
 
-	it('fuzz: disk-only full-client options never combine with wasm:true and invalid chainIds are rejected', () => {
+	it('fuzz: disk-only full-client options never combine with wasm:true and invalid chainIds are rejected', async () => {
 		const diskOptionArb = fc.oneof(
 			fc.record({ storageEngine: fc.constant('flat_lsm' as const) }),
 			fc.record({ datadir: fc.stringMatching(/^\/tmp\/tevm-[a-z0-9]{1,8}$/) }),
@@ -101,14 +101,14 @@ describe('@tevm/actions tevmSimulate/snapshot isolation and @tevm/node WASM/disk
 			fc.record({ allowEngineMethods: fc.constant(true) }),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(diskOptionArb, (diskOpts) => {
 				expect(() => createZevmEngine({ ...diskOpts, wasm: true } as never)).toThrow()
 			}),
 			fcParams('pure', { numRuns: 150 }),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.oneof(fc.integer({ min: -100000, max: 0 }), fc.constant(Number.NaN), fc.constant(1.25)),
 				(badChainId) => {
@@ -176,7 +176,7 @@ describe('@tevm/actions tevmSimulate/snapshot isolation and @tevm/node WASM/disk
 		)
 
 		// Exercise u256Arb invariants alongside option boundary checks.
-		fc.assert(
+		await fc.assert(
 			fc.property(u256Arb, (v) => {
 				expect(v >= 0n && v < 1n << 256n).toBe(true)
 			}),

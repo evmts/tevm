@@ -145,8 +145,8 @@ class TestError extends BaseError {
 	}
 }
 
-it('serializes bigint and circular diagnostics while retaining ordinary fields and shared siblings', () => {
-	fc.assert(
+it('serializes bigint and circular diagnostics while retaining ordinary fields and shared siblings', async () => {
+	await fc.assert(
 		fc.property(rpcError, fc.bigInt(), fc.boolean(), (envelope, amount, inArray) => {
 			const shared = { amount, nested: envelope.data ?? null }
 			const graph: Record<string, unknown> = { left: shared, right: shared }

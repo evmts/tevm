@@ -13,7 +13,7 @@ import {
 import { fcParams } from './config.js'
 
 describe('@tevm/mcp toJsonValue, schema validation, tool execution, and session fuzzing', () => {
-	it('fuzz: toJsonValue always produces strictly JSON-serializable values and preserves exact bigint precision and byte slices', () => {
+	it('fuzz: toJsonValue always produces strictly JSON-serializable values and preserves exact bigint precision and byte slices', async () => {
 		const arbitraryRichValue: fc.Arbitrary<unknown> = fc.letrec((tie) => ({
 			leaf: fc.oneof(
 				fc.constant(null),
@@ -40,7 +40,7 @@ describe('@tevm/mcp toJsonValue, schema validation, tool execution, and session 
 			),
 		})).node
 
-		fc.assert(
+		await fc.assert(
 			fc.property(arbitraryRichValue, (value) => {
 				const converted = toJsonValue(value)
 				const serialized = JSON.stringify(converted)

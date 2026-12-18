@@ -96,9 +96,9 @@ describe('@tevm/memory-client, @tevm/contract, @tevm/predeploys, and viem/ethers
 		}
 	})
 
-	it('fuzz: createContract from JSON ABI vs humanReadableAbi produces equivalent contracts and actions', () => {
+	it('fuzz: createContract from JSON ABI vs humanReadableAbi produces equivalent contracts and actions', async () => {
 		const parsedAbi = parseAbi(echoHumanAbi)
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				addressArb,
 				hexBytesArb(2, 32),

@@ -74,9 +74,9 @@ describe('@tevm/mcp SSRF, import resolver, projectRoot, and Foundry remapping se
 		rmSync(sandboxBase, { recursive: true, force: true })
 	})
 
-	it('fuzz: validateForkUrl blocks all private IPv4 encodings (dotted, int, hex, IPv4-mapped IPv6, NAT64) when private URLs are disabled', () => {
+	it('fuzz: validateForkUrl blocks all private IPv4 encodings (dotted, int, hex, IPv4-mapped IPv6, NAT64) when private URLs are disabled', async () => {
 		const encodingArb = fc.constantFrom('dotted', 'uint32', 'hex', 'ipv6-mapped-dotted', 'ipv6-mapped-hex', 'nat64')
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.constantFrom('http', 'https'),
 				privateIpv4TupleArb,
@@ -123,7 +123,7 @@ describe('@tevm/mcp SSRF, import resolver, projectRoot, and Foundry remapping se
 			'http://metadata.google.internal./computeMetadata/v1/',
 			'https://METADATA.GOOG/computeMetadata/v1/',
 		)
-		fc.assert(
+		await fc.assert(
 			fc.property(metadataUrlArb, fc.boolean(), (url, allowPrivateForkUrls) => {
 				expect(() => validateForkUrl(url, { allowPrivateForkUrls })).toThrow(/metadata/)
 			}),
@@ -131,7 +131,7 @@ describe('@tevm/mcp SSRF, import resolver, projectRoot, and Foundry remapping se
 		)
 
 		const safeCredToken = fc.stringMatching(/^[a-zA-Z0-9_-]{1,12}$/)
-		fc.assert(
+		await fc.assert(
 			fc.property(safeCredToken, safeCredToken, (user, pass) => {
 				expect(() =>
 					validateForkUrl(`https://${user}:${pass}@eth.llamarpc.com`, { allowPrivateForkUrls: true }),
@@ -144,7 +144,7 @@ describe('@tevm/mcp SSRF, import resolver, projectRoot, and Foundry remapping se
 		)
 
 		const badSchemeArb = fc.constantFrom('file', 'ftp', 'ws', 'wss', 'gopher', 'data', 'javascript')
-		fc.assert(
+		await fc.assert(
 			fc.property(badSchemeArb, (scheme) => {
 				expect(() => validateForkUrl(`${scheme}://eth.llamarpc.com/rpc`, { allowPrivateForkUrls: true })).toThrow(
 					/http or https/,
@@ -155,7 +155,7 @@ describe('@tevm/mcp SSRF, import resolver, projectRoot, and Foundry remapping se
 
 		const labelArb = fc.stringMatching(/^[a-z][a-z0-9-]{1,10}$/)
 		const restrictedManager = createSessionManager({ allowPrivateForkUrls: false })
-		fc.assert(
+		await fc.assert(
 			fc.property(labelArb, labelArb, (allowed, other) => {
 				fc.pre(allowed !== other)
 				const allowSet = new Set([`${allowed}.rpc.example`])
@@ -183,7 +183,7 @@ describe('@tevm/mcp SSRF, import resolver, projectRoot, and Foundry remapping se
 		)
 	})
 
-	it('fuzz: createImportResolver never reads non-.sol files, symlink escapes, or path-traversal targets', () => {
+	it('fuzz: createImportResolver never reads non-.sol files, symlink escapes, or path-traversal targets', async () => {
 		const resolver = createImportResolver(projectDir)
 		expect(resolver('contracts/Safe.sol')).toEqual({ contents: 'pragma solidity ^0.8.0; contract Safe {}' })
 		expect(resolver('pkg/Lib.sol')).toEqual({ contents: 'pragma solidity ^0.8.0; library Lib {}' })
@@ -207,7 +207,7 @@ describe('@tevm/mcp SSRF, import resolver, projectRoot, and Foundry remapping se
 			fc.string({ maxLength: 48 }).filter((s) => !s.endsWith('.sol')),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(hostileImportArb, (importPath) => {
 				const resolved = resolver(importPath)
 				expect('error' in resolved).toBe(true)
@@ -217,7 +217,7 @@ describe('@tevm/mcp SSRF, import resolver, projectRoot, and Foundry remapping se
 		)
 	})
 
-	it('fuzz: resolveProjectRoot rejects relative paths, traversal escapes, symlinks outside allowedRoots, and non-directories', () => {
+	it('fuzz: resolveProjectRoot rejects relative paths, traversal escapes, symlinks outside allowedRoots, and non-directories', async () => {
 		expect(resolveProjectRoot(projectDir, [projectDir])).toBe(projectDir)
 		expect(resolveProjectRoot(join(projectDir, 'contracts'), [projectDir])).toBe(join(projectDir, 'contracts'))
 
@@ -235,7 +235,7 @@ describe('@tevm/mcp SSRF, import resolver, projectRoot, and Foundry remapping se
 			fc.stringMatching(/^[a-zA-Z0-9_-]{1,12}$/).map((segment) => resolve(projectDir, '..', segment)),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(badRootArb, (candidate) => {
 				expect(() => resolveProjectRoot(candidate, [projectDir])).toThrow()
 			}),
@@ -243,12 +243,12 @@ describe('@tevm/mcp SSRF, import resolver, projectRoot, and Foundry remapping se
 		)
 	})
 
-	it('fuzz: loadProjectRemappings safely parses arbitrary foundry.toml / remappings.txt and rejects symlink escapes', () => {
+	it('fuzz: loadProjectRemappings safely parses arbitrary foundry.toml / remappings.txt and rejects symlink escapes', async () => {
 		const prefixArb = fc.stringMatching(/^@[a-z]{2,8}\/$/)
 		const targetArb = fc.stringMatching(/^lib\/[a-z]{2,8}\/src\/$/)
 		const commentArb = fc.stringMatching(/^[a-zA-Z0-9 _\-"'[\]=]{0,24}$/)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				fc.array(fc.tuple(prefixArb, targetArb, commentArb), { minLength: 0, maxLength: 4 }),
 				fc.array(fc.tuple(prefixArb, targetArb), { minLength: 0, maxLength: 4 }),
