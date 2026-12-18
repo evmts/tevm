@@ -9,7 +9,7 @@ describe('ReadRequestBodyError', () => {
 
 		expect(error.message).toContain('Test error message')
 		expect(error.cause).toBeInstanceOf(Error)
-		expect(error.cause.message).toBe('Test details')
+		expect((error.cause as Error).message).toBe('Test details')
 		expect(error.name).toBe('ReadRequestBodyError')
 		expect(error._tag).toBe('ReadRequestBodyError')
 		expect(error.docsPath).toBe('/reference/tevm/errors/classes/readrequestbodyerror/')

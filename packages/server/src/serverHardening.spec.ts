@@ -48,18 +48,20 @@ describe('server hardening & framing regressions', () => {
 		const payload = `{"jsonrpc":"2.0","id":1,"method":"eth_call","params":["0x${'ab'.repeat(450_000)}"]}`
 		const start = performance.now()
 		const frames: string[] = []
+		let remainingMismatch: string | null = null
 		for (let i = 0; i < payload.length; i += 128) {
 			const chunk = payload.slice(i, i + 128)
 			frames.push(...extractor.push(chunk))
-			if (i + 128 < payload.length) {
-				expect(extractor.remainingBytes()).toBe(i + 128)
+			if (i + 128 < payload.length && extractor.remainingBytes() !== i + 128 && remainingMismatch === null) {
+				remainingMismatch = `offset=${i + 128} got=${extractor.remainingBytes()}`
 			}
 		}
 		const elapsedMs = performance.now() - start
+		expect(remainingMismatch).toBeNull()
 		expect(frames).toEqual([payload])
 		expect(extractor.remaining()).toBe('')
 		expect(extractor.remainingBytes()).toBe(0)
-		// Previously took ~7,590 ms via O(N^2) V8 ConsString flattening; O(N) completes in < 250 ms even under load.
+		// Previously took ~7,590 ms via O(N^2) V8 ConsString flattening; O(N) completes in ~10-30 ms (guarded at 250 ms).
 		expect(elapsedMs).toBeLessThan(250)
 	})
 
