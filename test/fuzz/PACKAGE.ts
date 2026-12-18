@@ -1,6 +1,7 @@
 /// <reference path="../../smithers.d.ts" />
 const S = Smithers
 
+import { Package as cliPkg } from '../../cli/PACKAGE.js'
 import { Package as viemExt } from '../../extensions/viem/PACKAGE.js'
 import { scopedShell } from '../../factory/scoped-shell.js'
 import { Package as actions } from '../../packages/actions/PACKAGE.js'
@@ -34,6 +35,8 @@ const nodeSpecs = S.Filegroup({
 		S.file('src/config.fuzz.spec.ts'),
 		S.file('src/engine.fuzz.spec.ts'),
 		S.file('src/evm-state-machine.fuzz.spec.ts'),
+		S.file('src/pq-frame-tx.fuzz.spec.ts'),
+		S.file('src/simulate-and-backends.fuzz.spec.ts'),
 	],
 })
 
@@ -46,7 +49,11 @@ const serverSpecs = S.Filegroup({
 })
 
 const mcpSpecs = S.Filegroup({
-	srcs: [S.file('src/mcp.fuzz.spec.ts')],
+	srcs: [S.file('src/mcp.fuzz.spec.ts'), S.file('src/mcp-security.fuzz.spec.ts')],
+})
+
+const cliSpecs = S.Filegroup({
+	srcs: [S.file('src/cli-parsers-session.fuzz.spec.ts')],
 })
 
 const effectSpecs = S.Filegroup({
@@ -74,8 +81,25 @@ const allSources = S.Filegroup({
 // package only invalidates the fuzz slices that exercise it.
 const testNode = Shell.Test({
 	bin: S.NodeModule.Bin('vitest'),
-	args: ['run', 'src/config.fuzz.spec.ts', 'src/engine.fuzz.spec.ts', 'src/evm-state-machine.fuzz.spec.ts'],
-	data: [harnessShared, nodeSpecs, nodePkg.build, actions.build, errors.build, utils.build, nativePins],
+	args: [
+		'run',
+		'src/config.fuzz.spec.ts',
+		'src/engine.fuzz.spec.ts',
+		'src/evm-state-machine.fuzz.spec.ts',
+		'src/pq-frame-tx.fuzz.spec.ts',
+		'src/simulate-and-backends.fuzz.spec.ts',
+	],
+	data: [
+		harnessShared,
+		nodeSpecs,
+		nodePkg.build,
+		nodePkg.srcs,
+		memoryClient.build,
+		actions.build,
+		errors.build,
+		utils.build,
+		nativePins,
+	],
 	sandbox: { network: 'loopback' },
 })
 
@@ -120,8 +144,15 @@ const testServer = Shell.Test({
 
 const testMcp = Shell.Test({
 	bin: S.NodeModule.Bin('vitest'),
-	args: ['run', 'src/mcp.fuzz.spec.ts'],
-	data: [harnessShared, mcpSpecs, mcp.build, memoryClient.build, nodePkg.build, nativePins],
+	args: ['run', 'src/mcp.fuzz.spec.ts', 'src/mcp-security.fuzz.spec.ts'],
+	data: [harnessShared, mcpSpecs, mcp.build, mcp.srcs, memoryClient.build, nodePkg.build, nativePins],
+	sandbox: { network: 'loopback' },
+})
+
+const testCli = Shell.Test({
+	bin: S.NodeModule.Bin('vitest'),
+	args: ['run', 'src/cli-parsers-session.fuzz.spec.ts'],
+	data: [harnessShared, cliSpecs, cliPkg.srcs],
 	sandbox: { network: 'loopback' },
 })
 
@@ -170,7 +201,7 @@ const lint = Shell.Test({
 })
 
 const test = S.Suite({
-	tests: [testNode, testClient, testServer, testMcp, effectFuzz],
+	tests: [testNode, testClient, testServer, testMcp, testCli, effectFuzz],
 })
 
 const all = S.Suite({
@@ -184,6 +215,7 @@ export const Package = S.Package({
 		jazzer,
 		lint,
 		test,
+		testCli,
 		testClient,
 		testMcp,
 		testNode,
