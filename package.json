@@ -118,8 +118,8 @@
 		"@smthrs/build-cli": "link:vendor/flows/packages/build-cli",
 		"@smthrs/targets": "link:vendor/flows/packages/targets",
 		"@types/node": "26.6.12",
-		"@vitest/coverage-v8": "^5.1.2",
-		"@vitest/ui": "^5.1.2",
+		"@vitest/coverage-v8": "^4.1.12",
+		"@vitest/ui": "^4.1.12",
 		"bun-types": "^1.4.5",
 		"concurrently": "^10.1.0",
 		"corepack": "0.37.0",
@@ -135,7 +135,7 @@
 		"typescript": "^6.0.3",
 		"viem": "^2.58.14",
 		"vite": "^8.4.4",
-		"vitest": "^5.1.2"
+		"vitest": "^4.1.12"
 	},
 	"packageManager": "pnpm@12.30.1",
 	"engines": {

@@ -68,7 +68,7 @@
 	"devDependencies": {
 		"@tevm/tsconfig": "workspace:^",
 		"@tevm/tsupconfig": "workspace:^",
-		"vitest": "^5.1.2"
+		"vitest": "^4.1.12"
 	},
 	"peerDependencies": {
 		"viem": "^2.58.14"

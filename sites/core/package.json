@@ -17,7 +17,7 @@
 		"tevm": "workspace:*",
 		"viem": "^2.58.14",
 		"vocs": "^2.14.1",
-		"waku": "^1.0.0-rc.7"
+		"waku": "1.0.0-rc.5"
 	},
 	"devDependencies": {
 		"@types/react": "^19.3.4",

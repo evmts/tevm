@@ -183,7 +183,7 @@ export default smithers((ctx) => {
 					{REPOS.map((r) => {
 						const dir = `${STAGE}/${r.key}`
 						return (
-							<Sequence>
+							<Sequence key={r.key}>
 								<Task id={`extract-${r.key}`} output={extractSchema} agent={codex(STAGE)}>
 									{`You are the EXTRACTION agent for the new repo ${ORG}/${r.key}. Do the whole job: carve it out of the tevm monorepo with history, make it build and test standalone, create the GitHub repo, push it, and set up publishing.
 
@@ -200,16 +200,16 @@ STEPS:
 2. Run git-filter-repo (installed at /opt/homebrew/bin/git-filter-repo) keeping ONLY the paths above, so git history and blame for those files survive:
    git filter-repo --force ${r.paths.map((p) => `--path ${p}`).join(' ')}
    Then restructure the tree so the packages sit at a sensible root (e.g. packages/<name>/ or a single-package root if there is only one). Use \`git filter-repo --path-rename\` for the move so history follows the rename.
-3. Write the repo root: package.json (pnpm workspaces if multi-package), pnpm-workspace.yaml, .nvmrc (24), biome.json copied from the monorepo, tsconfig, .gitignore, LICENSE (copy from monorepo), and a real README explaining what the repo is, how it relates to tevm, and how to install.
+3. Write the repo root: package.json (pnpm workspaces if multi-package), pnpm-workspace.yaml, .nvmrc (26.15.1), biome.json copied from the monorepo, tsconfig, .gitignore, LICENSE (copy from monorepo), and a real README explaining what the repo is, how it relates to tevm, and how to install.
 4. Rewire EVERY dependency that used to be \`workspace:*\`/\`workspace:^\` and now lives in another repo to a published caret range per the conventions. Keep intra-repo deps as workspace refs. Check the actual latest published version with \`npm view <pkg> version\` and use \`^<that>\`; if a package has never been published, use ^1.0.0 and list it under manualStepsRemaining.
 5. \`pnpm install\`, then make the build pass and the tests pass. Fix what the extraction broke (import paths, tsconfig references, missing devDeps). If a test genuinely cannot run standalone (needs the monorepo's fixtures or an RPC env var), skip it explicitly with a comment naming why, and list it in manualStepsRemaining — never delete a test silently and never claim a green suite you did not run.
 6. Add changesets (.changeset/config.json) with the packages in this repo.
 7. .github/workflows/ci.yml: install, lint, typecheck, build, test on Node 26.
-8. .github/workflows/release.yml: changesets release with NPM PROVENANCE. That means the job needs \`permissions: { contents: write, pull-requests: write, id-token: write }\`, npm >= 9.5, and publishConfig \`{ "access": "public", "provenance": true }\` in each package.json. Use the changesets/action with NPM_TOKEN from secrets. Do NOT publish by hand from your machine — the pipeline publishes on merge.
+8. .github/workflows/release.yml: changesets release with NPM PROVENANCE. That means the job needs \`permissions: { contents: write, pull-requests: write, id-token: write }\`, npm 12.2.3, and publishConfig \`{ "access": "public", "provenance": true }\` in each package.json. Use changesets/action with GitHub OIDC. Configure release.yml as the npm trusted publisher for each package and do not use npm tokens. Do NOT publish by hand from your machine — the pipeline publishes on merge.
 9. Create and push the repo:
    gh repo create ${ORG}/${r.key} --public --source ${dir} --remote origin --description "<one line>" --push
    (If the repo already exists, push to it instead of failing. Default branch: main.)
-10. Report honestly: repoUrl, whether you pushed, package names, whether build and tests ACTUALLY passed (run them), whether publishing is wired, and every remaining manual step (NPM_TOKEN secret, first release, unpublished deps, skipped tests).
+10. Report honestly: repoUrl, whether you pushed, package names, whether build and tests ACTUALLY passed (run them), whether publishing is wired, and every remaining manual step (npm trusted publisher setup, first release, unpublished deps, skipped tests).
 
 Do not touch ${MONO}. Do not open PRs against the monorepo.`}
 								</Task>
@@ -264,7 +264,7 @@ LANE REPORTS:
 ${rollup}
 
 1. Verify the claims rather than trusting them: for each repo, \`gh repo view ${ORG}/<key>\` to confirm it exists and was pushed, and check that a CI workflow and a release workflow with provenance are present (\`gh api repos/${ORG}/<key>/contents/.github/workflows\`).
-2. Write a self-contained HTML report to /Users/williamcory/Desktop/tevm-repo-split/split-report.html — one file, inline CSS, no external assets, dark and light both readable. It must cover: every repo created with its URL and packages, what published-range dependency wiring was used, build/test status per repo, publishing + provenance status, docs site status and its tevm.sh subdomain, and a clearly separated "REMAINING MANUAL STEPS" section (NPM_TOKEN org secret, Vercel domain assignment/DNS per subdomain, first releases, anything a lane flagged).
+2. Write a self-contained HTML report to /Users/williamcory/Desktop/tevm-repo-split/split-report.html — one file, inline CSS, no external assets, dark and light both readable. It must cover: every repo created with its URL and packages, what published-range dependency wiring was used, build/test status per repo, publishing + provenance status, docs site status and its tevm.sh subdomain, and a clearly separated "REMAINING MANUAL STEPS" section (npm trusted publisher setup, Vercel domain assignment/DNS per subdomain, first releases, anything a lane flagged).
 3. Also list the follow-up work the split still needs in the monorepo itself: deleting the extracted trees, removing whatsabi (rolled into voltaire), and switching core to consume the published shared packages.
 4. Open it with \`open <path>\`.
 
