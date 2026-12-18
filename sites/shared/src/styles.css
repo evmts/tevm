@@ -127,6 +127,7 @@
 	display: flex;
 	flex-direction: column;
 	min-height: 155px;
+	overflow-wrap: anywhere;
 	padding: 1.15rem;
 	border: 1px solid var(--vocs-border-color-primary, #d8d8e8);
 	border-radius: 0.75rem;
@@ -137,7 +138,17 @@
 		transform 150ms ease;
 }
 
-.constellation__card:hover {
+:root.dark .constellation {
+	--constellation-accent: #b8b7ff;
+	--constellation-accent-soft: #252543;
+}
+
+.constellation__card:focus-visible {
+	outline: 2px solid var(--constellation-accent);
+	outline-offset: 3px;
+}
+
+.constellation__card:is(:hover, :focus-visible) {
 	border-color: var(--constellation-accent);
 	transform: translateY(-2px);
 }
@@ -145,11 +156,12 @@
 .constellation__card[aria-current="page"] {
 	border-color: var(--constellation-accent);
 	background: var(--constellation-accent-soft);
-	color: #27275a;
+	color: var(--tevm-text, inherit);
 }
 
 .constellation__title {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: baseline;
 	justify-content: space-between;
 	gap: 0.75rem;
@@ -188,4 +200,9 @@
 	.constellation__grid {
 		grid-template-columns: 1fr;
 	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.constellation__card { transition: none; }
+	.constellation__card:is(:hover, :focus-visible) { transform: none; }
 }

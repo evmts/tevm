@@ -4,7 +4,7 @@
 	--fg: #1a1a1a;
 	--muted: #6b7280;
 	--border: #e5e7eb;
-	--accent: #6366f1;
+	--accent: #5145cd;
 	--accent-fg: #ffffff;
 	--pane-bg: #fafafa;
 	--out-bg: #0f172a;
@@ -16,7 +16,9 @@
 		--bg: #0b0e14;
 		--fg: #e5e7eb;
 		--muted: #9ca3af;
-		--border: #262b36;
+		--border: #343c4d;
+		--accent: #aaa5ff;
+		--accent-fg: #141035;
 		--pane-bg: #11151d;
 		--out-bg: #05070c;
 	}
@@ -46,7 +48,7 @@ body {
 	font-size: 14px;
 	cursor: pointer;
 }
-.tab.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 
 .blurb { margin: 0; color: var(--muted); font-size: 14px; }
 
@@ -59,7 +61,7 @@ body {
 	padding: 8px 12px; border-bottom: 1px solid var(--border);
 	font-size: 13px; color: var(--muted); flex-wrap: wrap;
 }
-.pane-actions { display: flex; gap: 6px; }
+.pane-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .btn {
 	border: 1px solid var(--border); background: var(--bg); color: var(--fg);
@@ -70,7 +72,8 @@ body {
 
 .editor { height: 420px; overflow: auto; }
 .editor .cm-editor { height: 100%; font-size: 13px; }
-.editor .cm-editor.cm-focused { outline: none; }
+.pane:has(.cm-focused) { border-color: var(--accent); }
+.editor .cm-editor.cm-focused { outline: 2px solid var(--accent); outline-offset: -2px; }
 @media (max-width: 860px) { .editor { height: 300px; } .sol-editor { height: 220px; } }
 
 .output-pane .pane-head { border-bottom-color: #1e293b; background: var(--out-bg); color: #94a3b8; }
@@ -82,8 +85,23 @@ body {
 }
 .output .line.error { color: var(--err); }
 .output .line.info { color: #fbbf24; }
-.output .dim { color: #64748b; }
+.output .dim { color: #a3b3cb; }
 .run-status { font-size: 12px; }
 
 .foot { color: var(--muted); font-size: 13px; }
 .foot code { background: var(--pane-bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; }
+
+:is(.btn, .tab, .header-link):focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+:is(.btn, .tab):enabled:hover { border-color: var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+	.btn, .tab { transition: background-color 140ms, border-color 140ms, transform 100ms; }
+	:is(.btn, .tab):enabled:active { transform: translateY(1px); }
+}
+@media (max-width: 520px) {
+	.btn, .tab { min-height: 42px; }
+	.pane-actions { flex: 1 0 100%; }
+	.pane-actions .btn { flex: 1 0 auto; padding-inline: 8px; }
+}

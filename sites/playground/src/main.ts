@@ -18,7 +18,7 @@ app.innerHTML = `
 		</div>
 		<a class="header-link" href="https://tevm.sh" target="_blank" rel="noreferrer">tevm.sh →</a>
 	</header>
-	<nav class="tabs" role="tablist"></nav>
+	<div class="tabs" role="group" aria-label="Example"></div>
 	<p class="blurb"></p>
 	<div class="panes">
 		<section class="pane">
@@ -37,7 +37,7 @@ app.innerHTML = `
 		</section>
 	</div>
 	<section class="pane output-pane">
-		<div class="pane-head"><span>Output</span><span class="run-status"></span></div>
+		<div class="pane-head"><span>Output</span><span class="run-status" role="status"></span></div>
 		<pre class="output"><span class="dim">Press Run. Requests execute on your local ZEVM server at localhost:8545.</span></pre>
 	</section>
 	<footer class="foot">
@@ -114,15 +114,16 @@ const decodeHash = (): { example: Example; code: string } => {
 }
 
 const renderTabs = () => {
-	tabsEl.innerHTML = ''
-	for (const e of examples) {
-		const b = document.createElement('button')
-		b.textContent = e.title
-		b.className = `tab${e.id === current.id ? ' active' : ''}`
-		b.setAttribute('role', 'tab')
-		b.dataset.example = e.id
-		b.onclick = () => select(e)
-		tabsEl.appendChild(b)
+	for (const example of examples) {
+		const button = document.createElement('button')
+		button.type = 'button'
+		button.className = 'tab'
+		button.textContent = example.title
+		button.dataset.example = example.id
+		button.onclick = () => {
+			if (example !== current) select(example)
+		}
+		tabsEl.appendChild(button)
 	}
 }
 
@@ -130,12 +131,14 @@ const select = (e: Example, code?: string) => {
 	current = e
 	tsView.setState(tsState(code ?? e.code))
 	solView.setState(solState(e.solidity))
-	blurbEl.textContent = e.blurb + (e.usesNetwork ? ' Uses a public RPC to fetch fork state — it can rate-limit.' : '')
+	blurbEl.textContent = e.blurb
 	outputEl.innerHTML =
 		'<span class="dim">Press Run. Requests execute on your local ZEVM server at localhost:8545.</span>'
 	statusEl.textContent = ''
 	history.replaceState(null, '', encodeState())
-	renderTabs()
+	for (const button of tabsEl.querySelectorAll('button')) {
+		button.setAttribute('aria-pressed', String(button.dataset.example === current.id))
+	}
 }
 
 let running = false
@@ -144,7 +147,7 @@ const run = async () => {
 	running = true
 	runBtn.disabled = true
 	runBtn.textContent = '… running'
-	statusEl.textContent = current.usesNetwork ? 'fetching fork state over RPC…' : 'executing locally…'
+	statusEl.textContent = 'executing locally…'
 	outputEl.innerHTML = ''
 	const started = performance.now()
 	const append = (line: RunLine) => {
@@ -186,5 +189,6 @@ shareBtn.onclick = async () => {
 	flash(shareBtn, 'Link copied ✓')
 }
 
+renderTabs()
 const initial = decodeHash()
 select(initial.example, initial.code !== initial.example.code ? initial.code : undefined)
