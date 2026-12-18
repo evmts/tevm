@@ -23,6 +23,7 @@ allowBuilds:
   "@swc/core": true
   bufferutil: true
   bun: true
+  es5-ext: false
   esbuild: true
   fsevents: true
   keccak: true
@@ -30,6 +31,7 @@ allowBuilds:
   secp256k1: true
   sharp: true
   utf-8-validate: true
+  vue-demi: false
   wasm-pack: true
 # Security overrides for transitive dependencies that the direct dependents
 # have not yet raised. Each range matches only vulnerable versions, so a
