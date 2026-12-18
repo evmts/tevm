@@ -35,5 +35,6 @@ export function resolveProjectTsc(cwd: string, project?: string): string {
 	const selected = resolve(cwd, project ?? '.')
 	const directory =
 		!project || statSync(selected, { throwIfNoEntry: false })?.isDirectory() ? selected : dirname(selected)
-	return resolveProjectTool(directory, 'typescript', 'typescript/bin/tsc')
+	// TypeScript 7 only exports its manifest, not the CLI subpath.
+	return join(dirname(resolveProjectTool(directory, 'typescript', 'typescript/package.json')), 'bin', 'tsc')
 }

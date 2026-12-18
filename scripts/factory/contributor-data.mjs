@@ -235,7 +235,7 @@ const data = {
 		mcpClaude: `claude mcp add tevm --transport http ${policy.cloud?.mcpUrl ?? `${smithersRepoUrl}/mcp`}`,
 		mcpCodex: `codex mcp add tevm --url ${policy.cloud?.mcpUrl ?? `${smithersRepoUrl}/mcp`}`,
 		mcpAntigravity: `agy mcp add tevm --transport http ${policy.cloud?.mcpUrl ?? `${smithersRepoUrl}/mcp`}`,
-		clone: `git clone https://github.com/<your-handle>/${policy.repository.name}.git\ncd ${policy.repository.name}\ncorepack enable\npnpm factory:bootstrap`,
+		clone: `git clone https://github.com/<your-handle>/${policy.repository.name}.git\ncd ${policy.repository.name}\nnpm install -g pnpm@${policy.toolchain.pnpm}\npnpm factory:bootstrap`,
 	},
 }
 

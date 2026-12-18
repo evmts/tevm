@@ -1,7 +1,7 @@
 import { tevmSimulate } from '@tevm/actions'
 import { createMemoryClient } from '@tevm/memory-client'
 import { createLightClientBackend, createWasmBackend, createZevmEngine } from '@tevm/node'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { type Address, type Hex, toHex } from 'viem'
 import { describe, expect, it } from 'vitest'
 import { addressArb, bytes32Arb, STORAGE_BOX_RUNTIME, u256Arb } from './arbitraries.js'

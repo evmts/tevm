@@ -9,7 +9,7 @@ import {
 	tevmSetAccount,
 } from '@tevm/actions'
 import { createZevmEngine, type ZevmEngine } from '@tevm/node'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { type Address, type Hex, toHex } from 'viem'
 import { describe, expect, it } from 'vitest'
 import {

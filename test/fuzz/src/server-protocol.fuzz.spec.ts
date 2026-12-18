@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { createMemoryClient } from '@tevm/memory-client'
 import { createZevmEngine } from '@tevm/node'
 import { createHttpHandler, createIpcServer, createServer } from '@tevm/server'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error ws types are resolved in server package; raw runtime constructor used for socket fuzzing
 import { WebSocket } from 'ws'

@@ -111,34 +111,35 @@
 		"verify:smt": "python3 verify/smt/run_smt_suite.py --check"
 	},
 	"devDependencies": {
-		"@arethetypeswrong/cli": "^0.18.5",
-		"@biomejs/biome": "^2.6.9",
-		"@changesets/changelog-github": "^0.7.0",
-		"@changesets/cli": "^2.31.1",
+		"@arethetypeswrong/cli": "^0.18.6",
+		"@biomejs/biome": "^2.6.11",
+		"@changesets/changelog-github": "^2.0.1",
+		"@changesets/cli": "^3.2.0",
 		"@smthrs/build-cli": "link:vendor/flows/packages/build-cli",
 		"@smthrs/targets": "link:vendor/flows/packages/targets",
-		"@types/node": "24.19.4",
-		"@vitest/coverage-v8": "^4.1.12",
-		"@vitest/ui": "^4.1.12",
+		"@types/node": "26.6.12",
+		"@vitest/coverage-v8": "^5.1.2",
+		"@vitest/ui": "^5.1.2",
 		"bun-types": "^1.4.5",
-		"concurrently": "^9.2.5",
+		"concurrently": "^10.1.0",
+		"corepack": "0.37.0",
 		"depcheck": "^1.4.7",
 		"dotenv": "^18.0.10",
 		"gitmoji-cli": "^9.7.0",
-		"nx": "22.7.12",
+		"nx": "24.1.1",
 		"publint": "^0.3.25",
-		"sort-package-json": "^4.1.0",
+		"sort-package-json": "^4.2.0",
 		"tsup": "^9.0.0",
 		"typedoc": "^0.28.20",
 		"typedoc-plugin-markdown": "4.14.1",
 		"typescript": "^6.0.3",
-		"viem": "^2.58.10",
-		"vite": "^8.3.8",
-		"vitest": "^4.1.12"
+		"viem": "^2.58.14",
+		"vite": "^8.4.4",
+		"vitest": "^5.1.2"
 	},
-	"packageManager": "pnpm@10.33.4",
+	"packageManager": "pnpm@12.30.1",
 	"engines": {
-		"_comment": "Tevm CI and parity suites are validated on Node 24 via .nvmrc.",
-		"node": "^24.0.0"
+		"_comment": "Tevm CI and parity suites are validated on Node 26 via .nvmrc.",
+		"node": "^26.15.1"
 	}
 }

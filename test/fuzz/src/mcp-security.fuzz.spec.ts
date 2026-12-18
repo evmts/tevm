@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createSessionManager } from '@tevm/mcp'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createImportResolver } from '../../../packages/mcp/src/createImportResolver.js'
 import { loadProjectRemappings } from '../../../packages/mcp/src/loadProjectRemappings.js'

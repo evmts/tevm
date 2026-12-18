@@ -63,15 +63,15 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"viem": "^2.58.10"
+		"viem": "^2.58.14"
 	},
 	"devDependencies": {
 		"@tevm/tsconfig": "workspace:^",
 		"@tevm/tsupconfig": "workspace:^",
-		"vitest": "^4.1.12"
+		"vitest": "^5.1.2"
 	},
 	"peerDependencies": {
-		"viem": "^2.58.10"
+		"viem": "^2.58.14"
 	},
 	"publishConfig": {
 		"access": "public"

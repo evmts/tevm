@@ -1,5 +1,5 @@
 import { createSessionManager, executeTool, toJsonValue, toolDefinitions } from '@tevm/mcp'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { type Address, type Hex, toHex } from 'viem'
 import { describe, expect, it } from 'vitest'
 import {

@@ -11,7 +11,7 @@ import {
 	MlKem768,
 	MlKem1024,
 } from '@tevm/utils'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import type { Hex } from 'viem'
 import { describe, expect, it } from 'vitest'
 import { addressArb, bytes32Arb } from './arbitraries.js'

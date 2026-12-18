@@ -158,7 +158,7 @@ const CONVENTIONS = `SHARED CONVENTIONS — every lane must follow these so the 
 - Cross-repo dependencies are PUBLISHED npm packages with CARET RANGES, never \`workspace:*\` and never pinned exact versions. e.g. "@tevm/contract": "^1.0.0". Pinning recreates the lockstep the split exists to remove.
 - \`tevm\` itself (the core meta-package) is a PEER dependency with a range (">=1.0.0") wherever a satellite needs the node at runtime, plus a devDependency for local testing.
 - Every repo: pnpm, changesets, biome (copy the monorepo's biome.json), tsconfig extending @tevm/tsconfig or an inlined equivalent, and the repo's own CI.
-- Package manager: pnpm 9.x. Node 24 (.nvmrc), matching the monorepo.
+- Package manager: pnpm 12.x. Node 26 (.nvmrc), matching the monorepo.
 - Docs subdomain for this repo: <sub>.tevm.sh (assigned per lane below). The umbrella docs stay at tevm.sh.
 - Do not delete anything from ${MONO} in your lane. A separate cleanup PR removes the extracted trees after the new repos are live.`
 
@@ -204,7 +204,7 @@ STEPS:
 4. Rewire EVERY dependency that used to be \`workspace:*\`/\`workspace:^\` and now lives in another repo to a published caret range per the conventions. Keep intra-repo deps as workspace refs. Check the actual latest published version with \`npm view <pkg> version\` and use \`^<that>\`; if a package has never been published, use ^1.0.0 and list it under manualStepsRemaining.
 5. \`pnpm install\`, then make the build pass and the tests pass. Fix what the extraction broke (import paths, tsconfig references, missing devDeps). If a test genuinely cannot run standalone (needs the monorepo's fixtures or an RPC env var), skip it explicitly with a comment naming why, and list it in manualStepsRemaining — never delete a test silently and never claim a green suite you did not run.
 6. Add changesets (.changeset/config.json) with the packages in this repo.
-7. .github/workflows/ci.yml: install, lint, typecheck, build, test on Node 24.
+7. .github/workflows/ci.yml: install, lint, typecheck, build, test on Node 26.
 8. .github/workflows/release.yml: changesets release with NPM PROVENANCE. That means the job needs \`permissions: { contents: write, pull-requests: write, id-token: write }\`, npm >= 9.5, and publishConfig \`{ "access": "public", "provenance": true }\` in each package.json. Use the changesets/action with NPM_TOKEN from secrets. Do NOT publish by hand from your machine — the pipeline publishes on merge.
 9. Create and push the repo:
    gh repo create ${ORG}/${r.key} --public --source ${dir} --remote origin --description "<one line>" --push

@@ -1,7 +1,7 @@
 import type { IncomingMessage } from 'node:http'
 import { PassThrough } from 'node:stream'
 import { StringDecoder } from 'node:string_decoder'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { expect, it } from 'vitest'
 import { ReadRequestBodyError } from './errors/ReadRequestBodyError.js'
 import { extractJsonRpcFrames } from './internal/extractJsonRpcFrames.js'
