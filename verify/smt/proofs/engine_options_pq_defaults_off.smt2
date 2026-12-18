@@ -1,6 +1,7 @@
 ; engine_options_pq_defaults_off
 ; With the automatic hardfork schedule, each flag defaults to off unless explicitly enabled.
 ; models: packages/node/src/resolveEngineOptions.js::resolveEngineOptions
+; models: packages/node/src/resolveEngineOptions.js::validateExecutionOptions
 ; expected: unsat (hypotheses and the negated claim have no model)
 (set-logic ALL)
 (declare-const hardforkSet Bool)

@@ -1,6 +1,6 @@
 ; disk_options_never_reach_wasm (vacuity)
-; Disk storage options never select the in-memory WASM backend.
-; Regression: before the DISK_CONFIG_KEYS guard the automatic browser fallback dropped them.
+; Disk storage options (including historyRetention and allowEngineMethods) never select the in-memory WASM backend.
+; Regression: every key in DISK_CONFIG_KEYS and validateFullClientOptions.hasDisk is modeled explicitly.
 ; models: packages/node/src/selectEngineBackend.js::selectEngineBackend
 ; models: packages/node/src/selectEngineBackend.js::DISK_CONFIG_KEYS
 ; models: packages/node/src/resolveEngineOptions.js::validateFullClientOptions
@@ -12,7 +12,14 @@
 (declare-const hasCreateRequire Bool)
 (declare-const isServer Bool)
 (declare-const fork Bool)
-(declare-const hasDisk Bool)
+(declare-const optDatadir Bool)
+(declare-const optStorageEngine Bool)
+(declare-const optCacheMb Bool)
+(declare-const optHistoryRetention Bool)
+(declare-const optEra1Dir Bool)
+(declare-const optGenesisAllocPath Bool)
+(declare-const optAllowEngineMethods Bool)
+(define-fun hasDisk () Bool (or optDatadir optStorageEngine optCacheMb optHistoryRetention optEra1Dir optGenesisAllocPath optAllowEngineMethods))
 (define-fun pickCustom () Bool hasBackend)
 (define-fun pickWasmExplicit () Bool (and (not hasBackend) wasmRequested))
 (define-fun pickNative () Bool (and (not hasBackend) (not wasmRequested) (or hasCreateRequire isServer)))

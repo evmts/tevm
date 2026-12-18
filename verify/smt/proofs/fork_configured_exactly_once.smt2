@@ -2,7 +2,9 @@
 ; A requested fork is applied by exactly one of anvil_reset and the WASM backend; none is applied unasked.
 ; models: packages/node/src/selectEngineBackend.js::selectEngineBackend
 ; models: packages/node/src/configureEngine.js::configureEngine
+; models: packages/node/src/configureEngine.js::configureFork
 ; models: packages/node/src/resolveEngineOptions.js::resolveEngineOptions
+; models: packages/node/src/resolveEngineOptions.js::validateBackendOptions
 ; expected: unsat (hypotheses and the negated claim have no model)
 (set-logic ALL)
 (declare-const hasBackend Bool)
@@ -11,7 +13,14 @@
 (declare-const hasCreateRequire Bool)
 (declare-const isServer Bool)
 (declare-const fork Bool)
-(declare-const hasDisk Bool)
+(declare-const optDatadir Bool)
+(declare-const optStorageEngine Bool)
+(declare-const optCacheMb Bool)
+(declare-const optHistoryRetention Bool)
+(declare-const optEra1Dir Bool)
+(declare-const optGenesisAllocPath Bool)
+(declare-const optAllowEngineMethods Bool)
+(define-fun hasDisk () Bool (or optDatadir optStorageEngine optCacheMb optHistoryRetention optEra1Dir optGenesisAllocPath optAllowEngineMethods))
 (define-fun pickCustom () Bool hasBackend)
 (define-fun pickWasmExplicit () Bool (and (not hasBackend) wasmRequested))
 (define-fun pickNative () Bool (and (not hasBackend) (not wasmRequested) (or hasCreateRequire isServer)))

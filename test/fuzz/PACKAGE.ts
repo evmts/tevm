@@ -30,7 +30,11 @@ const harnessShared = S.Filegroup({
 })
 
 const nodeSpecs = S.Filegroup({
-	srcs: [S.file('src/engine.fuzz.spec.ts'), S.file('src/evm-state-machine.fuzz.spec.ts')],
+	srcs: [
+		S.file('src/config.fuzz.spec.ts'),
+		S.file('src/engine.fuzz.spec.ts'),
+		S.file('src/evm-state-machine.fuzz.spec.ts'),
+	],
 })
 
 const clientSpecs = S.Filegroup({
@@ -70,7 +74,7 @@ const allSources = S.Filegroup({
 // package only invalidates the fuzz slices that exercise it.
 const testNode = Shell.Test({
 	bin: S.NodeModule.Bin('vitest'),
-	args: ['run', 'src/engine.fuzz.spec.ts', 'src/evm-state-machine.fuzz.spec.ts'],
+	args: ['run', 'src/config.fuzz.spec.ts', 'src/engine.fuzz.spec.ts', 'src/evm-state-machine.fuzz.spec.ts'],
 	data: [harnessShared, nodeSpecs, nodePkg.build, actions.build, errors.build, utils.build, nativePins],
 	sandbox: { network: 'loopback' },
 })

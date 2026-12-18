@@ -32,17 +32,30 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Set, Tuple
 
 REPO = Path(__file__).resolve().parent.parent
 SAFETY = REPO / "SAFETY.md"
+SMT_PROOFS_DIR = REPO / "verify" / "smt" / "proofs"
+SMT_RUNNER = REPO / "verify" / "smt" / "run_smt_suite.py"
 
 # Shipped source roots. Tests, fixtures, generated contract artifacts, and type-only
 # files are not boundary sites.
-ROOTS = ("packages", "extensions", "tevm")
-SOURCE_SUFFIXES = (".js", ".ts", ".mjs", ".cjs")
-EXCLUDED_PARTS = {"node_modules", "dist", "types", "docs", "coverage", "fixtures", "test", "bench", "__fuzz__", "artifacts"}
-EXCLUDED_NAME = re.compile(r"\.(spec|test|bench|typecheck|d)\.[cm]?[jt]s$|\.sol\.ts$|\.config\.[cm]?[jt]s$")
+ROOTS = ("packages", "extensions", "tevm", "cli")
+SOURCE_SUFFIXES = (".js", ".ts", ".tsx", ".mjs", ".cjs")
+EXCLUDED_PARTS = {
+    "node_modules",
+    "dist",
+    "types",
+    "docs",
+    "coverage",
+    "fixtures",
+    "test",
+    "bench",
+    "__fuzz__",
+    "artifacts",
+}
+EXCLUDED_NAME = re.compile(r"\.(spec|test|bench|typecheck|d)\.[cm]?[jt]sx?$|\.sol\.ts$|\.config\.[cm]?[jt]s$")
 
 # category -> pattern. Each match outside a comment is one occurrence.
 CATEGORIES: Dict[str, re.Pattern[str]] = {
@@ -64,7 +77,7 @@ CATEGORIES: Dict[str, re.Pattern[str]] = {
     "backend-dispatch": re.compile(r"\.rpc\(|\.rpcAsync\("),
     # Processes, files, and environment variables.
     "process-fs-env": re.compile(
-        r"\bprocess\.env\b|\bchild_process\b|\bexecFile(?:Sync)?\(|\bspawn(?:Sync)?\(|\breadFile(?:Sync)?\(|\bwriteFile(?:Sync)?\(|\bmkdir(?:Sync)?\(|\brm(?:Sync)?\(|\bmkdtemp(?:Sync)?\("
+        r"\bprocess\.env\b|\bchild_process\b|\bexecSync\(|\bexecFile(?:Sync)?\(|(?<!\.)\bexec\(|\bspawn(?:Sync)?\(|\breadFile(?:Sync)?\(|\bwriteFile(?:Sync)?\(|\bmkdir(?:Sync)?\(|\brm(?:dir)?(?:Sync)?\(|\bunlink(?:Sync)?\(|\bmkdtemp(?:Sync)?\("
     ),
     # Code built from data.
     "dynamic-code": re.compile(r"\beval\(|\bnew Function\("),
@@ -75,23 +88,138 @@ ROW = re.compile(r"^\| `([^`]+)` \| ([a-z-]+) \| (\d+) \| (\[[A-Z]+\]) \| (.*?) 
 MIN_ARGUMENT = 60
 INVENTORY_HEADING = "## Boundary inventory"
 
+_smt_theorem_cache: Set[str] | None = None
+
+
+def smt_theorem_names() -> Set[str]:
+    global _smt_theorem_cache
+    if _smt_theorem_cache is None:
+        if SMT_RUNNER.is_file():
+            _smt_theorem_cache = set(re.findall(r'name="([a-z0-9_]+)"', SMT_RUNNER.read_text()))
+        else:
+            _smt_theorem_cache = set()
+    return _smt_theorem_cache
+
+
+_REGEX_PREFIX_KEYWORDS = {
+    "return",
+    "throw",
+    "case",
+    "in",
+    "of",
+    "typeof",
+    "void",
+    "delete",
+    "yield",
+    "await",
+    "else",
+    "do",
+    "new",
+}
+
 
 def strip_comments(text: str) -> str:
-    """Blank out block comments and whole-line `//` comments, keeping line structure."""
-    text = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), text, flags=re.S)
-    return re.sub(r"^[ \t]*//.*$", "", text, flags=re.M)
+    """Blank out block comments and `//` comments (including inline) while preserving strings, regexes, and line structure."""
+    out: List[str] = []
+    i = 0
+    n = len(text)
+    in_quote = ""
+    last_token = ""
+    while i < n:
+        ch = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
+        if in_quote:
+            out.append(ch)
+            if ch == "\\" and i + 1 < n:
+                out.append(nxt)
+                i += 2
+                continue
+            if ch == in_quote:
+                in_quote = ""
+                last_token = "str"
+            i += 1
+            continue
+        if ch in ("'", '"', "`"):
+            in_quote = ch
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "/" and nxt == "/":
+            i += 2
+            while i < n and text[i] != "\n":
+                out.append(" ")
+                i += 1
+            continue
+        if ch == "/" and nxt == "*":
+            out.append("  ")
+            i += 2
+            while i < n and not (text[i] == "*" and i + 1 < n and text[i + 1] == "/"):
+                out.append("\n" if text[i] == "\n" else " ")
+                i += 1
+            if i < n:
+                out.append("  ")
+                i += 2
+            continue
+        if ch == "/" and last_token in ("", "op", "kw"):
+            # Skip regex literal so quotes/slashes inside /.../ are never misread.
+            out.append(ch)
+            i += 1
+            in_class = False
+            while i < n and text[i] != "\n":
+                rc = text[i]
+                out.append(rc)
+                if rc == "\\" and i + 1 < n:
+                    out.append(text[i + 1])
+                    i += 2
+                    continue
+                if rc == "[":
+                    in_class = True
+                elif rc == "]":
+                    in_class = False
+                elif rc == "/" and not in_class:
+                    i += 1
+                    break
+                i += 1
+            last_token = "str"
+            continue
+        out.append(ch)
+        if ch.isalpha() or ch in ("_", "$"):
+            j = i + 1
+            while j < n and (text[j].isalnum() or text[j] in ("_", "$")):
+                out.append(text[j])
+                j += 1
+            word = text[i:j]
+            last_token = "kw" if word in _REGEX_PREFIX_KEYWORDS else "id"
+            i = j
+            continue
+        if ch.isdigit():
+            last_token = "num"
+        elif ch in (")", "]", "}"):
+            last_token = "close"
+        elif not ch.isspace():
+            last_token = "op"
+        i += 1
+    return "".join(out)
 
 
 def source_files() -> List[Path]:
     files = []
     for root in ROOTS:
-        for path in sorted((REPO / root).rglob("*")):
+        root_dir = REPO / root
+        if not root_dir.is_dir():
+            continue
+        for path in sorted(root_dir.rglob("*")):
             rel = path.relative_to(REPO)
             if not path.is_file() or path.suffix not in SOURCE_SUFFIXES:
                 continue
             if EXCLUDED_PARTS & set(rel.parts) or EXCLUDED_NAME.search(path.name):
                 continue
-            if "src" not in rel.parts:
+            if root == "tevm":
+                # tevm/ has no src/ directory: scan hand-written cli.js and TypeScript facade shims,
+                # skipping generated tsup build outputs (index.js / index.cjs).
+                if path.name in ("index.js", "index.cjs"):
+                    continue
+            elif "src" not in rel.parts:
                 continue
             files.append(path)
     return files
@@ -145,19 +273,26 @@ def evidence_kind(reference: str) -> Tuple[str, str]:
     if path.suffix == ".lean":
         if not symbol:
             return "", f"Lean evidence {reference} must name a theorem (`file.lean::Name`)"
-        # `theorem Engine.close_closes` inside `namespace EngineFsm` is cited as `Engine.close_closes`.
-        declared = re.findall(r"^theorem ([^\s:({\[]+)", path.read_text(), re.M)
+        declared = re.findall(
+            r"^[ \t]*(?:@\[[^\]]+\]\s*)?(?:private |protected )?(?:theorem|lemma)\s+([^\s:({\[]+)",
+            path.read_text(),
+            re.M,
+        )
         if not any(symbol == name or symbol.endswith("." + name) for name in declared):
             return "", f"theorem {symbol} is not declared in {path_text}"
         return "[FV]", ""
     if path.suffix == ".smt2":
+        if path.resolve().parent != SMT_PROOFS_DIR.resolve():
+            return "", f"SMT evidence {path_text} must live directly in verify/smt/proofs/ (not vacuity/)"
+        if path.stem not in smt_theorem_names():
+            return "", f"SMT proof {path_text} is not registered in verify/smt/run_smt_suite.py"
         return "[FV]", ""
     if symbol:
         return "", f"only Lean evidence takes a `::Name` suffix: {reference}"
     name = path.name
-    if "fuzz" in name or "fuzz" in path.parts:
+    if re.search(r"\.(fuzz|spec|test)\.[cm]?[jt]sx?$", name) and ("fuzz" in name or "fuzz" in path.parts):
         return "[FUZZ]", ""
-    if re.search(r"\.(spec|test)\.[cm]?[jt]s$", name):
+    if re.search(r"\.(spec|test)\.[cm]?[jt]sx?$", name):
         return "[TEST]", ""
     return "", f"evidence {path_text} is not a proof, a fuzz harness, or a test"
 

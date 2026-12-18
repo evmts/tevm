@@ -96,6 +96,39 @@ class FailClosed(unittest.TestCase):
         (suite.PROOFS / "disk_options_never_reach_wasm.smt2").unlink()
         self.assertTrue(any("missing proof file" in e for e in suite.check_files()))
 
+    def test_hypothesis_helpers_are_pinned(self):
+        pins = json.loads(suite.PINS_FILE.read_text())
+        for expected in (
+            f"{suite.RESOLVE}::validateBackendOptions",
+            f"{suite.RESOLVE}::validateExecutionOptions",
+            f"{suite.CONFIGURE}::configureFork",
+        ):
+            self.assertIn(expected, pins)
+
+        original = self.read(suite.RESOLVE)
+        suite._source_cache[suite.RESOLVE] = original.replace(
+            "pass either `backend` or `wasm`, not both",
+            "mutated backend validation message",
+        )
+        errors = suite.check_pins()
+        self.assertTrue(any("validateBackendOptions" in e for e in errors), errors)
+
+    def test_lexer_aware_span_handles_strings_comments_and_multiline_params(self):
+        fake = "fake/multiline.js"
+        suite._source_cache[fake] = (
+            "export const multi = (\n"
+            "  a,\n"
+            "  b,\n"
+            ") => {\n"
+            "  const braceInStr = '}' // comment }\n"
+            "  const tpl = `hello ${a ? '}' : '{'}`\n"
+            "  return braceInStr + tpl + b\n"
+            "}\n"
+        )
+        _, span = suite.extract_span(suite.Pin(fake, "multi"))
+        self.assertIn("return braceInStr + tpl + b", span)
+        self.assertTrue(span.rstrip().endswith("}"))
+
 
 if __name__ == "__main__":
     unittest.main()

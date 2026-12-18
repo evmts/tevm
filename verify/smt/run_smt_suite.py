@@ -97,18 +97,145 @@ def read_source(rel: str) -> str:
     return _source_cache[rel]
 
 
+_JS_REGEX_KEYWORDS = {
+    "return",
+    "throw",
+    "case",
+    "in",
+    "of",
+    "typeof",
+    "void",
+    "delete",
+    "yield",
+    "await",
+    "else",
+    "do",
+    "new",
+}
+
+
 def _matching_close(text: str, open_index: int) -> int:
+    """Find the matching closing delimiter for `{`, `(`, or `[` while skipping JS strings, comments, templates, and regexes."""
     pairs = {"{": "}", "(": ")", "[": "]"}
     opener = text[open_index]
     closer = pairs[opener]
     depth = 0
-    for i in range(open_index, len(text)):
-        if text[i] == opener:
+    i = open_index
+    n = len(text)
+    last_token = "op"
+    # Stack of active template-literal interpolation brace depths
+    template_expr_depths: List[int] = []
+    in_template = False
+
+    while i < n:
+        ch = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
+
+        if in_template:
+            if ch == "\\" and i + 1 < n:
+                i += 2
+                continue
+            if ch == "`":
+                in_template = False
+                last_token = "str"
+                i += 1
+                continue
+            if ch == "$" and nxt == "{":
+                template_expr_depths.append(0)
+                in_template = False
+                last_token = "op"
+                i += 2
+                continue
+            i += 1
+            continue
+
+        # Comments
+        if ch == "/" and nxt == "/":
+            i += 2
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        if ch == "/" and nxt == "*":
+            i += 2
+            while i < n and not (text[i] == "*" and i + 1 < n and text[i + 1] == "/"):
+                i += 1
+            i += 2
+            continue
+
+        # Strings and template literals
+        if ch in ("'", '"'):
+            quote = ch
+            i += 1
+            while i < n:
+                if text[i] == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                if text[i] == quote:
+                    i += 1
+                    break
+                i += 1
+            last_token = "str"
+            continue
+        if ch == "`":
+            in_template = True
+            i += 1
+            continue
+
+        # Regex literal
+        if ch == "/" and last_token in ("", "op", "kw"):
+            i += 1
+            in_class = False
+            while i < n and text[i] != "\n":
+                rc = text[i]
+                if rc == "\\" and i + 1 < n:
+                    i += 2
+                    continue
+                if rc == "[":
+                    in_class = True
+                elif rc == "]":
+                    in_class = False
+                elif rc == "/" and not in_class:
+                    i += 1
+                    break
+                i += 1
+            last_token = "str"
+            continue
+
+        # Template interpolation braces
+        if template_expr_depths:
+            if ch == "{":
+                template_expr_depths[-1] += 1
+            elif ch == "}":
+                if template_expr_depths[-1] == 0:
+                    template_expr_depths.pop()
+                    in_template = True
+                    i += 1
+                    continue
+                template_expr_depths[-1] -= 1
+
+        if ch == opener:
             depth += 1
-        elif text[i] == closer:
+        elif ch == closer:
             depth -= 1
             if depth == 0:
                 return i
+
+        if ch.isalpha() or ch in ("_", "$"):
+            j = i + 1
+            while j < n and (text[j].isalnum() or text[j] in ("_", "$")):
+                j += 1
+            word = text[i:j]
+            last_token = "kw" if word in _JS_REGEX_KEYWORDS else "id"
+            i = j
+            continue
+        if ch.isdigit():
+            last_token = "num"
+        elif ch in (")", "]", "}"):
+            last_token = "close"
+        elif not ch.isspace():
+            last_token = "op"
+        i += 1
+
     raise LookupError("unbalanced source span")
 
 
@@ -116,8 +243,9 @@ def extract_span(pin: Pin) -> Tuple[int, str]:
     """Return (1-based line, text) of the declaration of `pin.symbol`.
 
     JavaScript: `const|let|function <symbol>`. A declaration whose first line ends in
-    `{`, `[`, or `(` runs through the line of the matching close; any other declaration
-    is its first line.
+    `{`, `[`, or `(` runs through the line of the matching close (continuing through a
+    following `{ ... }` body when `(` opens a multi-line parameter list); any other
+    declaration is its first line.
     Lean: `def <symbol>` through the next blank line.
     """
     text = read_source(pin.path)
@@ -134,7 +262,9 @@ def extract_span(pin: Pin) -> Tuple[int, str]:
     line = text.count("\n", 0, m.start()) + 1
     if pin.path.endswith(".lean"):
         return line, m.group(0)
-    end_of_line = text.index("\n", m.end())
+    end_of_line = text.find("\n", m.end())
+    if end_of_line == -1:
+        end_of_line = len(text)
     first_line = text[m.start() : end_of_line]
     # A one-line constant is that line. A declaration whose first line ends in an opening
     # bracket runs to the matching close, and through the end of that line.
@@ -142,7 +272,17 @@ def extract_span(pin: Pin) -> Tuple[int, str]:
     if opener not in ("{", "[", "("):
         return line, first_line
     close = _matching_close(text, m.start() + first_line.rindex(opener))
-    return line, text[m.start() : text.index("\n", close)]
+    # Multi-line parameter list `(a,\n b) => { ... }` or `function f(a,\n b) { ... }`:
+    # continue from the parameter list's `)` through the function body's matching `}`.
+    if opener == "(":
+        after = text[close + 1 :]
+        body_open = re.match(r"\s*(?:=>\s*)?\{", after)
+        if body_open:
+            close = _matching_close(text, close + 1 + body_open.end() - 1)
+    line_end = text.find("\n", close)
+    if line_end == -1:
+        line_end = len(text)
+    return line, text[m.start() : line_end]
 
 
 def span_hash(pin: Pin) -> str:
@@ -256,7 +396,18 @@ RPC_DECLS = bools("isObject", "version2", "idEq", "idNull", "hasResult", "hasErr
 # `expectedId` is a number, so an id cannot be both `null` and equal to it.
 RPC_HYPS = ["(not (and idEq idNull))"]
 
-SELECT_DECLS = bools("hasBackend", "wasmRequested", "wasmFalse", "hasCreateRequire", "isServer", "fork", "hasDisk") + [
+DISK_OPTION_VARS = (
+    "optDatadir",
+    "optStorageEngine",
+    "optCacheMb",
+    "optHistoryRetention",
+    "optEra1Dir",
+    "optGenesisAllocPath",
+    "optAllowEngineMethods",
+)
+
+SELECT_DECLS = bools("hasBackend", "wasmRequested", "wasmFalse", "hasCreateRequire", "isServer", "fork", *DISK_OPTION_VARS) + [
+    define("hasDisk", "Bool", f"(or {' '.join(DISK_OPTION_VARS)})"),
     # selectEngineBackend's branches, in order.
     define("pickCustom", "Bool", "hasBackend"),
     define("pickWasmExplicit", "Bool", "(and (not hasBackend) wasmRequested)"),
@@ -404,7 +555,7 @@ THEOREMS: Sequence[Theorem] = (
     Theorem(
         name="engine_options_pq_defaults_off",
         title="With the automatic hardfork schedule, each flag defaults to off unless explicitly enabled.",
-        pins=(Pin(RESOLVE, "resolveEngineOptions"),),
+        pins=(Pin(RESOLVE, "resolveEngineOptions"), Pin(RESOLVE, "validateExecutionOptions")),
         declarations=bools("hardforkSet", "pqSet", "isBogota", "eipDefined", "eipValue", "preDefined", "preValue")
         + [
             define("explicit", "Bool", "(or hardforkSet pqSet)"),
@@ -421,7 +572,13 @@ THEOREMS: Sequence[Theorem] = (
     Theorem(
         name="fork_configured_exactly_once",
         title="A requested fork is applied by exactly one of anvil_reset and the WASM backend; none is applied unasked.",
-        pins=(Pin(SELECT, "selectEngineBackend"), Pin(CONFIGURE, "configureEngine"), Pin(RESOLVE, "resolveEngineOptions")),
+        pins=(
+            Pin(SELECT, "selectEngineBackend"),
+            Pin(CONFIGURE, "configureEngine"),
+            Pin(CONFIGURE, "configureFork"),
+            Pin(RESOLVE, "resolveEngineOptions"),
+            Pin(RESOLVE, "validateBackendOptions"),
+        ),
         declarations=SELECT_DECLS,
         hypotheses=SELECT_HYPS + ["selected"],
         claim="(and (=> fork (xor resetIssued backendForks)) (=> (not fork) (and (not resetIssued) (not backendForks))))",
@@ -429,19 +586,19 @@ THEOREMS: Sequence[Theorem] = (
     Theorem(
         name="backend_selection_total_and_exclusive",
         title="Backend selection picks exactly one backend or throws; it never does both or neither.",
-        pins=(Pin(SELECT, "selectEngineBackend"),),
+        pins=(Pin(SELECT, "selectEngineBackend"), Pin(RESOLVE, "validateBackendOptions")),
         declarations=SELECT_DECLS,
         hypotheses=SELECT_HYPS,
         claim=exactly_one("pickCustom", "pickWasm", "pickNative", "throwsUnavailable", "throwsDisk"),
     ),
     Theorem(
         name="disk_options_never_reach_wasm",
-        title="Disk storage options never select the in-memory WASM backend.",
+        title="Disk storage options (including historyRetention and allowEngineMethods) never select the in-memory WASM backend.",
         pins=(Pin(SELECT, "selectEngineBackend"), Pin(SELECT, "DISK_CONFIG_KEYS"), Pin(RESOLVE, "validateFullClientOptions")),
         declarations=SELECT_DECLS,
         hypotheses=SELECT_HYPS,
         claim="(=> hasDisk (not pickWasm))",
-        notes="Regression: before the DISK_CONFIG_KEYS guard the automatic browser fallback dropped them.",
+        notes="Regression: every key in DISK_CONFIG_KEYS and validateFullClientOptions.hasDisk is modeled explicitly.",
     ),
     Theorem(
         name="storage_rollback_original_exit_restores",

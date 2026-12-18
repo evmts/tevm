@@ -1,6 +1,7 @@
 ; engine_options_pq_defaults_off (vacuity)
 ; With the automatic hardfork schedule, each flag defaults to off unless explicitly enabled.
 ; models: packages/node/src/resolveEngineOptions.js::resolveEngineOptions
+; models: packages/node/src/resolveEngineOptions.js::validateExecutionOptions
 ; expected: sat (the hypotheses are consistent)
 (set-logic ALL)
 (declare-const hardforkSet Bool)

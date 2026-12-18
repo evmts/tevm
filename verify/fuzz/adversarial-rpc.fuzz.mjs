@@ -201,9 +201,32 @@ const fail = (message, detail) => {
 	throw new Failure(`${message}\n${JSON.stringify(detail, null, 2)}`)
 }
 
+/** Returns true only when `rawPayload` parses as a valid JSON-RPC notification (or batch of pure notifications). */
+const isNotificationOnlyPayload = (rawPayload) => {
+	try {
+		const parsed = JSON.parse(rawPayload)
+		const isValidNotif = (item) =>
+			item !== null &&
+			typeof item === 'object' &&
+			!Array.isArray(item) &&
+			item.jsonrpc === '2.0' &&
+			typeof item.method === 'string' &&
+			!('id' in item)
+		if (Array.isArray(parsed)) return parsed.length > 0 && parsed.every(isValidNotif)
+		return isValidNotif(parsed)
+	} catch {
+		return false
+	}
+}
+
 /** Every answer in a raw response must be a JSON-RPC 2.0 object with exactly one of result and error. */
-const checkAnswers = (text, payload) => {
-	if (text === null || text === undefined || text === '') return []
+const checkAnswers = (text, payload, rawPayload) => {
+	if (text === null || text === undefined || text === '') {
+		if (!isNotificationOnlyPayload(rawPayload)) {
+			fail('rpc() returned an empty response for a non-notification payload', { payload, text })
+		}
+		return []
+	}
 	if (typeof text !== 'string') fail('rpc() returned a non-string', { payload, text })
 	let parsed
 	try {
@@ -223,187 +246,191 @@ const checkAnswers = (text, payload) => {
 	return answers
 }
 
-const runSeed = async (seed) => {
+const runSeed = async (seed, signal) => {
 	const r = prng(seed)
 	const engine = createZevmEngine()
-	await engine.ready()
-	const request = (method, params = []) => engine.request({ method, params })
-	const counts = {
-		hostileRaw: 0,
-		hostileStructured: 0,
-		canaries: 0,
-		snapshotRounds: 0,
-		rejected: 0,
-		accepted: 0,
-		stateChecks: 0,
-	}
+	try {
+		await engine.ready()
+		const request = (method, params = []) => engine.request({ method, params })
+		const counts = {
+			hostileRaw: 0,
+			hostileStructured: 0,
+			canaries: 0,
+			snapshotRounds: 0,
+			rejected: 0,
+			accepted: 0,
+			stateChecks: 0,
+		}
 
-	const fingerprint = async () => {
-		const parts = [await request('eth_blockNumber')]
-		for (const address of TRACKED) {
-			parts.push(await request('eth_getBalance', [address, 'latest']))
-			parts.push(await request('eth_getTransactionCount', [address, 'latest']))
-			parts.push(await request('eth_getCode', [address, 'latest']))
-		}
-		for (const slot of SLOTS) parts.push(await request('eth_getStorageAt', [CONTRACT, word(slot), 'latest']))
-		counts.stateChecks++
-		return parts.join('|')
-	}
-
-	await request('anvil_setBalance', [SENDER, q(10n ** 24n)])
-	await request('anvil_setCode', [CONTRACT, STORE])
-	await request('anvil_setStorageAt', [CONTRACT, word(7n), word(0xabcdefn)])
-	let state = await fingerprint()
-
-	const canary = async () => {
-		const value = BigInt(1 + r.int(1_000_000))
-		const before = {
-			sender: BigInt(await request('eth_getBalance', [SENDER, 'latest'])),
-			recipient: BigInt(await request('eth_getBalance', [RECIPIENT, 'latest'])),
-			miner: BigInt(await request('eth_getBalance', [MINER, 'latest'])),
-			nonce: BigInt(await request('eth_getTransactionCount', [SENDER, 'latest'])),
-			block: BigInt(await request('eth_blockNumber')),
-		}
-		const hash = await request('eth_sendTransaction', [
-			{ from: SENDER, to: RECIPIENT, value: q(value), gas: q(TRANSFER_GAS), gasPrice: q(GAS_PRICE) },
-		])
-		let receipt = await request('eth_getTransactionReceipt', [hash])
-		if (receipt === null) {
-			await request('evm_mine', [])
-			receipt = await request('eth_getTransactionReceipt', [hash])
-		}
-		if (receipt === null) fail('canary transfer was never mined', { seed, hash })
-		const gasUsed = BigInt(receipt.gasUsed)
-		const price = BigInt(receipt.effectiveGasPrice)
-		const block = await request('eth_getBlockByNumber', [receipt.blockNumber, false])
-		const after = {
-			sender: BigInt(await request('eth_getBalance', [SENDER, 'latest'])),
-			recipient: BigInt(await request('eth_getBalance', [RECIPIENT, 'latest'])),
-			miner: BigInt(await request('eth_getBalance', [MINER, 'latest'])),
-			nonce: BigInt(await request('eth_getTransactionCount', [SENDER, 'latest'])),
-			block: BigInt(await request('eth_blockNumber')),
-		}
-		const detail = {
-			seed,
-			value: q(value),
-			receipt,
-			before: Object.fromEntries(Object.entries(before).map(([k, v]) => [k, q(v)])),
-			after: Object.fromEntries(Object.entries(after).map(([k, v]) => [k, q(v)])),
-		}
-		if (receipt.status !== '0x1') fail('canary transfer failed', detail)
-		if (gasUsed !== TRANSFER_GAS) fail('a plain transfer must use exactly 21000 gas', detail)
-		if (price !== GAS_PRICE) fail('a legacy transfer pays its gasPrice', detail)
-		if (after.sender !== before.sender - value - gasUsed * price) fail('sender balance is not conserved', detail)
-		if (after.recipient !== before.recipient + value) fail('recipient did not receive exactly the value', detail)
-		if (after.nonce !== before.nonce + 1n) fail('sender nonce did not rise by one', detail)
-		if (after.block <= before.block) fail('the block number did not advance', detail)
-		if (block.transactions.length === 1 && block.miner?.toLowerCase() === MINER) {
-			const baseFee = BigInt(block.baseFeePerGas ?? '0x0')
-			if (after.miner !== before.miner + gasUsed * (price - baseFee))
-				fail('coinbase fee is not conserved', { ...detail, baseFee: q(baseFee) })
-		}
-		counts.canaries++
-		state = await fingerprint()
-	}
-
-	const snapshotRound = async () => {
-		const id = await request('evm_snapshot')
-		const writes = 1 + r.int(5)
-		for (let i = 0; i < writes; i++) {
-			const kind = r.int(5)
-			if (kind === 0) await request('anvil_setBalance', [r.pick(TRACKED), q(BigInt(r.int(2 ** 31)))])
-			else if (kind === 1)
-				await request('anvil_setStorageAt', [CONTRACT, word(r.pick(SLOTS)), word(BigInt(r.int(2 ** 31)))])
-			else if (kind === 2) await request('anvil_setNonce', [r.pick(PLAIN), q(BigInt(r.int(1000)))])
-			else if (kind === 3) await request('anvil_setCode', [r.pick(PLAIN), r.pick(['0x', '0x00', STORE])])
-			else await request('anvil_mine', [q(BigInt(1 + r.int(3)))])
-		}
-		const reverted = await request('evm_revert', [id])
-		if (reverted !== true) fail('evm_revert of a live snapshot must return true', { seed, id, reverted })
-		const restored = await fingerprint()
-		if (restored !== state)
-			fail('evm_revert did not restore the tracked state', { seed, id, before: state, after: restored })
-		const again = await request('evm_revert', [id]).catch((error) => error)
-		if (again === true) fail('a consumed snapshot must not revert twice', { seed, id })
-		if ((await fingerprint()) !== state) fail('a stale evm_revert changed state', { seed, id })
-		counts.snapshotRounds++
-	}
-
-	for (let i = 0; i < iterations; i++) {
-		const step = r.next()
-		if (step < 0.08) {
-			await canary()
-			continue
-		}
-		if (step < 0.14) {
-			await snapshotRound()
-			continue
-		}
-		if (step < 0.6) {
-			// Raw path: arbitrary text.
-			const payload = hostileText(r)
-			let text
-			try {
-				text = await engine.rpc(payload)
-			} catch (error) {
-				fail('rpc() threw on a hostile payload', { seed, payload: payload.slice(0, 400), error: String(error) })
+		const fingerprint = async () => {
+			const parts = [await request('eth_blockNumber')]
+			for (const address of TRACKED) {
+				parts.push(await request('eth_getBalance', [address, 'latest']))
+				parts.push(await request('eth_getTransactionCount', [address, 'latest']))
+				parts.push(await request('eth_getCode', [address, 'latest']))
 			}
-			const answers = checkAnswers(text, payload.slice(0, 400))
-			counts.hostileRaw++
-			const allErrors = answers.every((answer) => 'error' in answer)
-			const after = await fingerprint()
-			if (allErrors) {
-				counts.rejected++
-				if (after !== state)
-					fail('a rejected payload changed state', {
+			for (const slot of SLOTS) parts.push(await request('eth_getStorageAt', [CONTRACT, word(slot), 'latest']))
+			counts.stateChecks++
+			return parts.join('|')
+		}
+
+		await request('anvil_setBalance', [SENDER, q(10n ** 24n)])
+		await request('anvil_setCode', [CONTRACT, STORE])
+		await request('anvil_setStorageAt', [CONTRACT, word(7n), word(0xabcdefn)])
+		let state = await fingerprint()
+
+		const canary = async () => {
+			const value = BigInt(1 + r.int(1_000_000))
+			const before = {
+				sender: BigInt(await request('eth_getBalance', [SENDER, 'latest'])),
+				recipient: BigInt(await request('eth_getBalance', [RECIPIENT, 'latest'])),
+				miner: BigInt(await request('eth_getBalance', [MINER, 'latest'])),
+				nonce: BigInt(await request('eth_getTransactionCount', [SENDER, 'latest'])),
+				block: BigInt(await request('eth_blockNumber')),
+			}
+			const hash = await request('eth_sendTransaction', [
+				{ from: SENDER, to: RECIPIENT, value: q(value), gas: q(TRANSFER_GAS), gasPrice: q(GAS_PRICE) },
+			])
+			let receipt = await request('eth_getTransactionReceipt', [hash])
+			if (receipt === null) {
+				await request('evm_mine', [])
+				receipt = await request('eth_getTransactionReceipt', [hash])
+			}
+			if (receipt === null) fail('canary transfer was never mined', { seed, hash })
+			const gasUsed = BigInt(receipt.gasUsed)
+			const price = BigInt(receipt.effectiveGasPrice)
+			const block = await request('eth_getBlockByNumber', [receipt.blockNumber, false])
+			const after = {
+				sender: BigInt(await request('eth_getBalance', [SENDER, 'latest'])),
+				recipient: BigInt(await request('eth_getBalance', [RECIPIENT, 'latest'])),
+				miner: BigInt(await request('eth_getBalance', [MINER, 'latest'])),
+				nonce: BigInt(await request('eth_getTransactionCount', [SENDER, 'latest'])),
+				block: BigInt(await request('eth_blockNumber')),
+			}
+			const detail = {
+				seed,
+				value: q(value),
+				receipt,
+				before: Object.fromEntries(Object.entries(before).map(([k, v]) => [k, q(v)])),
+				after: Object.fromEntries(Object.entries(after).map(([k, v]) => [k, q(v)])),
+			}
+			if (receipt.status !== '0x1') fail('canary transfer failed', detail)
+			if (gasUsed !== TRANSFER_GAS) fail('a plain transfer must use exactly 21000 gas', detail)
+			if (price !== GAS_PRICE) fail('a legacy transfer pays its gasPrice', detail)
+			if (after.sender !== before.sender - value - gasUsed * price) fail('sender balance is not conserved', detail)
+			if (after.recipient !== before.recipient + value) fail('recipient did not receive exactly the value', detail)
+			if (after.nonce !== before.nonce + 1n) fail('sender nonce did not rise by one', detail)
+			if (after.block <= before.block) fail('the block number did not advance', detail)
+			if (block.transactions.length === 1 && block.miner?.toLowerCase() === MINER) {
+				const baseFee = BigInt(block.baseFeePerGas ?? '0x0')
+				if (after.miner !== before.miner + gasUsed * (price - baseFee))
+					fail('coinbase fee is not conserved', { ...detail, baseFee: q(baseFee) })
+			}
+			counts.canaries++
+			state = await fingerprint()
+		}
+
+		const snapshotRound = async () => {
+			const id = await request('evm_snapshot')
+			const writes = 1 + r.int(5)
+			for (let i = 0; i < writes; i++) {
+				const kind = r.int(5)
+				if (kind === 0) await request('anvil_setBalance', [r.pick(TRACKED), q(BigInt(r.int(2 ** 31)))])
+				else if (kind === 1)
+					await request('anvil_setStorageAt', [CONTRACT, word(r.pick(SLOTS)), word(BigInt(r.int(2 ** 31)))])
+				else if (kind === 2) await request('anvil_setNonce', [r.pick(PLAIN), q(BigInt(r.int(1000)))])
+				else if (kind === 3) await request('anvil_setCode', [r.pick(PLAIN), r.pick(['0x', '0x00', STORE])])
+				else await request('anvil_mine', [q(BigInt(1 + r.int(3)))])
+			}
+			const reverted = await request('evm_revert', [id])
+			if (reverted !== true) fail('evm_revert of a live snapshot must return true', { seed, id, reverted })
+			const restored = await fingerprint()
+			if (restored !== state)
+				fail('evm_revert did not restore the tracked state', { seed, id, before: state, after: restored })
+			const again = await request('evm_revert', [id]).catch((error) => error)
+			if (again === true) fail('a consumed snapshot must not revert twice', { seed, id })
+			if ((await fingerprint()) !== state) fail('a stale evm_revert changed state', { seed, id })
+			counts.snapshotRounds++
+		}
+
+		for (let i = 0; i < iterations; i++) {
+			if (signal?.aborted) break
+			const step = r.next()
+			if (step < 0.08) {
+				await canary()
+				continue
+			}
+			if (step < 0.14) {
+				await snapshotRound()
+				continue
+			}
+			if (step < 0.6) {
+				// Raw path: arbitrary text.
+				const payload = hostileText(r)
+				let text
+				try {
+					text = await engine.rpc(payload)
+				} catch (error) {
+					fail('rpc() threw on a hostile payload', { seed, payload: payload.slice(0, 400), error: String(error) })
+				}
+				const answers = checkAnswers(text, payload.slice(0, 400), payload)
+				counts.hostileRaw++
+				const allErrors = answers.length > 0 && answers.every((answer) => 'error' in answer)
+				const after = await fingerprint()
+				if (allErrors) {
+					counts.rejected++
+					if (after !== state)
+						fail('a rejected payload changed state', {
+							seed,
+							payload: payload.slice(0, 400),
+							text: String(text).slice(0, 400),
+							before: state,
+							after,
+						})
+				} else counts.accepted++
+				state = after
+				continue
+			}
+			// Structured path: one hostile request object.
+			const hostile = hostileRequest(r)
+			const method = typeof hostile.method === 'string' ? hostile.method : 'eth_chainId'
+			let outcome
+			try {
+				outcome = { result: await engine.request({ method, params: hostile.params }) }
+			} catch (error) {
+				if (!Number.isInteger(error?.code) && !(error instanceof TypeError))
+					fail('request() rejected with an error that has no JSON-RPC code', {
 						seed,
-						payload: payload.slice(0, 400),
-						text: String(text).slice(0, 400),
+						method,
+						params: hostile.params,
+						error: String(error),
+					})
+				outcome = { error }
+			}
+			counts.hostileStructured++
+			const after = await fingerprint()
+			const mustNotChange =
+				'error' in outcome || READ_METHODS.has(method) || (method === 'evm_revert' && outcome.result !== true)
+			if (mustNotChange) {
+				if ('error' in outcome) counts.rejected++
+				if (after !== state)
+					fail('a rejected or read-only request changed state', {
+						seed,
+						method,
+						params: hostile.params,
+						outcome: String(outcome.error ?? JSON.stringify(outcome.result)),
 						before: state,
 						after,
 					})
 			} else counts.accepted++
 			state = after
-			continue
 		}
-		// Structured path: one hostile request object.
-		const hostile = hostileRequest(r)
-		const method = typeof hostile.method === 'string' ? hostile.method : 'eth_chainId'
-		let outcome
-		try {
-			outcome = { result: await engine.request({ method, params: hostile.params }) }
-		} catch (error) {
-			if (!Number.isInteger(error?.code) && !(error instanceof TypeError))
-				fail('request() rejected with an error that has no JSON-RPC code', {
-					seed,
-					method,
-					params: hostile.params,
-					error: String(error),
-				})
-			outcome = { error }
-		}
-		counts.hostileStructured++
-		const after = await fingerprint()
-		const mustNotChange =
-			'error' in outcome || READ_METHODS.has(method) || (method === 'evm_revert' && outcome.result !== true)
-		if (mustNotChange) {
-			if ('error' in outcome) counts.rejected++
-			if (after !== state)
-				fail('a rejected or read-only request changed state', {
-					seed,
-					method,
-					params: hostile.params,
-					outcome: String(outcome.error ?? JSON.stringify(outcome.result)),
-					before: state,
-					after,
-				})
-		} else counts.accepted++
-		state = after
+		// The engine is still usable after the whole run.
+		if (!signal?.aborted) await canary()
+		return counts
+	} finally {
+		await engine.close().catch(() => {})
 	}
-	// The engine is still usable after the whole run.
-	await canary()
-	await engine.close()
-	return counts
 }
 
 const total = {
@@ -419,14 +446,15 @@ const total = {
 }
 for (const seed of seeds) {
 	let timer
+	const controller = new AbortController()
 	const timeout = new Promise((_, reject) => {
-		timer = setTimeout(
-			() => reject(new Failure(`seed ${seed} did not finish in ${SEED_TIMEOUT_MS} ms: the engine hung`)),
-			SEED_TIMEOUT_MS,
-		)
+		timer = setTimeout(() => {
+			controller.abort()
+			reject(new Failure(`seed ${seed} did not finish in ${SEED_TIMEOUT_MS} ms: the engine hung`))
+		}, SEED_TIMEOUT_MS)
 	})
 	try {
-		const counts = await Promise.race([runSeed(seed), timeout])
+		const counts = await Promise.race([runSeed(seed, controller.signal), timeout])
 		for (const [key, value] of Object.entries(counts)) total[key] += value
 		total.seeds++
 		console.log(`seed ${seed}: ${JSON.stringify(counts)}`)
