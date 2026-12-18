@@ -67,7 +67,7 @@
 	"dependencies": {
 		"@tevm/errors": "workspace:^",
 		"@tevm/node": "workspace:^",
-		"ws": "^8.23.0"
+		"ws": "^8.23.2"
 	},
 	"devDependencies": {
 		"@tevm/memory-client": "workspace:^",
