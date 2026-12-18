@@ -17,7 +17,7 @@
 	},
 	"files": ["**/*.js", "**/*.d.ts", "**/*.d.cts", "*.js", "*.d.ts", "*.d.cts", "LICENSE"],
 	"readme": "./JSR.md",
-	"exclude": ["**/*.spec.ts", "**/*.test.ts", "**/node_modules", "**/dist", "**/coverage"],
+	"exclude": ["**/*.spec.ts", "**/*.test.ts", "**/node_modules", "**/dist", "**/coverage", "tsup.config.js"],
 	"imports": {
 		"viem": "npm:viem@^2.58.10",
 		"@tevm/actions": "npm:@tevm/actions@^2.0.0",

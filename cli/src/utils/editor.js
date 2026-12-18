@@ -10,22 +10,62 @@ import path from 'node:path'
 import { generateTemplates } from './templates.js'
 
 /**
+ * Parse an editor command string while preserving binary paths containing spaces.
+ * @param {string} editor
+ * @returns {{ command: string, args: string[] }}
+ */
+function parseEditorCommand(editor) {
+	const trimmed = editor.trim()
+	if (!trimmed) {
+		return { command: os.platform() === 'win32' ? 'notepad' : 'vim', args: [] }
+	}
+	if (fs.existsSync(trimmed)) {
+		return { command: trimmed, args: [] }
+	}
+	const parts = []
+	let current = ''
+	let quote = ''
+	for (let i = 0; i < trimmed.length; i++) {
+		const ch = trimmed[i]
+		if (quote) {
+			if (ch === quote) {
+				quote = ''
+			} else {
+				current += ch
+			}
+		} else if (ch === '"' || ch === "'") {
+			quote = ch
+		} else if (/\s/.test(ch ?? '')) {
+			if (current.length > 0) {
+				parts.push(current)
+				current = ''
+			}
+		} else {
+			current += ch
+		}
+	}
+	if (current.length > 0) {
+		parts.push(current)
+	}
+	return {
+		command: parts[0] || (os.platform() === 'win32' ? 'notepad' : 'vim'),
+		args: parts.slice(1),
+	}
+}
+
+/**
  * Creates a TypeScript project for interactive editing
  * @param {string} actionName - The name of the action being executed
- * @param {Object} options - The options for the action
- * @param {Function} createParams - Function to create params from options
+ * @param {Record<string, unknown>} options - The options for the action
+ * @param {(options: Record<string, unknown>) => unknown | Promise<unknown>} createParams - Function to create params from options
  * @returns {Promise<string>} - The path to the created project directory
  */
 export async function createEditorProject(actionName, options, createParams) {
-	// Create a temporary directory
-	const tmpDir = os.tmpdir()
-	const projectDir = path.join(tmpDir, `tevm-${actionName}-${Date.now()}`)
-	fs.mkdirSync(projectDir, { recursive: true })
+	const safeAction = actionName.replace(/[^a-zA-Z0-9_-]+/g, '-') || 'action'
+	const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), `tevm-${safeAction}-`))
 
-	// Generate the template files
 	const templates = generateTemplates(actionName, options, await createParams(options))
 
-	// Write all template files to the project directory
 	const filesToWrite = {
 		'package.json': templates.packageJson,
 		'script.ts': templates.scriptTemplate,
@@ -33,14 +73,13 @@ export async function createEditorProject(actionName, options, createParams) {
 		'README.md': templates.readmeContent,
 	}
 
-	// Write each file
-	Object.entries(filesToWrite).forEach(([filename, content]) => {
+	for (const [filename, content] of Object.entries(filesToWrite)) {
 		fs.writeFileSync(path.join(projectDir, filename), content, 'utf8')
-	})
+	}
 
-	// Link the installed host instead of installing an older registry engine.
+	// Link the installed host packages instead of installing a registry engine.
 	const require = createRequire(import.meta.url)
-	for (const name of ['@tevm/memory-client', '@tevm/contract', 'viem']) {
+	for (const name of ['@tevm/memory-client', '@tevm/common', 'viem']) {
 		const source = path.dirname(require.resolve(`${name}/package.json`))
 		const destination = path.join(projectDir, 'node_modules', name)
 		fs.mkdirSync(path.dirname(destination), { recursive: true })
@@ -65,38 +104,25 @@ export async function openEditor(projectDir) {
 		process.env['VISUAL'] ||
 		(os.platform() === 'win32' ? 'notepad' : 'vim')
 
-	console.log(`Opening ${scriptPath} with ${editor}...`)
+	const { command, args } = parseEditorCommand(editor)
+	process.stderr.write(`Opening ${scriptPath} with ${command}...\n`)
 
 	return new Promise((resolve) => {
-		const editorParts = editor.split(/\s+/).filter(Boolean)
-		const editorCommand = editorParts[0] || (os.platform() === 'win32' ? 'notepad' : 'vim')
-		const editorArgs = editorParts.slice(1)
-		const editorProcess = spawn(editorCommand, [...editorArgs, scriptPath], {
-			stdio: 'inherit', // This ensures terminal control is passed to the editor
+		const editorProcess = spawn(command, [...args, scriptPath], {
+			stdio: 'inherit',
 		})
-		const handleEditorExit = /** @type {(code: number | null) => void} */ (
-			(code) => {
-				resolve(code ?? 0)
-			}
-		)
-		const handleEditorError = /** @type {(err: Error) => void} */ (
-			(err) => {
-				console.error('Failed to start editor:', err)
-				resolve(1)
-			}
-		)
-		const editorProcessEvents = /** @type {any} */ (editorProcess)
-
-		// Handle process completion
-		editorProcessEvents.on('exit', handleEditorExit)
-
-		// Handle process errors
-		editorProcessEvents.on('error', handleEditorError)
+		editorProcess.once('close', (code) => {
+			resolve(code ?? 0)
+		})
+		editorProcess.once('error', (err) => {
+			process.stderr.write(`Failed to start editor: ${err.message}\n`)
+			resolve(1)
+		})
 	})
 }
 
 /**
- * Executes a TypeScript file using Bun and returns the result
+ * Executes a TypeScript file using Node's native TypeScript execution and returns the result
  * @param {string} projectDir - The project directory
  * @returns {Promise<unknown>} - The result of the execution
  */
@@ -107,130 +133,48 @@ export async function executeTsFile(projectDir) {
 		let stdout = ''
 		let stderr = ''
 
-		const bunProcess = spawn('bun', ['run', scriptPath], {
+		const child = spawn(process.execPath, [scriptPath], {
 			cwd: projectDir,
 			stdio: ['ignore', 'pipe', 'pipe'],
 		})
-		const handleStdoutData = /** @type {(data: Buffer | string) => void} */ (
-			(data) => {
-				stdout += data.toString()
-			}
-		)
-		const handleStderrData = /** @type {(data: Buffer | string) => void} */ (
-			(data) => {
-				stderr += data.toString()
-			}
-		)
-		const handleBunExit = /** @type {(code: number | null) => void} */ (
-			(code) => {
-				if (code === 0) {
-					if (stderr.trim()) {
-						reject(new Error(`Execution wrote to stderr: ${stderr}`))
-						return
-					}
-					try {
-						// Try to parse the output as JSON
-						const result = JSON.parse(stdout.trim())
-						resolve(result)
-					} catch (_error) {
-						// If parsing fails, return the raw output
-						resolve(stdout.trim())
-					}
-				} else {
-					reject(new Error(`Execution failed (code ${code}): ${stderr}`))
+
+		child.stdout.on('data', (data) => {
+			stdout += data.toString()
+		})
+		child.stderr.on('data', (data) => {
+			stderr += data.toString()
+		})
+		child.once('close', (code) => {
+			if (code === 0) {
+				if (stderr.trim()) {
+					reject(new Error(`Execution wrote to stderr: ${stderr}`))
+					return
 				}
+				try {
+					resolve(JSON.parse(stdout.trim()))
+				} catch {
+					resolve(stdout.trim())
+				}
+			} else {
+				reject(new Error(`Execution failed (code ${code}): ${stderr}`))
 			}
-		)
-		const handleBunError = /** @type {(error: Error) => void} */ (
-			(error) => {
-				reject(new Error(`Failed to execute: ${error.message}`))
-			}
-		)
-		const bunProcessEvents = /** @type {any} */ (bunProcess)
-
-		bunProcess.stdout.on('data', handleStdoutData)
-
-		bunProcess.stderr.on('data', handleStderrData)
-
-		bunProcessEvents.on('exit', handleBunExit)
-
-		bunProcessEvents.on('error', handleBunError)
+		})
+		child.once('error', (error) => {
+			reject(new Error(`Failed to execute: ${error.message}`))
+		})
 	})
 }
 
 /**
- * Cleans up the project directory
+ * Cleans up the temporary project directory
  * @param {string} projectDir - The project directory to clean up
  */
 export function cleanupProject(projectDir) {
 	try {
-		// Use recursive removal for directories
-		/**
-		 * @param {string} dir
-		 */
-		const removeRecursive = (dir) => {
-			if (fs.existsSync(dir)) {
-				fs.readdirSync(dir).forEach((file) => {
-					const curPath = path.join(dir, file)
-					if (fs.lstatSync(curPath).isDirectory()) {
-						// Recursive call for directories
-						removeRecursive(curPath)
-					} else {
-						// Delete file
-						fs.unlinkSync(curPath)
-					}
-				})
-				fs.rmdirSync(dir)
-			}
-		}
-
-		removeRecursive(projectDir)
+		fs.rmSync(projectDir, { recursive: true, force: true })
 	} catch (error) {
-		console.error('Failed to clean up project directory:', error)
+		process.stderr.write(
+			`Failed to clean up project directory: ${error instanceof Error ? error.message : String(error)}\n`,
+		)
 	}
-}
-
-/**
- * Checks if dependencies are installed
- * @param {string} dir - The project directory
- * @returns {Promise<boolean>} - True if dependencies are installed, false otherwise
- */
-export async function checkDependenciesInstalled(dir) {
-	const waitingPath = path.join(dir, '.installing')
-	const readyPath = path.join(dir, '.ready')
-
-	// Check if dependencies are already installed
-	if (fs.existsSync(readyPath)) {
-		return true
-	}
-
-	// Check if installation is still in progress
-	if (fs.existsSync(waitingPath)) {
-		return false
-	}
-
-	// If neither file exists, likely the installation has completed but the status wasn't updated
-	return true
-}
-
-/**
- * Waits for dependencies to be installed
- * @param {string} dir - The project directory
- * @param {number} timeout - Timeout in milliseconds
- * @returns {Promise<void>}
- */
-export async function waitForDependencies(dir, timeout = 30000) {
-	const startTime = Date.now()
-
-	// Poll for installation completion
-	while (Date.now() - startTime < timeout) {
-		const isInstalled = await checkDependenciesInstalled(dir)
-		if (isInstalled) {
-			return
-		}
-		await new Promise((resolve) => setTimeout(resolve, 500)) // Check every 500ms
-	}
-
-	// If we get here, we've timed out
-	console.warn('Dependency installation timed out, attempting to continue anyway...')
 }

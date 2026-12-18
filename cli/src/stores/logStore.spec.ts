@@ -20,7 +20,7 @@ describe('useLogStore and createLoggingRequestProxy', () => {
 		expect((logs[1]?.id ?? 0) > (logs[0]?.id ?? 0)).toBe(true)
 	})
 
-	it('falls back to String() when content contains circular references', () => {
+	it('serializes circular references cleanly with [Circular] markers', () => {
 		const cyclic: Record<string, unknown> = { label: 'loop' }
 		cyclic['self'] = cyclic
 		useLogStore.getState().addLog('error', cyclic)
@@ -28,7 +28,7 @@ describe('useLogStore and createLoggingRequestProxy', () => {
 		const { logs } = useLogStore.getState()
 		expect(logs).toHaveLength(1)
 		expect(logs[0]?.type).toBe('error')
-		expect(logs[0]?.content).toBe('[object Object]')
+		expect(JSON.parse(logs[0]?.content ?? '{}')).toEqual({ label: 'loop', self: '[Circular]' })
 	})
 
 	it('caps retained log entries to prevent unbounded memory growth', () => {

@@ -1,14 +1,13 @@
-import { readFileSync } from 'node:fs'
-import { option } from 'pastel'
 import { z } from 'zod'
 import CliAction from '../../components/CliAction.js'
 import { useAction } from '../../hooks/useAction.js'
+import type { CliActionOptions } from '../../utils/action-types.js'
+import { FALLBACK_ERC20_ABI, loadCliJsonArray, parseOptionalBigInt } from '../../utils/cli-parsers.js'
+import { boolOpt, createBlockOptions, createCommonOptions, strOpt } from '../../utils/options.js'
 
-// Add command description for help output
 export const description =
 	'Simulate a bundle of calls without committing state\nExample: tevm action simulate-calls --calls ./calls.json --rpc https://mainnet.optimism.io --run --json'
 
-// Options definitions and descriptions
 const optionDescriptions = {
 	account: 'Account to simulate calls from (env: TEVM_ACCOUNT)',
 	blockNumber: 'Block number to simulate at (env: TEVM_BLOCK_NUMBER)',
@@ -20,124 +19,16 @@ const optionDescriptions = {
 	rpc: 'RPC endpoint (env: TEVM_RPC)',
 }
 
-// Define a fallback ERC20 ABI
-const fallbackERC20Abi = [
-	{
-		inputs: [],
-		name: 'totalSupply',
-		outputs: [{ internalType: 'uint256', name: '', type: 'uint256' }],
-		stateMutability: 'view',
-		type: 'function',
-	},
-	{
-		inputs: [{ internalType: 'address', name: 'account', type: 'address' }],
-		name: 'balanceOf',
-		outputs: [{ internalType: 'uint256', name: '', type: 'uint256' }],
-		stateMutability: 'view',
-		type: 'function',
-	},
-]
-
-// Empty args tuple
 export const args = z.tuple([])
 
 export const options = z.object({
-	// ALL PARAMETERS OPTIONAL
-	account: z
-		.string()
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.account,
-			}),
-		),
-
-	blockNumber: z
-		.string()
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.blockNumber,
-			}),
-		),
-
-	blockTag: z
-		.string()
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.blockTag,
-			}),
-		),
-
-	calls: z
-		.string()
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.calls,
-			}),
-		),
-
-	traceAssetChanges: z
-		.boolean()
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.traceAssetChanges,
-			}),
-		),
-
-	traceTransfers: z
-		.boolean()
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.traceTransfers,
-			}),
-		),
-
-	validation: z
-		.boolean()
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.validation,
-			}),
-		),
-
-	// Interactive mode flag
-	run: z
-		.boolean()
-		.default(false)
-		.describe(
-			option({
-				description: 'Run directly without interactive parameter editing (env: TEVM_RUN)',
-				alias: 'r',
-			}),
-		),
-
-	// Transport options
-	rpc: z
-		.string()
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.rpc,
-				defaultValueDescription: 'http://localhost:8545',
-			}),
-		),
-
-	// Output formatting
-	json: z
-		.boolean()
-		.optional()
-		.describe(
-			option({
-				description: 'Emit the stable machine-readable JSON envelope (env: TEVM_JSON)',
-				defaultValueDescription: 'false',
-			}),
-		),
+	account: strOpt(optionDescriptions.account),
+	...createBlockOptions(),
+	calls: strOpt(optionDescriptions.calls),
+	traceAssetChanges: boolOpt(optionDescriptions.traceAssetChanges, 'trace_asset_changes', true),
+	traceTransfers: boolOpt(optionDescriptions.traceTransfers, 'trace_transfers', false),
+	validation: boolOpt(optionDescriptions.validation, 'validation', false),
+	...createCommonOptions(),
 })
 
 type Props = {
@@ -145,145 +36,73 @@ type Props = {
 	options: z.infer<typeof options>
 }
 
-// COMPREHENSIVE DEFAULTS
-const defaultValues: Record<string, any> = {
+const DEFAULT_CALLS: Record<string, unknown>[] = [
+	{ to: '0xcb98643b8786950F0461f3B0edf99D88F274574D', value: '1000000000000000000' },
+	{ to: '0x70997970c51812dc3a010c7d01b50e0d17dc79c8', data: '0xdeadbeef' },
+]
+
+const defaultValues: CliActionOptions = {
 	account: '0x5a0b54d5dc17e482fe8b0bdca5320161b95fb929',
 	blockTag: 'latest',
-	calls: [
-		{
-			to: '0xcb98643b8786950F0461f3B0edf99D88F274574D',
-			value: '1000000000000000000', // 1 ETH
-		},
-		{
-			to: '0x70997970c51812dc3a010c7d01b50e0d17dc79c8',
-			data: '0xdeadbeef',
-		},
-	],
+	calls: DEFAULT_CALLS,
 	traceAssetChanges: true,
 	traceTransfers: false,
 	validation: false,
 	rpc: 'http://localhost:8545',
 }
 
-// Helper function to parse call values
-const parseCallValues = (calls: Record<string, unknown>[]): Record<string, unknown>[] => {
-	return calls.map((call) => {
-		const parsedCall = { ...call }
+/** Build validated `simulateCalls` parameters from CLI options. */
+export function buildSimulateCallsParams(enhancedOptions: CliActionOptions): Record<string, unknown> {
+	const params: Record<string, unknown> = {}
+	if (enhancedOptions['account']) params['account'] = enhancedOptions['account']
 
-		// Convert value to bigint if present
-		if (parsedCall['value'] !== undefined && typeof parsedCall['value'] === 'string') {
-			try {
-				parsedCall['value'] = BigInt(parsedCall['value'])
-			} catch (_e) {
-				console.warn(`Could not convert call value "${parsedCall['value']}" to BigInt`)
-			}
+	const blockNumber = parseOptionalBigInt(enhancedOptions['blockNumber'], 'blockNumber')
+	if (blockNumber !== undefined) {
+		params['blockNumber'] = blockNumber
+	} else if (enhancedOptions['blockTag']) {
+		params['blockTag'] = enhancedOptions['blockTag']
+	}
+
+	const rawCalls = enhancedOptions['calls'] ? loadCliJsonArray(enhancedOptions['calls'], 'Calls') : DEFAULT_CALLS
+	params['calls'] = rawCalls.map((call, idx) => {
+		const next: Record<string, unknown> =
+			call['functionName'] && !call['abi'] ? { ...call, abi: FALLBACK_ERC20_ABI } : { ...call }
+		if (next['value'] !== undefined) {
+			next['value'] = parseOptionalBigInt(next['value'], `calls[${idx}].value`)
 		}
-
-		return parsedCall
+		return next
 	})
-}
 
-const parseCalls = (calls: unknown): Record<string, unknown>[] => {
-	if (Array.isArray(calls)) {
-		return calls as Record<string, unknown>[]
+	if (enhancedOptions['traceAssetChanges'] !== undefined) {
+		params['traceAssetChanges'] = enhancedOptions['traceAssetChanges']
 	}
-	if (typeof calls !== 'string') {
-		return defaultValues['calls'] as Record<string, unknown>[]
+	if (enhancedOptions['traceTransfers'] !== undefined) {
+		params['traceTransfers'] = enhancedOptions['traceTransfers']
 	}
-	const source = calls.trim().startsWith('[') ? calls : readFileSync(calls, 'utf8')
-	const parsed: unknown = JSON.parse(source)
-	if (!Array.isArray(parsed)) {
-		throw new Error('Calls must be a JSON array')
+	if (enhancedOptions['validation'] !== undefined) {
+		params['validation'] = enhancedOptions['validation']
 	}
-	return parsed as Record<string, unknown>[]
+	return params
 }
 
 export default function SimulateCalls({ options }: Props) {
-	// Use the action hook
 	const actionResult = useAction({
 		actionName: 'simulateCalls',
 		options,
 		defaultValues,
 		optionDescriptions,
-
-		// Create params
-		createParams: async (enhancedOptions: Record<string, unknown>) => {
-			const params: Record<string, unknown> = {}
-
-			// Account
-			if (enhancedOptions['account']) {
-				params['account'] = enhancedOptions['account']
-			}
-
-			// Block identifier - only one should be used
-			if (enhancedOptions['blockNumber']) {
-				try {
-					params['blockNumber'] = BigInt(String(enhancedOptions['blockNumber']))
-				} catch (_e) {
-					throw new Error(`Invalid block number "${String(enhancedOptions['blockNumber'])}"`)
-				}
-			} else if (enhancedOptions['blockTag']) {
-				params['blockTag'] = enhancedOptions['blockTag']
-			}
-
-			// Attempt to get ERC20 ABI for any calls that need it
-			let abi
-			try {
-				// Instead of trying to import a package that doesn't exist,
-				// just use the fallback ABI directly
-				abi = fallbackERC20Abi
-			} catch (_e) {
-				console.warn('Failed to load ERC20 ABI, using fallback')
-				abi = fallbackERC20Abi
-			}
-
-			// Process calls array to ensure each contract call has an ABI if needed
-			const calls = parseCalls(enhancedOptions['calls'])
-
-			const processedCalls = calls.map((call) => {
-				// If it has functionName but no ABI, add the default ABI
-				if (call['functionName'] && !call['abi']) {
-					return { ...call, abi }
-				}
-				return call
-			})
-
-			// Add calls to params
-			params['calls'] = parseCallValues(processedCalls)
-
-			// Optional boolean flags
-			if (enhancedOptions['traceAssetChanges'] !== undefined) {
-				params['traceAssetChanges'] = enhancedOptions['traceAssetChanges']
-			}
-
-			if (enhancedOptions['traceTransfers'] !== undefined) {
-				params['traceTransfers'] = enhancedOptions['traceTransfers']
-			}
-
-			if (enhancedOptions['validation'] !== undefined) {
-				params['validation'] = enhancedOptions['validation']
-			}
-
-			return params
-		},
-
-		// Execute the action
-		executeAction: async (client, params): Promise<unknown> => {
-			// Check if client supports this method
-			if (!client['simulateCalls']) {
+		createParams: buildSimulateCallsParams,
+		executeAction: async (client, params) => {
+			if (!client.simulateCalls) {
 				throw new Error(
 					'simulateCalls action is not available on this client. Make sure you are using a compatible client.',
 				)
 			}
-			return await client['simulateCalls'](params)
+			return client.simulateCalls(params)
 		},
 	})
 
-	// If editor is active, render nothing
-	if (actionResult.editorActive) {
-		return null
-	}
-
+	if (actionResult.editorActive) return null
 	return (
 		<CliAction
 			{...actionResult}

@@ -7,8 +7,8 @@ export type NormalizedCliArguments = {
 /**
  * Normalize global options before Pastel routes to a command.
  *
- * `--json` and `--session` are accepted by every command even when an individual
- * command schema does not repeat those shared options.
+ * `--json` and `--session` are accepted by every command before any `--` end-of-options
+ * marker even when an individual command schema does not repeat those shared options.
  *
  * @example
  * ```ts
@@ -19,9 +19,22 @@ export function normalizeGlobalOptions(argv: string[]): NormalizedCliArguments {
 	const normalized = argv.slice(0, 2)
 	let json = process.env['TEVM_JSON'] === 'true'
 	let session = process.env['TEVM_SESSION']
+	let passthrough = false
 
 	for (let index = 2; index < argv.length; index++) {
 		const value = argv[index]
+		if (value === undefined) {
+			continue
+		}
+		if (passthrough) {
+			normalized.push(value)
+			continue
+		}
+		if (value === '--') {
+			passthrough = true
+			normalized.push(value)
+			continue
+		}
 		if (value === '--json') {
 			json = true
 			continue
@@ -30,7 +43,7 @@ export function normalizeGlobalOptions(argv: string[]): NormalizedCliArguments {
 			json = false
 			continue
 		}
-		if (value?.startsWith('--json=')) {
+		if (value.startsWith('--json=')) {
 			json = value.slice('--json='.length) !== 'false'
 			continue
 		}
@@ -43,7 +56,7 @@ export function normalizeGlobalOptions(argv: string[]): NormalizedCliArguments {
 			index++
 			continue
 		}
-		if (value?.startsWith('--session=')) {
+		if (value.startsWith('--session=')) {
 			const name = value.slice('--session='.length)
 			if (!name) {
 				throw new Error('--session requires a name')
@@ -51,9 +64,7 @@ export function normalizeGlobalOptions(argv: string[]): NormalizedCliArguments {
 			session = name
 			continue
 		}
-		if (value !== undefined) {
-			normalized.push(value)
-		}
+		normalized.push(value)
 	}
 
 	process.env['TEVM_JSON'] = String(json)
@@ -79,5 +90,5 @@ export function normalizeGlobalOptions(argv: string[]): NormalizedCliArguments {
  * ```
  */
 export function shouldRunDirectly(options: Record<string, unknown>): boolean {
-	return options['run'] === true || options['json'] === true
+	return options['run'] === true || options['json'] === true || options['embedded'] === true
 }

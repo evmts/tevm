@@ -8,7 +8,8 @@ import Spinner from '../components/Spinner.js'
 import { formatJsonFailure, formatJsonSuccess } from '../utils/output.js'
 import { resolveProjectTsc } from '../utils/project-tool.js'
 
-// Add command description for help output
+const MAX_RETAINED_CHUNKS = 500
+
 export const description =
 	"Compile TypeScript with TEVM's plugin\nExample: tevm tsc --project ./tsconfig.json --check --json"
 
@@ -16,29 +17,15 @@ export const options = zod.object({
 	watch: zod
 		.boolean()
 		.default(false)
-		.describe(
-			option({
-				description: 'Watch for changes',
-				alias: 'w',
-			}),
-		),
+		.describe(option({ description: 'Watch for changes', alias: 'w' })),
 	project: zod
 		.string()
 		.optional()
-		.describe(
-			option({
-				description: 'Path to tsconfig.json',
-			}),
-		),
+		.describe(option({ description: 'Path to tsconfig.json' })),
 	check: zod
 		.boolean()
 		.default(false)
-		.describe(
-			option({
-				description: 'Type-check without emitting outputs',
-				alias: 'n',
-			}),
-		),
+		.describe(option({ description: 'Type-check without emitting outputs', alias: 'n' })),
 })
 
 type Props = {
@@ -51,22 +38,20 @@ type TscState = {
 	exitCode?: number
 }
 
+function buildTscArgs(opts: Props['options']): string[] {
+	const args: string[] = []
+	if (opts.project) args.push('--project', opts.project)
+	if (opts.watch) args.push('--watch')
+	if (opts.check) args.push('--noEmit')
+	return args
+}
+
 export default function Tsc({ options }: Props) {
+	const json = process.env['TEVM_JSON'] === 'true'
 	const [state, setState] = useState<TscState>({ status: 'running', lines: [] })
 	const processRef = useRef<ChildProcessWithoutNullStreams | null>(null)
 
 	useEffect(() => {
-		const args: string[] = []
-		if (options.project) {
-			args.push('--project', options.project)
-		}
-		if (options.watch) {
-			args.push('--watch')
-		}
-		if (options.check) {
-			args.push('--noEmit')
-		}
-
 		let tscPath: string
 		try {
 			tscPath = resolveProjectTsc(process.cwd(), options.project)
@@ -75,34 +60,31 @@ export default function Tsc({ options }: Props) {
 			setState({ status: 'error', lines: [error instanceof Error ? error.message : String(error)], exitCode: 1 })
 			return
 		}
-		const child = spawn(process.execPath, [tscPath, ...args])
+		const child = spawn(process.execPath, [tscPath, ...buildTscArgs(options)])
 		processRef.current = child
 
 		const appendOutput = (data: Buffer) => {
 			const text = data.toString()
-			if (text.length === 0) {
-				return
-			}
-			setState((current) => ({ ...current, lines: [...current.lines, text] }))
+			if (text.length === 0) return
+			setState((current) => {
+				const nextLines = [...current.lines, text]
+				return {
+					...current,
+					lines: nextLines.length > MAX_RETAINED_CHUNKS ? nextLines.slice(-MAX_RETAINED_CHUNKS) : nextLines,
+				}
+			})
 		}
 
 		child.stdout.on('data', appendOutput)
 		child.stderr.on('data', appendOutput)
-		const childEvents = child as unknown as NodeJS.EventEmitter
-		childEvents.on('error', (error: Error) => {
+		child.once('error', (error: Error) => {
 			process.exitCode = 1
 			setState((current) => ({ status: 'error', lines: [...current.lines, error.message], exitCode: 1 }))
 		})
-		childEvents.on('exit', (code: number | null) => {
+		child.once('close', (code: number | null) => {
 			const exitCode = code ?? 1
-			if (exitCode !== 0) {
-				process.exitCode = exitCode
-			}
-			setState((current) => ({
-				status: exitCode === 0 ? 'done' : 'error',
-				lines: current.lines,
-				exitCode,
-			}))
+			if (exitCode !== 0) process.exitCode = exitCode
+			setState((current) => ({ status: exitCode === 0 ? 'done' : 'error', lines: current.lines, exitCode }))
 		})
 
 		return () => {
@@ -114,6 +96,7 @@ export default function Tsc({ options }: Props) {
 	const output = state.lines.join('').trim()
 
 	if (state.status === 'running') {
+		if (json) return null
 		return (
 			<Box flexDirection="column">
 				<Text>
@@ -124,7 +107,7 @@ export default function Tsc({ options }: Props) {
 		)
 	}
 
-	if (process.env['TEVM_JSON'] === 'true') {
+	if (json) {
 		return state.status === 'done' ? (
 			<RawOutput value={formatJsonSuccess('tsc', { exitCode: state.exitCode ?? 0, output })} />
 		) : (

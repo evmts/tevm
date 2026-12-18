@@ -11,14 +11,16 @@ export default function Table({ data }: Props) {
 	}
 
 	const columns = Object.keys(data[0] as Record<string, string>)
-	const columnWidths = columns.map((col) => Math.max(col.length, ...data.map((row) => String(row[col]).length)) + 2)
+	const columnWidths = columns.map(
+		(col) => Math.max(col.length, ...data.map((row) => String(row[col] ?? '').length)) + 2,
+	)
 
 	const renderRow = (row: Record<string, string>, isHeader = false) => (
 		<Box>
 			<Text>│ </Text>
 			{columns.map((col, i) => (
 				<Text key={col} bold={isHeader}>
-					{(isHeader ? col : row[col])?.padEnd(columnWidths[i] as number)}
+					{String(isHeader ? col : (row[col] ?? '')).padEnd(columnWidths[i] as number)}
 					<Text>│ </Text>
 				</Text>
 			))}

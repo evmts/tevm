@@ -38,7 +38,6 @@ function loadBundler(cwd: string, json: boolean) {
 		entry,
 	} = loadProjectTool<typeof import('@tevm/config')>(cwd, '@tevm/config')
 	const { tool: solc } = loadProjectTool<Parameters<typeof bundler>[3]>(cwd, 'solc')
-	// Run the configuration effect with the same Effect installation that created it.
 	const effect = createRequire(entry)('effect') as typeof import('effect')
 	const configEffect = loadConfig(cwd) as unknown as import('effect').Effect.Effect<BundlerConfig, unknown, never>
 	const config = effect.Effect.runSync(
@@ -70,11 +69,24 @@ export async function generateSolidity(
 	if (!files.length)
 		throw new Error(`No files found matching the provided patterns${name ? ` and name "${name}"` : ''}`)
 	const compiler = loadBundler(cwd, json)
+
+	const basenameCounts = new Map<string, number>()
+	for (const file of files) {
+		const base = basename(file)
+		basenameCounts.set(base, (basenameCounts.get(base) ?? 0) + 1)
+	}
+
 	const generated: string[] = []
 	const errors: string[] = []
 	for (const file of files) {
 		const source = resolve(cwd, file)
-		const output = resolve(cwd, options.output ?? dirname(file), `${basename(file)}.ts`)
+		const base = basename(file)
+		const outputDir = options.output
+			? (basenameCounts.get(base) ?? 0) > 1
+				? resolve(cwd, options.output, dirname(file))
+				: resolve(cwd, options.output)
+			: resolve(cwd, dirname(file))
+		const output = resolve(outputDir, `${base}.ts`)
 		progress(`Processing ${file}`)
 		if (!options.force && existsSync(output)) {
 			errors.push(`File already exists: ${output}. Use --force to overwrite.`)

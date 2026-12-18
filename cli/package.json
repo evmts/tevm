@@ -27,40 +27,22 @@
 	"scripts": {
 		"build": "pnpm run build:app",
 		"build:app": "tsc --skipLibCheck",
+		"clean": "rm -rf dist coverage",
 		"dev": "tsx src/cli.tsx",
 		"format": "biome format . --write",
 		"lint": "biome check . --write --unsafe",
 		"lint:check": "biome check . --verbose",
-		"lint:deps": "bunx depcheck --ignores=@tevm/contract,@tevm/bundler-cache,@tevm/config,effect,solc",
-		"test": "prettier --check . && xo && ava",
+		"lint:deps": "pnpm exec depcheck --ignores=@tevm/bundler-cache,@tevm/config,effect,solc",
+		"test": "vitest run",
 		"test:coverage": "pnpm run build:app && vitest run --coverage",
-		"test:run": "vitest run"
-	},
-	"xo": {
-		"extends": "xo-react",
-		"prettier": true,
-		"rules": {
-			"react/prop-types": "off"
-		}
-	},
-	"prettier": "@vdemedes/prettier-config",
-	"ava": {
-		"extensions": {
-			"ts": "module",
-			"tsx": "module"
-		},
-		"nodeArguments": [
-			"--import=tsx"
-		]
+		"test:run": "vitest run",
+		"typecheck": "tsc --noEmit --skipLibCheck"
 	},
 	"dependencies": {
 		"@tevm/common": "workspace:^",
-		"@tevm/contract": "workspace:^",
 		"@tevm/memory-client": "workspace:^",
 		"@tevm/server": "workspace:^",
-		"@tevm/utils": "workspace:^",
 		"ink": "^7.1.1",
-		"json-bigint": "^1.0.0",
 		"pastel": "^4.0.1",
 		"react": "^19.3.1",
 		"viem": "^2.58.10",
@@ -72,21 +54,15 @@
 		"@tevm/base-bundler": "^1.0.0-rc.151",
 		"@tevm/bundler-cache": "^1.0.0-rc.151",
 		"@tevm/config": "^1.0.0-rc.151",
-		"@types/json-bigint": "^1.0.4",
 		"@types/react": "^19.3.3",
-		"@vdemedes/prettier-config": "^2.0.1",
-		"ava": "^8.4.0",
-		"chalk": "^5.6.2",
 		"effect": "3.22.5",
 		"ink-testing-library": "^4.0.0",
-		"prettier": "^3.10.1",
 		"solc": "^0.8.39",
 		"tsx": "^4.23.15",
-		"typescript": "^6.0.3",
-		"xo": "^2.0.2"
+		"typescript": "^6.0.3"
 	},
 	"engines": {
-		"node": ">=22.17.0"
+		"node": "^24.0.0"
 	},
 	"publishConfig": {
 		"access": "public"

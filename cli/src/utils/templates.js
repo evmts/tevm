@@ -1,4 +1,7 @@
-/** Serialize prepared action parameters as safe, editable TypeScript literals.
+import { isViemAction } from './clients.js'
+
+/**
+ * Serialize prepared action parameters as safe, editable TypeScript literals.
  * @param {unknown} value
  * @returns {string}
  */
@@ -12,16 +15,20 @@ function literal(value) {
 	return value === undefined ? 'undefined' : JSON.stringify(value)
 }
 
-import { isViemAction } from './clients.js'
-
 /**
  * Create an editor script against the same installed native host as this CLI.
  * @param {string} actionName
- * @param {Record<string, any>} options
+ * @param {Record<string, unknown>} options
  * @param {unknown} params Prepared action parameters, including ABI and bigint values.
  */
 export function generateTemplates(actionName, options, params) {
-	const viem = isViemAction(actionName)
+	const useLocal = options['local'] === true
+	const session =
+		typeof options['session'] === 'string' && options['session'].length > 0 ? options['session'] : undefined
+	const rpcUrl =
+		typeof options['rpc'] === 'string' && options['rpc'].length > 0 ? options['rpc'] : 'http://localhost:8545'
+	const viem = isViemAction(actionName) && !useLocal && !session
+
 	/** @type {Record<string, string>} */
 	const names = {
 		call: 'tevmCall',
@@ -34,9 +41,22 @@ export function generateTemplates(actionName, options, params) {
 		mine: 'tevmMine',
 	}
 	const method = names[actionName] ?? actionName
+
 	const setup = viem
-		? `import { createPublicClient, http } from 'viem'\nconst client = createPublicClient({ transport: http(${JSON.stringify(options['rpc'] || 'http://127.0.0.1:8545')}) })`
-		: `import { createMemoryClient } from '@tevm/memory-client'\nconst client = createMemoryClient(${options['local'] ? '{}' : `{ fork: { url: ${JSON.stringify(options['rpc'] || 'http://127.0.0.1:8545')} } }`})`
+		? [
+				"import { getCommonByChainId } from '@tevm/common'",
+				"import { createPublicClient, http } from 'viem'",
+				`const transport = http(${JSON.stringify(rpcUrl)})`,
+				'const chainId = await createPublicClient({ transport }).getChainId()',
+				'const chain = getCommonByChainId(chainId)',
+				'const client = createPublicClient({ ...(chain ? { chain } : {}), transport })',
+			].join('\n')
+		: [
+				"import { createMemoryClient } from '@tevm/memory-client'",
+				`const client = createMemoryClient(${useLocal ? '{}' : `{ fork: { url: ${JSON.stringify(rpcUrl)} } }`})`,
+				'await client.tevmReady()',
+			].join('\n')
+
 	const argument = method === 'tevmDumpState' ? '' : method === 'tevmLoadState' ? 'params.state' : 'params'
 	return {
 		scriptTemplate: `${setup}\nconst params = ${literal(params)}\ntry {\n  const result = await client[${JSON.stringify(method)}](${argument})\n  console.log(JSON.stringify(result, (_, value) => typeof value === 'bigint' ? value.toString() : value, 2))\n} finally {\n${viem ? '' : '  await client.tevmClose()\n'}}\n`,

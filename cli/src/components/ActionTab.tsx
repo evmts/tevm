@@ -24,14 +24,14 @@ function ActionTab<TProps extends { options: Record<string, unknown>; args: unkn
 
 	const interactiveProps = {
 		options: {
-			interactive: true,
+			embedded: true,
+			run: true,
 			rpc: rpcUrl,
-			json: true,
+			json: false,
 		},
 		args: [],
 	} as unknown as TProps
 
-	// Only render the actual action component when in interactive mode
 	return <ActionComponent {...interactiveProps} />
 }
 

@@ -1,13 +1,13 @@
-import { option } from 'pastel'
 import { z } from 'zod'
 import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
+import type { CliActionOptions } from '../utils/action-types.js'
+import { parseOptionalBigInt } from '../utils/cli-parsers.js'
+import { createBlockOptions, createCommonOptions, strOpt } from '../utils/options.js'
 
-// Add command description for help output
 export const description =
 	'Get deployed bytecode at an address\nExample: tevm get-bytecode --address 0x4200000000000000000000000000000000000006 --rpc https://mainnet.optimism.io --run'
 
-// Options definitions and descriptions
 const optionDescriptions = {
 	address: 'Contract address to get bytecode for (env: TEVM_ADDRESS)',
 	blockTag: 'Block tag (latest, pending, etc.) (env: TEVM_BLOCK_TAG)',
@@ -15,70 +15,12 @@ const optionDescriptions = {
 	rpc: 'RPC endpoint (env: TEVM_RPC)',
 }
 
-// Empty args tuple
 export const args = z.tuple([])
 
 export const options = z.object({
-	// ALL PARAMETERS OPTIONAL
-	address: z
-		.string()
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.address,
-			}),
-		),
-
-	blockTag: z
-		.string()
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.blockTag,
-			}),
-		),
-
-	blockNumber: z
-		.string()
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.blockNumber,
-			}),
-		),
-
-	// Interactive mode flag
-	run: z
-		.boolean()
-		.default(false)
-		.describe(
-			option({
-				description: 'Run directly without interactive parameter editing (env: TEVM_RUN)',
-				alias: 'r',
-			}),
-		),
-
-	// Transport options
-	rpc: z
-		.string()
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.rpc,
-				defaultValueDescription: 'http://localhost:8545',
-			}),
-		),
-
-	// Output formatting
-	json: z
-		.boolean()
-		.optional()
-		.describe(
-			option({
-				description: 'Emit the stable machine-readable JSON envelope (env: TEVM_JSON)',
-				defaultValueDescription: 'false',
-			}),
-		),
+	address: strOpt(optionDescriptions.address),
+	...createBlockOptions(),
+	...createCommonOptions(),
 })
 
 type Props = {
@@ -86,69 +28,49 @@ type Props = {
 	options: z.infer<typeof options>
 }
 
-// Comprehensive defaults
-const defaultValues: Record<string, any> = {
+const defaultValues: CliActionOptions = {
 	address: '0x0000000000000000000000000000000000000000',
 	blockTag: 'latest',
 	rpc: 'http://localhost:8545',
 }
 
-// Helper function to safely parse block number
-const parseBlockNumber = (blockNumber?: string): bigint | undefined => {
-	if (!blockNumber) return undefined
-	try {
-		return BigInt(blockNumber)
-	} catch (_e) {
-		throw new Error(`Invalid block number "${blockNumber}"`)
-	}
-}
-
 export default function GetBytecode({ options }: Props) {
-	// Use the action hook
 	const actionResult = useAction({
 		actionName: 'getBytecode',
 		options,
 		defaultValues,
 		optionDescriptions,
-
-		// Create params
-		createParams: (enhancedOptions: Record<string, any>) => {
-			const params: Record<string, any> = {
+		createParams: (enhancedOptions: CliActionOptions) => {
+			const params: Record<string, unknown> = {
 				address: enhancedOptions['address'] || defaultValues['address'],
 			}
-
-			// Add block identifier - only one should be used
-			if (enhancedOptions['blockNumber']) {
-				params['blockNumber'] = parseBlockNumber(enhancedOptions['blockNumber'])
+			const blockNumber = parseOptionalBigInt(enhancedOptions['blockNumber'], 'blockNumber')
+			if (blockNumber !== undefined) {
+				params['blockNumber'] = blockNumber
 			} else if (enhancedOptions['blockTag']) {
 				params['blockTag'] = enhancedOptions['blockTag']
 			}
-
 			return params
 		},
-
-		// Execute the action
-		executeAction: async (client, params): Promise<unknown> => {
-			if (typeof client.tevmGetAccount === 'function') {
+		executeAction: async (client, params) => {
+			const isLatestQuery =
+				params['blockNumber'] === undefined && (!params['blockTag'] || params['blockTag'] === 'latest')
+			if (isLatestQuery && typeof client.tevmGetAccount === 'function') {
 				const account = await client.tevmGetAccount({
 					address: params['address'],
 					returnStorage: false,
 				})
 				return account.deployedBytecode
 			}
-			return await client.getBytecode(params)
+			return client.getBytecode(params)
 		},
 	})
 
-	// If editor is active, render nothing
-	if (actionResult.editorActive) {
-		return null
-	}
-
+	if (actionResult.editorActive) return null
 	return (
 		<CliAction
 			{...actionResult}
-			targetName={`contract at ${actionResult.options['address'] || '0x0000...0000'}`}
+			targetName={`contract at ${String(actionResult.options['address'] || '0x0000...0000')}`}
 			successMessage="Contract bytecode retrieved successfully!"
 		/>
 	)

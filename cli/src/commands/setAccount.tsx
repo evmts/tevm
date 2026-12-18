@@ -1,14 +1,14 @@
 import type { SetAccountParams } from '@tevm/actions'
-import { option } from 'pastel'
 import { z } from 'zod'
 import CliAction from '../components/CliAction.js'
-import { envVar, useAction } from '../hooks/useAction.js'
+import { useAction } from '../hooks/useAction.js'
+import type { CliActionOptions } from '../utils/action-types.js'
+import { parseCliJsonRecord, parseOptionalBigInt } from '../utils/cli-parsers.js'
+import { createCommonOptions, reqStrOpt, strOpt } from '../utils/options.js'
 
-// Add command description for help output
 export const description =
 	'Mutate a local account balance, nonce, code, or storage\nExample: tevm set-account --address 0x0000000000000000000000000000000000000001 --balance 1000000000000000000 --session demo --run --json'
 
-// Options definitions and descriptions
 const optionDescriptions = {
 	address: 'Ethereum address of the account to set (env: TEVM_ADDRESS)',
 	rpc: 'RPC endpoint (env: TEVM_RPC)',
@@ -20,99 +20,17 @@ const optionDescriptions = {
 	stateDiff: 'Key-value mapping to override individual slots in the account storage (env: TEVM_STATE_DIFF)',
 }
 
-// Empty args tuple since we're using options
 export const args = z.tuple([])
 
 export const options = z.object({
-	// Required address
-	address: z.string().describe(
-		option({
-			description: optionDescriptions.address,
-		}),
-	),
-
-	// Interactive mode flag (run directly without interactive editor)
-	run: z
-		.boolean()
-		.default(false)
-		.describe(
-			option({
-				description: 'Run directly without interactive parameter editing (env: TEVM_RUN)',
-				alias: 'r',
-			}),
-		),
-
-	// Transport options
-	rpc: z
-		.string()
-		.default(envVar('rpc') || 'http://localhost:8545')
-		.describe(
-			option({
-				description: optionDescriptions.rpc,
-				defaultValueDescription: 'http://localhost:8545',
-			}),
-		),
-
-	// Account properties
-	nonce: z
-		.string()
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.nonce,
-			}),
-		),
-	balance: z
-		.string()
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.balance,
-			}),
-		),
-	deployedBytecode: z
-		.string()
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.deployedBytecode,
-			}),
-		),
-	storageRoot: z
-		.string()
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.storageRoot,
-			}),
-		),
-	state: z
-		.record(z.string(), z.string())
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.state,
-			}),
-		),
-	stateDiff: z
-		.record(z.string(), z.string())
-		.optional()
-		.describe(
-			option({
-				description: optionDescriptions.stateDiff,
-			}),
-		),
-
-	// Output formatting
-	json: z
-		.boolean()
-		.default(envVar('json') === 'true')
-		.describe(
-			option({
-				description: 'Emit the stable machine-readable JSON envelope (env: TEVM_JSON)',
-				defaultValueDescription: 'false',
-			}),
-		),
+	address: reqStrOpt(optionDescriptions.address),
+	nonce: strOpt(optionDescriptions.nonce),
+	balance: strOpt(optionDescriptions.balance),
+	deployedBytecode: strOpt(optionDescriptions.deployedBytecode),
+	storageRoot: strOpt(optionDescriptions.storageRoot),
+	state: strOpt(optionDescriptions.state),
+	stateDiff: strOpt(optionDescriptions.stateDiff),
+	...createCommonOptions(),
 })
 
 type Props = {
@@ -120,58 +38,54 @@ type Props = {
 	options: z.infer<typeof options>
 }
 
-// Default values for all parameters
-const defaultValues: Record<string, any> = {
-	nonce: BigInt(0),
-	balance: BigInt(0),
+const defaultValues: CliActionOptions = {
 	rpc: 'http://localhost:8545',
 }
 
+/** Build validated `SetAccountParams` from CLI options. */
+export function buildSetAccountParams(enhancedOptions: CliActionOptions): SetAccountParams {
+	const targetAddress = enhancedOptions['address']
+	if (typeof targetAddress !== 'string' || targetAddress.length === 0) {
+		throw new Error('Address is required')
+	}
+	if (enhancedOptions['storageRoot'] || enhancedOptions['state']) {
+		throw new Error(
+			'Use --state-diff to update explicit storage slots; storage roots and replacement state are unsupported',
+		)
+	}
+	const nonce = parseOptionalBigInt(enhancedOptions['nonce'], 'nonce')
+	const balance = parseOptionalBigInt(enhancedOptions['balance'], 'balance')
+	const deployedBytecode =
+		typeof enhancedOptions['deployedBytecode'] === 'string' && enhancedOptions['deployedBytecode'].length > 0
+			? (enhancedOptions['deployedBytecode'] as `0x${string}`)
+			: undefined
+	const storage = parseCliJsonRecord(enhancedOptions['stateDiff'], 'stateDiff') as
+		| Record<`0x${string}`, `0x${string}`>
+		| undefined
+
+	return {
+		address: targetAddress as `0x${string}`,
+		...(nonce !== undefined ? { nonce } : {}),
+		...(balance !== undefined ? { balance } : {}),
+		...(deployedBytecode !== undefined ? { deployedBytecode } : {}),
+		...(storage !== undefined ? { storage } : {}),
+	}
+}
+
 export default function SetAccount({ options }: Props) {
-	// Use the action hook with inlined createParams and executeAction
 	const actionResult = useAction<SetAccountParams, unknown>({
 		actionName: 'set-account',
 		options,
 		defaultValues,
 		optionDescriptions,
-
-		// Inlined createParams function
-		createParams: (enhancedOptions: Record<string, any>): SetAccountParams => {
-			const targetAddress = enhancedOptions['address'] as `0x${string}`
-
-			if (!targetAddress) {
-				throw new Error('Address is required')
-			}
-
-			if (enhancedOptions['storageRoot'] || enhancedOptions['state'])
-				throw new Error(
-					'Use --state-diff to update explicit storage slots; storage roots and replacement state are unsupported',
-				)
-			return {
-				address: targetAddress,
-
-				// Account properties
-				nonce: enhancedOptions['nonce'] ? BigInt(enhancedOptions['nonce']) : undefined,
-				balance: enhancedOptions['balance'] ? BigInt(enhancedOptions['balance']) : undefined,
-				deployedBytecode: enhancedOptions['deployedBytecode'] ?? undefined,
-				storage:
-					typeof enhancedOptions['stateDiff'] === 'string'
-						? JSON.parse(enhancedOptions['stateDiff'])
-						: enhancedOptions['stateDiff'],
-			}
-		},
-
-		// Inlined executeAction function
-		executeAction: async (client, params: SetAccountParams): Promise<unknown> => {
-			return await client.tevmSetAccount(params)
-		},
+		createParams: buildSetAccountParams,
+		executeAction: async (client, params) => client.tevmSetAccount(params),
 	})
 
-	// Render the action UI
 	return (
 		<CliAction
 			{...actionResult}
-			targetName={`account ${actionResult.options['address']}`}
+			targetName={`account ${String(actionResult.options['address'] ?? '')}`}
 			successMessage="Account properties set successfully!"
 		/>
 	)

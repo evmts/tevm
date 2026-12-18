@@ -2,7 +2,10 @@ import { argument, option } from 'pastel'
 import { z } from 'zod'
 import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
+import type { CliActionOptions } from '../utils/action-types.js'
+import { parseCliJsonArgs } from '../utils/cli-parsers.js'
 import { compileSoliditySource } from '../utils/compile-solidity.js'
+import { reqStrOpt, strOpt } from '../utils/options.js'
 
 export const description =
 	'Compile a Solidity file, deploy it locally, and call one function\nExample: tevm sol Counter.sol --function number --json'
@@ -16,48 +19,28 @@ export const args = z.tuple([
 	),
 ])
 
+const optionDescriptions = {
+	contract: 'Contract name when the source defines more than one contract (env: TEVM_CONTRACT)',
+	function: 'Function to call after deployment (env: TEVM_FUNCTION)',
+	args: 'Function arguments as a JSON array (env: TEVM_ARGS)',
+	constructorArgs: 'Constructor arguments as a JSON array (env: TEVM_CONSTRUCTOR_ARGS)',
+	from: 'Impersonated caller and deployer (env: TEVM_FROM)',
+}
+
 export const options = z.object({
-	function: z.string().describe(
-		option({
-			description: 'Function to call after deployment',
-		}),
-	),
-	contract: z
-		.string()
-		.optional()
-		.describe(
-			option({
-				description: 'Contract name when the source defines more than one contract',
-			}),
-		),
-	args: z
-		.string()
-		.default('[]')
-		.describe(
-			option({
-				description: 'Function arguments as a JSON array',
-				defaultValueDescription: '[]',
-			}),
-		),
-	constructorArgs: z
-		.string()
-		.default('[]')
-		.describe(
-			option({
-				description: 'Constructor arguments as a JSON array',
-				defaultValueDescription: '[]',
-			}),
-		),
-	from: z
-		.string()
-		.default('0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266')
-		.describe(
-			option({
-				description: 'Impersonated caller and deployer',
-			}),
-		),
-	run: z.boolean().default(true),
-	local: z.boolean().default(true),
+	function: reqStrOpt(optionDescriptions.function),
+	contract: strOpt(optionDescriptions.contract),
+	args: strOpt(optionDescriptions.args, '[]'),
+	constructorArgs: strOpt(optionDescriptions.constructorArgs, '[]'),
+	from: strOpt(optionDescriptions.from, '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266'),
+	run: z
+		.boolean()
+		.default(true)
+		.describe(option({ description: 'Run directly' })),
+	local: z
+		.boolean()
+		.default(true)
+		.describe(option({ description: 'Use an isolated native node' })),
 })
 
 type Props = {
@@ -81,12 +64,10 @@ type SolResult = {
 	executionGasUsed: bigint
 }
 
-function parseArray(value: string, label: string): unknown[] {
-	const parsed = JSON.parse(value)
-	if (!Array.isArray(parsed)) {
-		throw new Error(`${label} must be a JSON array`)
-	}
-	return parsed
+const defaultValues: CliActionOptions = {
+	args: '[]',
+	constructorArgs: '[]',
+	from: '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266',
 }
 
 /** Compile a Solidity file with the project's compiler, deploy the contract, and call a function. */
@@ -94,22 +75,17 @@ export default function Sol({ args: [source], options }: Props) {
 	const actionResult = useAction<SolParams, SolResult>({
 		actionName: 'sol',
 		options,
-		defaultValues: {},
-		optionDescriptions: {
-			source: 'Solidity source file',
-			contract: 'Contract name',
-			functionName: 'Function name',
-			args: 'Function arguments',
-			constructorArgs: 'Constructor arguments',
-			from: 'Impersonated caller and deployer',
-		},
-		createParams: (): SolParams => ({
+		defaultValues,
+		optionDescriptions,
+		createParams: (enhancedOptions: CliActionOptions): SolParams => ({
 			source,
-			contract: options.contract,
-			functionName: options.function,
-			args: parseArray(options.args, 'args'),
-			constructorArgs: parseArray(options.constructorArgs, 'constructorArgs'),
-			from: options.from as `0x${string}`,
+			...(typeof enhancedOptions['contract'] === 'string' && enhancedOptions['contract'].length > 0
+				? { contract: enhancedOptions['contract'] }
+				: {}),
+			functionName: String(enhancedOptions['function'] ?? options.function),
+			args: parseCliJsonArgs(enhancedOptions['args'], 'args'),
+			constructorArgs: parseCliJsonArgs(enhancedOptions['constructorArgs'], 'constructorArgs'),
+			from: String(enhancedOptions['from'] || defaultValues['from']) as `0x${string}`,
 		}),
 		executeAction: async (client, params: SolParams): Promise<SolResult> => {
 			const { contractName, abi, bytecode } = compileSoliditySource(process.cwd(), params.source, params.contract)
@@ -144,8 +120,6 @@ export default function Sol({ args: [source], options }: Props) {
 		},
 	})
 
-	if (actionResult.editorActive) {
-		return null
-	}
+	if (actionResult.editorActive) return null
 	return <CliAction {...actionResult} targetName={source} />
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CliActionOptions } from '../utils/action-types.js'
-import { cleanupProject, createEditorProject, executeTsFile, openEditor, waitForDependencies } from '../utils/editor.js'
+import { cleanupProject, createEditorProject, executeTsFile, openEditor } from '../utils/editor.js'
 import { useCommandTask } from './useCommandTask.js'
 
 /** Open and execute the interactive command script, releasing its project on unmount. */
@@ -26,7 +26,6 @@ export function useInteractiveAction<TParams>(
 			} finally {
 				setEditorActive(false)
 			}
-			await waitForDependencies(directory)
 			return executeTsFile(directory)
 		},
 		enabled,

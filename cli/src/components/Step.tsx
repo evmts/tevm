@@ -13,8 +13,9 @@ export type StepProps = {
 const DEFAULT_DESIRED_WIDTH = 16
 
 const formatName = (name: string, desiredWidth = DEFAULT_DESIRED_WIDTH) => {
-	const leftWidth = Math.floor((desiredWidth - name.length) / 2)
-	const rightWidth = Math.ceil((desiredWidth - name.length) / 2)
+	const padding = Math.max(0, desiredWidth - name.length)
+	const leftWidth = Math.floor(padding / 2)
+	const rightWidth = Math.ceil(padding / 2)
 	return ' '.repeat(leftWidth) + name + ' '.repeat(rightWidth)
 }
 

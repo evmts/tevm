@@ -2,8 +2,6 @@
  * Utilities for handling different client types in the CLI
  */
 
-import { getCommonByChainId } from '@tevm/common'
-
 /**
  * List of action names that are recognized as Viem actions
  * @type {string[]}
@@ -45,25 +43,40 @@ export function isViemAction(actionName) {
 }
 
 /**
- * Loads a Viem client with the specified RPC URL
- * Uses dynamic import with safety checks to avoid bundling issues
+ * Connects a Viem public client to the specified RPC URL and resolves chain metadata.
+ * Throws a descriptive error including endpoint context if connection fails.
+ *
+ * @param {string} rpcUrl - The RPC endpoint URL
+ * @returns {Promise<import('viem').PublicClient>} - A configured Viem public client
+ */
+export const connectViemClient = async (rpcUrl) => {
+	try {
+		const [viemModule, commonModule] = await Promise.all([import('viem'), import('@tevm/common')])
+		const transport = viemModule.http(rpcUrl, { timeout: 30_000 })
+		const unconfiguredClient = viemModule.createPublicClient({ transport })
+		const chainId = await unconfiguredClient.getChainId()
+		const chain = commonModule.getCommonByChainId(chainId)
+		const client = viemModule.createPublicClient({
+			...(chain ? { chain } : {}),
+			transport,
+		})
+		return /** @type {import('viem').PublicClient} */ (/** @type {unknown} */ (client))
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error)
+		throw new Error(`Failed to connect to RPC endpoint ${rpcUrl}: ${message}`)
+	}
+}
+
+/**
+ * Loads a Viem client with the specified RPC URL, returning null if unreachable.
  *
  * @param {string} rpcUrl - The RPC endpoint URL
  * @returns {Promise<import('viem').PublicClient|null>} - A Viem client or null if loading fails
  */
 export const loadViemClient = async (rpcUrl) => {
 	try {
-		const module = await import('viem')
-		const transport = module.http(rpcUrl)
-		const unconfiguredClient = module.createPublicClient({ transport })
-		const chainId = await unconfiguredClient.getChainId()
-		const chain = getCommonByChainId(chainId)
-		const client = module.createPublicClient({
-			...(chain ? { chain } : {}),
-			transport,
-		})
-		return /** @type {import('viem').PublicClient} */ (/** @type {unknown} */ (client))
-	} catch (_e) {
+		return await connectViemClient(rpcUrl)
+	} catch {
 		return null
 	}
 }

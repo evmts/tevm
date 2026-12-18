@@ -1,46 +1,39 @@
-import JSONBig from 'json-bigint'
 import { useMemo } from 'react'
 
 import type { CliActionOptions, CliClient } from '../utils/action-types.js'
+import { parseEnvBoolean } from '../utils/cli-parsers.js'
 import { executeDirectAction } from '../utils/execute-direct-action.js'
 import { shouldRunDirectly } from '../utils/global-options.js'
-import { formatHumanResult, formatJsonFailure, formatJsonSuccess } from '../utils/output.js'
+import { formatHumanResult, formatJsonFailure, formatJsonSuccess, safeJsonStringify } from '../utils/output.js'
 import { useCommandTask } from './useCommandTask.js'
 import { useInteractiveAction } from './useInteractiveAction.js'
 
-const JSON_BIG = JSONBig({ useNativeBigInt: true, protoAction: 'ignore', constructorAction: 'ignore' })
-
 /**
- * Helper function to load options from environment variables
- * @param {string} name - The name of the environment variable (without prefix)
- * @param {string} prefix - The prefix to use (default: TEVM_)
- * @returns {string|undefined} - The value from the environment variable or undefined if not set
+ * Helper function to load options from environment variables.
+ *
+ * @param name - The name of the environment variable (without prefix)
+ * @param prefix - The prefix to use (default: TEVM_)
+ * @returns The value from the environment variable or undefined if not set
  */
 export const envVar = (name: string, prefix = 'TEVM_'): string | undefined => {
-	// Check import.meta.env first (for browser environments), then fall back to process.env
-	const importMetaEnv = import.meta.env as Record<string, string | undefined>
+	const importMetaEnv = import.meta.env as Record<string, string | undefined> | undefined
 	return importMetaEnv?.[`${prefix}${name.toUpperCase()}`] || process.env[`${prefix}${name.toUpperCase()}`]
 }
 
 /**
- * Options for the useAction hook
+ * Options for the useAction hook.
  */
 export interface UseActionOptions<TParams, TResult> {
 	/** Action name to execute */
 	actionName: string
-
 	/** Options passed from the command line */
 	options: CliActionOptions
-
 	/** Default values for unspecified options */
 	defaultValues: CliActionOptions
-
 	/** Descriptions for each option (used for help text) */
 	optionDescriptions: Record<string, string>
-
 	/** Function to create action parameters from options */
 	createParams: (options: CliActionOptions) => TParams | Promise<TParams>
-
 	/** Function to execute the action using the client */
 	executeAction: (client: CliClient, params: TParams) => Promise<TResult>
 }
@@ -53,7 +46,14 @@ function applyEnvironment(
 	const enhanced = { ...options }
 	for (const key of Object.keys(descriptions)) {
 		const envKey = key.replace(/([A-Z])/g, '_$1').toLowerCase()
-		enhanced[key] = options[key] ?? envVar(envKey) ?? defaultValues[key]
+		const rawEnv = envVar(envKey)
+		if (options[key] !== undefined) {
+			enhanced[key] = options[key]
+		} else if (rawEnv !== undefined) {
+			enhanced[key] = typeof defaultValues[key] === 'boolean' ? parseEnvBoolean(rawEnv, defaultValues[key]) : rawEnv
+		} else {
+			enhanced[key] = defaultValues[key]
+		}
 	}
 	enhanced['json'] = options['json'] === true || envVar('json') === 'true'
 	enhanced['session'] = options['session'] ?? envVar('session')
@@ -67,7 +67,7 @@ function formatActionResult(actionName: string, options: CliActionOptions, resul
 		.replace(/^-/, '')
 		.toLowerCase()
 	const session = typeof options['session'] === 'string' ? options['session'] : undefined
-	const json = options['json'] === true
+	const json = options['json'] === true && options['embedded'] !== true
 	const formattedResult =
 		result == null
 			? undefined
@@ -89,7 +89,7 @@ export function useAction<TParams, TResult>(action: UseActionOptions<TParams, TR
 		[options, defaultValues, optionDescriptions],
 	)
 	const direct = shouldRunDirectly(baseOptions)
-	const key = `${actionName}:${JSON_BIG.stringify(baseOptions)}`
+	const key = `${actionName}:${safeJsonStringify(baseOptions)}`
 	const interactive = useInteractiveAction(key, actionName, baseOptions, createParams, !direct)
 	const execution = useCommandTask(
 		key,

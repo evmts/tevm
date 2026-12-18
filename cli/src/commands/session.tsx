@@ -1,7 +1,6 @@
 import { Text } from 'ink'
 import { argument, option } from 'pastel'
 import { useEffect, useState } from 'react'
-import { createPublicClient, http } from 'viem'
 import { z } from 'zod'
 import RawOutput from '../components/RawOutput.js'
 import { formatJsonFailure, formatJsonSuccess } from '../utils/output.js'
@@ -56,74 +55,72 @@ type SessionCommandState =
 	| { status: 'done'; session: CliSession; path?: string }
 	| { status: 'error'; error: Error }
 
+async function resolveSession(name: string, opts: Props['options']): Promise<{ session: CliSession; path?: string }> {
+	if (opts.fork && opts.local) {
+		throw new Error('Choose either --fork or --local, not both')
+	}
+	if (opts.forkBlock && !opts.fork) {
+		throw new Error('--fork-block requires --fork')
+	}
+	const requestedForkBlock = opts.forkBlock
+		? parseSessionBlockNumber(opts.forkBlock, 'forkBlock').toString()
+		: undefined
+	const existing = readSession(name)
+	if (existing) {
+		if (opts.fork && existing.forkUrl !== opts.fork) {
+			throw new Error(`Session "${name}" already exists with fork ${existing.forkUrl ?? '<none>'}`)
+		}
+		if (opts.local && existing.forkUrl) {
+			throw new Error(`Session "${name}" already exists with fork ${existing.forkUrl}`)
+		}
+		if (requestedForkBlock && existing.forkBlock !== requestedForkBlock) {
+			throw new Error(`Session "${name}" already exists at fork block ${existing.forkBlock ?? '<unpinned>'}`)
+		}
+		return { session: existing }
+	}
+	if (!opts.fork && !opts.local) {
+		throw new Error(`Session "${name}" does not exist; pass --fork or --local to create it`)
+	}
+	let forkBlock = requestedForkBlock
+	if (!forkBlock && opts.fork) {
+		const { createPublicClient, http } = await import('viem')
+		forkBlock = (
+			await createPublicClient({ transport: http(opts.fork, { timeout: 30_000 }) }).getBlockNumber()
+		).toString()
+	}
+	const session: CliSession = {
+		version: 2,
+		name,
+		...(opts.fork ? { forkUrl: opts.fork } : {}),
+		...(forkBlock ? { forkBlock } : {}),
+		blockNumber: forkBlock ?? '0',
+		updatedAt: new Date().toISOString(),
+	}
+	return { session, path: writeSession(session) }
+}
+
 export default function Session({ args: [name], options }: Props) {
 	const [state, setState] = useState<SessionCommandState>({ status: 'loading' })
 
 	useEffect(() => {
 		let cancelled = false
-		const createOrReadSession = async (): Promise<void> => {
-			try {
-				if (options.fork && options.local) {
-					throw new Error('Choose either --fork or --local, not both')
-				}
-				if (options.forkBlock && !options.fork) {
-					throw new Error('--fork-block requires --fork')
-				}
-				const requestedForkBlock = options.forkBlock
-					? parseSessionBlockNumber(options.forkBlock, 'forkBlock').toString()
-					: undefined
-				const existing = readSession(name)
-				if (existing) {
-					if (options.fork && existing.forkUrl !== options.fork) {
-						throw new Error(`Session "${name}" already exists with fork ${existing.forkUrl ?? '<none>'}`)
-					}
-					if (options.local && existing.forkUrl) {
-						throw new Error(`Session "${name}" already exists with fork ${existing.forkUrl}`)
-					}
-					if (requestedForkBlock && existing.forkBlock !== requestedForkBlock) {
-						throw new Error(`Session "${name}" already exists at fork block ${existing.forkBlock ?? '<unpinned>'}`)
-					}
-					if (!cancelled) {
-						setState({ status: 'done', session: existing })
-					}
-					return
-				}
-				if (!options.fork && !options.local) {
-					throw new Error(`Session "${name}" does not exist; pass --fork or --local to create it`)
-				}
-				const forkBlock =
-					requestedForkBlock ??
-					(options.fork
-						? (await createPublicClient({ transport: http(options.fork) }).getBlockNumber()).toString()
-						: undefined)
-				const session: CliSession = {
-					version: 2,
-					name,
-					...(options.fork ? { forkUrl: options.fork } : {}),
-					...(forkBlock ? { forkBlock } : {}),
-					blockNumber: '0',
-					updatedAt: new Date().toISOString(),
-				}
-				const sessionPath = writeSession(session)
-				if (!cancelled) {
-					setState({ status: 'done', session, path: sessionPath })
-				}
-			} catch (error) {
+		void resolveSession(name, options).then(
+			({ session, path }) => {
+				if (!cancelled) setState({ status: 'done', session, ...(path ? { path } : {}) })
+			},
+			(error: unknown) => {
 				if (!cancelled) {
 					process.exitCode = 1
 					setState({ status: 'error', error: error instanceof Error ? error : new Error(String(error)) })
 				}
-			}
-		}
-		void createOrReadSession()
+			},
+		)
 		return () => {
 			cancelled = true
 		}
 	}, [name, options.fork, options.forkBlock, options.local])
 
-	if (state.status === 'loading') {
-		return null
-	}
+	if (state.status === 'loading') return null
 	if (state.status === 'error') {
 		if (process.env['TEVM_JSON'] === 'true') {
 			return <RawOutput value={formatJsonFailure('session', state.error, name)} exitCode={1} />

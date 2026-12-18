@@ -9,12 +9,15 @@ type LogViewerProps = {
 const LogViewer: React.FC<LogViewerProps> = ({ interactive = false }) => {
 	const { logs, clearLogs } = useLogStore()
 
-	// Handle keyboard input when in interactive mode
-	useInput((input) => {
-		if (interactive && input === 'c') {
-			clearLogs()
-		}
-	})
+	// Handle keyboard input only when in interactive mode so stdin does not enter raw mode prematurely
+	useInput(
+		(input) => {
+			if (input === 'c') {
+				clearLogs()
+			}
+		},
+		{ isActive: interactive },
+	)
 
 	return (
 		<Box flexDirection="column" padding={1}>

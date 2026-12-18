@@ -4,26 +4,17 @@ import RawOutput from './RawOutput.js'
 import Spinner from './Spinner.js'
 
 export interface CliActionProps {
-	// Results
 	formattedResult?: string
 	formattedError?: string
-
-	// Loading states
 	isInteractiveLoading?: boolean
 	isActionLoading?: boolean
 	isInstallingDeps?: boolean
-
-	// Errors
 	interactiveError?: Error | null
 	actionError?: Error | null
-
-	// Options and context
 	options?: Record<string, unknown>
 	actionName?: string
-	targetName?: string // Name of the target (address, contract, etc.)
+	targetName?: string
 	successMessage?: string
-
-	// Editor state
 	editorActive?: boolean
 }
 
@@ -41,58 +32,51 @@ export default function CliAction({
 }: CliActionProps) {
 	const { exit } = useApp()
 	const error = interactiveError || actionError
-	const isJson = options?.['json'] === true
+	const embedded = options?.['embedded'] === true
+	const isJson = options?.['json'] === true && !embedded
 
 	useEffect(() => {
-		if (!error || formattedError) {
+		if (!error || formattedError || embedded) {
 			return
 		}
-
 		process.exitCode = 1
 		const timeout = setTimeout(() => exit(error), 0)
 		return () => clearTimeout(timeout)
-	}, [error, exit, formattedError])
+	}, [embedded, error, exit, formattedError])
 
-	// If editor is active, render absolutely nothing
 	if (editorActive) {
 		return null
 	}
 
-	// Priority 1: Show dependency installation
-	if (isInstallingDeps) {
+	if (isInstallingDeps || isInteractiveLoading || isActionLoading) {
+		if (isJson) {
+			return null
+		}
+		const label = isInstallingDeps
+			? 'Installing dependencies...'
+			: isActionLoading && targetName
+				? `Processing ${targetName}...`
+				: 'Processing...'
 		return (
 			<Box>
 				<Text>
-					<Spinner /> Installing dependencies...
+					<Spinner /> {label}
 				</Text>
 			</Box>
 		)
 	}
 
-	// Priority 2: Show loading state
-	if (isInteractiveLoading || isActionLoading) {
-		return (
-			<Box>
-				<Text>
-					<Spinner /> {isActionLoading && targetName ? `Processing ${targetName}...` : 'Processing...'}
-				</Text>
-			</Box>
-		)
-	}
-
-	// Priority 3: Show errors if present
 	if (error) {
-		if (formattedError) {
+		if (formattedError && !embedded) {
 			return <RawOutput value={formattedError} exitCode={1} />
 		}
 		return (
 			<Box>
-				<Text color="red">{(error as Error).message || 'An error occurred'}</Text>
+				<Text color="red">{error.message || 'An error occurred'}</Text>
 			</Box>
 		)
 	}
 
-	// Priority 4: Show just the result
 	if (formattedResult) {
 		if (isJson) {
 			return <RawOutput value={formattedResult} />
@@ -104,6 +88,5 @@ export default function CliAction({
 		)
 	}
 
-	// Fallback (should rarely happen)
 	return null
 }

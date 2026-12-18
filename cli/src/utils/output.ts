@@ -1,31 +1,43 @@
 import { readFileSync } from 'node:fs'
-import JSONBig from 'json-bigint'
 import { decodeFunctionData, decodeFunctionResult } from 'viem'
 
-const JSON_BIG = JSONBig({
-	useNativeBigInt: true,
-	alwaysParseAsBig: true,
-	protoAction: 'ignore',
-	constructorAction: 'ignore',
-})
-
-function jsonReplacer(_key: string, value: unknown): unknown {
-	if (typeof value === 'bigint') {
-		return value.toString()
-	}
-	if (value instanceof Set) {
-		return [...value]
-	}
-	if (value instanceof Map) {
-		return Object.fromEntries(value)
-	}
-	if (value instanceof Error) {
-		return {
-			name: value.name,
-			message: value.message,
-		}
-	}
-	return value
+/**
+ * Serialize arbitrary JS values (including `bigint`, `Set`, `Map`, `Error`, and cyclic references)
+ * to deterministic JSON without external JSON-BigInt dependencies.
+ */
+export function safeJsonStringify(value: unknown, space?: number): string {
+	const ancestors: object[] = []
+	return JSON.stringify(
+		value,
+		function (_key: string, current: unknown): unknown {
+			if (typeof current === 'bigint') {
+				return current.toString()
+			}
+			if (current instanceof Set) {
+				return [...current]
+			}
+			if (current instanceof Map) {
+				return Object.fromEntries(current)
+			}
+			if (current instanceof Error) {
+				return {
+					name: current.name,
+					message: current.message,
+				}
+			}
+			if (current !== null && typeof current === 'object') {
+				while (ancestors.length > 0 && ancestors[ancestors.length - 1] !== this) {
+					ancestors.pop()
+				}
+				if (ancestors.includes(current)) {
+					return '[Circular]'
+				}
+				ancestors.push(current)
+			}
+			return current
+		},
+		space,
+	)
 }
 
 export type JsonSuccess = {
@@ -48,9 +60,9 @@ type TraceFrame = {
 	type?: string
 	from?: string
 	to?: string
-	value?: bigint
-	gas?: bigint
-	gasUsed?: bigint
+	value?: bigint | string
+	gas?: bigint | string
+	gasUsed?: bigint | string
 	input?: `0x${string}`
 	output?: `0x${string}`
 	error?: string
@@ -74,7 +86,7 @@ export function formatJsonSuccess(command: string, result: unknown, session?: st
 		result,
 		...(session ? { session } : {}),
 	}
-	return JSON_BIG.stringify(output, jsonReplacer, 2)
+	return safeJsonStringify(output, 2)
 }
 
 /**
@@ -97,7 +109,7 @@ export function formatJsonFailure(command: string, error: unknown, session?: str
 			if ('shortMessage' in error && typeof error.shortMessage === 'string') {
 				return error.shortMessage
 			}
-			return JSON_BIG.stringify(error, jsonReplacer)
+			return safeJsonStringify(error)
 		}
 		return String(error)
 	})()
@@ -109,7 +121,7 @@ export function formatJsonFailure(command: string, error: unknown, session?: str
 		},
 		...(session ? { session } : {}),
 	}
-	return JSON_BIG.stringify(output, jsonReplacer, 2)
+	return safeJsonStringify(output, 2)
 }
 
 function loadAbi(abiOption: unknown): readonly unknown[] | undefined {
@@ -118,7 +130,7 @@ function loadAbi(abiOption: unknown): readonly unknown[] | undefined {
 	}
 	try {
 		const source = abiOption.trim().startsWith('[') ? abiOption : readFileSync(abiOption, 'utf8')
-		const parsed = JSON.parse(source)
+		const parsed: unknown = JSON.parse(source)
 		return Array.isArray(parsed) ? parsed : undefined
 	} catch {
 		return undefined
@@ -132,7 +144,7 @@ function formatArgument(value: unknown): string {
 	if (typeof value === 'string') {
 		return JSON.stringify(value)
 	}
-	return JSON_BIG.stringify(value)
+	return safeJsonStringify(value)
 }
 
 function decodeFrame(frame: TraceFrame, abi: readonly unknown[] | undefined): string | undefined {
@@ -206,14 +218,13 @@ export function renderCallTrace(trace: TraceFrame, abiOption?: unknown): string 
  * ```
  */
 export function formatHumanResult(command: string, result: unknown, options: Record<string, unknown>): string {
-	if (
-		command === 'call' &&
-		typeof result === 'object' &&
-		result !== null &&
-		'trace' in result &&
-		(result as { trace?: unknown }).trace
-	) {
-		return renderCallTrace((result as { trace: TraceFrame }).trace, options['abi'])
+	if (command === 'call' && typeof result === 'object' && result !== null) {
+		if ('trace' in result && (result as { trace?: unknown }).trace) {
+			return renderCallTrace((result as { trace: TraceFrame }).trace, options['abi'])
+		}
+		if ('type' in result && 'input' in result && ('gasUsed' in result || 'calls' in result)) {
+			return renderCallTrace(result as TraceFrame, options['abi'])
+		}
 	}
 	if (typeof result === 'string') {
 		return result
@@ -221,5 +232,5 @@ export function formatHumanResult(command: string, result: unknown, options: Rec
 	if (typeof result === 'bigint') {
 		return result.toString()
 	}
-	return JSON_BIG.stringify(result, jsonReplacer, 2)
+	return safeJsonStringify(result, 2)
 }

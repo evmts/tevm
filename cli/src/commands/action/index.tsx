@@ -15,7 +15,7 @@ export default function Action() {
 			<Text bold>TEVM Action Commands</Text>
 			<Text>Run `tevm action --help` to see available action subcommands.</Text>
 			<Box marginY={1}>
-				<Text>Available actions include: simulateCalls, sendRawTransaction, createAccessList, getBalance</Text>
+				<Text>Available actions include: simulate-calls, send-raw-transaction, create-access-list, get-balance</Text>
 			</Box>
 		</Box>
 	)
