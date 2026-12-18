@@ -70,8 +70,8 @@ export class NoSignerAvailableError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/nosigneravailableerror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/nosigneravailableerror/',
 			},
 			tag,
 			NoSignerAvailableError.code,

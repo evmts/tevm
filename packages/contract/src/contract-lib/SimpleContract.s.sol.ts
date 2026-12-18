@@ -48,4 +48,4 @@ const _SimpleContract = {
  * ```
  *
  */
-export const SimpleContract = createContract(_SimpleContract)
+export const SimpleContract = /* @__PURE__ */ createContract(_SimpleContract)

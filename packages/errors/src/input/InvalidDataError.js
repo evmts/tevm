@@ -33,7 +33,7 @@ import { InvalidParamsError } from '../ethereum/InvalidParamsError.js'
  * } catch (error) {
  *   if (error instanceof InvalidDataError) {
  *     console.error('Invalid data:', error.message)
- *     console.log('Documentation:', error.docsLink)
+ *     console.log('Documentation:', error.docsPath)
  *   }
  * }
  * ```

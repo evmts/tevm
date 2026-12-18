@@ -1,6 +1,20 @@
 import { InternalError } from '../ethereum/InternalErrorError.js'
 
 /**
+ * Safely formats an arbitrary unreachable value without throwing on `bigint` or cyclic references.
+ * @param {unknown} value
+ * @returns {string}
+ */
+const formatUnreachableValue = (value) => {
+	try {
+		const serialized = JSON.stringify(value, (_key, item) => (typeof item === 'bigint' ? item.toString() : item))
+		return serialized === undefined ? String(value) : serialized
+	} catch {
+		return String(value)
+	}
+}
+
+/**
  * Parameters for constructing a {@link UnreachableCodeError}.
  * @typedef {Object} UnreachableCodeErrorParameters
  * @property {string} [docsBaseUrl]
@@ -23,28 +37,6 @@ import { InternalError } from '../ethereum/InternalErrorError.js'
  * function assertUnreachable(x) {
  *   throw new UnreachableCodeError(x, 'Unreachable code executed')
  * }
- *
- * function getArea(shape) {
- *   switch (shape) {
- *     case 'circle':
- *       return Math.PI * Math.pow(radius, 2)
- *     case 'square':
- *       return side * side
- *     default:
- *       return assertUnreachable(shape)
- *   }
- * }
- *
- * try {
- *   getArea('triangle') // This should be unreachable
- * } catch (error) {
- *   if (error instanceof UnreachableCodeError) {
- *     console.error('Unreachable code executed:', error.message)
- *     console.log('Unreachable value:', error.value)
- *     // This indicates a bug in the Tevm VM
- *     reportBugToTevmRepository(error)
- *   }
- * }
  * ```
  *
  * @extends {InternalError}
@@ -52,25 +44,26 @@ import { InternalError } from '../ethereum/InternalErrorError.js'
 export class UnreachableCodeError extends InternalError {
 	/**
 	 * The value that should be unreachable.
-	 * @type {*}
+	 * @type {unknown}
 	 */
 	value
 
 	/**
 	 * Constructs an UnreachableCodeError.
 	 *
-	 * @param {*} value - The value that should be unreachable.
+	 * @param {unknown} value - The value that should be unreachable.
 	 * @param {string} [message] - Human-readable error message.
 	 * @param {UnreachableCodeErrorParameters} [args] - Additional parameters for the error.
 	 */
 	constructor(value, message, args = {}) {
+		const formatted = formatUnreachableValue(value)
 		super(
-			message || `Unreachable code executed with value: ${JSON.stringify(value)}`,
+			message || `Unreachable code executed with value: ${formatted}`,
 			{
 				...args,
 				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
 				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/unreachablecodeerror/',
-				details: `Unreachable value: ${JSON.stringify(value)}`,
+				details: args.details ?? `Unreachable value: ${formatted}`,
 			},
 			'UnreachableCodeError',
 		)

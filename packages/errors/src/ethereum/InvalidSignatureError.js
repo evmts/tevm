@@ -50,8 +50,8 @@ export class InvalidSignatureError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/invalidsignatureerror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/invalidsignatureerror/',
 			},
 			tag,
 			InvalidSignatureError.code,

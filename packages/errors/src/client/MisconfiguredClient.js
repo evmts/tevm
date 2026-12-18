@@ -36,7 +36,7 @@ import { InternalError } from '../ethereum/InternalErrorError.js'
  * } catch (error) {
  *   if (error instanceof MisconfiguredClientError) {
  *     console.error('Client misconfiguration:', error.message)
- *     console.log('Documentation:', error.docsLink)
+ *     console.log('Documentation:', error.docsPath)
  *     // Attempt to recreate the client with correct configuration
  *     // or notify the user to check their client setup
  *   }

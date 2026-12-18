@@ -186,4 +186,93 @@ describe('@tevm/errors wire contract and BaseError invariants', () => {
 		expect(errors.rpcErrorCodeToMessage[-32603]).toBe('Internal error')
 		expect(errors.rpcErrorCodeToMessage[3]).toBe('Execution reverted')
 	})
+
+	it('preserves caller docsBaseUrl, docsPath, and meta across every error class', () => {
+		const standardCtors = [
+			...standardRpcErrorCases.map(({ Ctor }) => Ctor),
+			...ethereumDomainErrors,
+			...inputValidationErrors,
+			...utilityAndDefensiveErrors,
+		]
+		for (const Ctor of standardCtors) {
+			const custom = new Ctor('custom docs test', {
+				docsBaseUrl: 'https://docs.example.test',
+				docsPath: '/custom/error',
+				meta: { requestId: 'req-42' },
+			})
+			expect(custom.docsPath).toBe('/custom/error')
+			expect(custom.message).toContain('Docs: https://docs.example.test/custom/error')
+			expect(custom.meta).toEqual({ requestId: 'req-42' })
+			expect(custom.code in errors.rpcErrorCodeToMessage).toBe(true)
+
+			const withDefaultDocs = new Ctor('default docs test')
+			expect(withDefaultDocs.docsPath).toMatch(/^\/reference\/tevm\/errors\/classes\/[a-z0-9]+\/$/)
+		}
+	})
+
+	it('handles ForkError edge cases: missing args, primitive cause, and non-numeric errno code', () => {
+		const noArgs = new errors.ForkError('fork failed without args')
+		expect(noArgs.code).toBe(errors.ResourceNotFoundError.code)
+		expect(noArgs.name).toBe('ForkError')
+
+		const primitiveCause = new errors.ForkError('fork failed with string cause', {
+			cause: 'network reset' as unknown as Error,
+		})
+		expect(primitiveCause.code).toBe(errors.ResourceNotFoundError.code)
+		expect(primitiveCause.cause).toBeInstanceOf(Error)
+		expect((primitiveCause.cause as Error).message).toBe('network reset')
+
+		const errnoCause = Object.assign(new Error('connect ECONNREFUSED 127.0.0.1:8545'), {
+			code: 'ECONNREFUSED',
+		})
+		const fromErrno = new errors.ForkError('upstream unreachable', { cause: errnoCause })
+		expect(Number.isSafeInteger(fromErrno.code)).toBe(true)
+		expect(fromErrno.code).toBe(errors.ResourceNotFoundError.code)
+
+		const stringNumericCode = new errors.ForkError('rate limited', {
+			cause: { code: '-32005', message: 'limit exceeded' } as unknown as Error,
+		})
+		expect(stringNumericCode.code).toBe(-32005)
+	})
+
+	it('handles UnreachableCodeError with bigint, circular references, and caller details', () => {
+		const big = new errors.UnreachableCodeError(42n as never)
+		expect(big.message).toContain('42')
+
+		const cyclic: Record<string, unknown> = { label: 'loop' }
+		cyclic['self'] = cyclic
+		const circ = new errors.UnreachableCodeError(cyclic as never)
+		expect(circ.message).toContain('Unreachable code executed with value:')
+
+		const withDetails = new errors.UnreachableCodeError('bad' as never, 'custom unreachable', {
+			details: 'caller-supplied detail',
+			docsPath: '/custom/unreachable',
+		})
+		expect(withDetails.details).toBe('caller-supplied detail')
+		expect(withDetails.docsPath).toBe('/custom/unreachable')
+		expect(withDetails.message).toContain('Details: caller-supplied detail')
+	})
+
+	it('exposes static code -32603 on NoForkUrlSetError and NoForkTransportSetError', () => {
+		expect(errors.NoForkUrlSetError.code).toBe(-32603)
+		expect(new errors.NoForkUrlSetError('no url').code).toBe(-32603)
+		expect(errors.NoForkTransportSetError.code).toBe(-32603)
+		expect(new errors.NoForkTransportSetError('no transport').code).toBe(-32603)
+	})
+
+	it('terminates BaseError.walk() on own undefined cause and serializes AggregateError.errors in toJSON()', () => {
+		const withUndefinedCause = new errors.InternalError('leaf')
+		Object.defineProperty(withUndefinedCause, 'cause', { value: undefined, configurable: true })
+		expect(withUndefinedCause.walk()).toBe(withUndefinedCause)
+
+		const agg = new AggregateError([new Error('first sub-error'), new Error('second sub-error')], 'multiple failures')
+		const wrapped = new errors.InternalError('batch failed', { cause: agg, meta: { batchSize: 2 } })
+		const serialized = JSON.parse(JSON.stringify(wrapped)) as {
+			name: string
+			cause: { name: string; errors: Array<{ message: string }> }
+		}
+		expect(serialized.name).toBe('InternalError')
+		expect(serialized.cause.name).toBe('AggregateError')
+		expect(serialized.cause.errors.map((e) => e.message)).toEqual(['first sub-error', 'second sub-error'])
+	})
 })

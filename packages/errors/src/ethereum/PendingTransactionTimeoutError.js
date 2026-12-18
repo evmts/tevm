@@ -50,8 +50,8 @@ export class PendingTransactionTimeoutError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/pendingtransactiontimeouterror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/pendingtransactiontimeouterror/',
 			},
 			tag,
 			PendingTransactionTimeoutError.code,

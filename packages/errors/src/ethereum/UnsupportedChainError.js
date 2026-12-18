@@ -50,8 +50,8 @@ export class UnsupportedChainError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/unsupportedchainerror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/unsupportedchainerror/',
 			},
 			tag,
 			UnsupportedChainError.code,

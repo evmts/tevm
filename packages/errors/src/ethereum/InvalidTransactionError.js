@@ -50,8 +50,8 @@ export class InvalidTransactionError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/invalidtransactionerror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/invalidtransactionerror/',
 			},
 			tag,
 			InvalidTransactionError.code,

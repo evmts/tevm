@@ -36,7 +36,7 @@ import { ExecutionError } from '../ethereum/ExecutionErrorError.js'
  * } catch (error) {
  *   if (error instanceof EipNotEnabledError) {
  *     console.error('EIP not enabled:', error.message)
- *     console.log('Documentation:', error.docsLink)
+ *     console.log('Documentation:', error.docsPath)
  *     // Handle the error, possibly by updating the client to a newer hardfork
  *   }
  * }

@@ -33,7 +33,7 @@ import { InvalidParamsError } from '../ethereum/InvalidParamsError.js'
  * } catch (error) {
  *   if (error instanceof InvalidMaxFeePerGasError) {
  *     console.error('Invalid max fee per gas:', error.message)
- *     console.log('Documentation:', error.docsLink)
+ *     console.log('Documentation:', error.docsPath)
  *   }
  * }
  * ```

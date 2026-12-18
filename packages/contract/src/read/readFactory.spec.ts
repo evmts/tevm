@@ -94,6 +94,7 @@ describe(readFactory.name, () => {
 		`)
 		expect(readInfo1Arg.humanReadableAbi).toMatchInlineSnapshot(`
 				[
+				  "function overloadedRead(string str) pure returns (string)",
 				  "function overloadedRead() pure returns (string)",
 				]
 			`)
@@ -132,6 +133,7 @@ describe(readFactory.name, () => {
 		`)
 		expect(readInfo0Arg.humanReadableAbi).toMatchInlineSnapshot(`
 				[
+				  "function overloadedRead(string str) pure returns (string)",
 				  "function overloadedRead() pure returns (string)",
 				]
 			`)

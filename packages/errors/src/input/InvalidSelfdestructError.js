@@ -32,7 +32,7 @@ import { InvalidParamsError } from '../ethereum/InvalidParamsError.js'
  * } catch (error) {
  *   if (error instanceof InvalidSelfdestructError) {
  *     console.error('Invalid selfdestruct value:', error.message)
- *     console.log('Documentation:', error.docsLink)
+ *     console.log('Documentation:', error.docsPath)
  *   }
  * }
  * ```

@@ -11,6 +11,8 @@ describe('Error Classes', () => {
 			// From input/index.js
 			'InvalidToError',
 			'InvalidAbiError',
+			'InvalidAddToBlockchainError',
+			'InvalidAddToMempoolError',
 			'InvalidUrlError',
 			'InvalidArgsError',
 			'InvalidDataError',
@@ -40,20 +42,18 @@ describe('Error Classes', () => {
 
 			// From fork/index.js
 			'NoForkTransportSetError',
-			// "ForkError", // Tested separately due to special constructor requirements
+			'NoForkUrlSetError',
 
 			// From ethereum/index.js (excluding BaseError as it's abstract)
 			'ParseError',
 			'RevertError',
 			'InternalError',
-			'OutOfGasError',
 			'ExecutionError',
 			'NonceTooLowError',
 			'NonceTooHighError',
 			'NoSignerAvailableError',
 			'UnknownBlockError',
 			'AccountLockedError',
-			'InvalidOpcodeError',
 			'InvalidParamsError',
 			'LimitExceededError',
 			'InvalidAddressError',
@@ -74,40 +74,12 @@ describe('Error Classes', () => {
 			'ResourceUnavailableError',
 			'TransactionRejectedError',
 			'TransactionTooLargeError',
+			'BlobGasLimitExceededError',
 			'BlockGasLimitExceededError',
 			'TransactionUnderpricedError',
 			'ContractExecutionFailedError',
 			'InsufficientPermissionsError',
 			'PendingTransactionTimeoutError',
-			'StopError',
-			'EvmRevertError',
-			'OutOfRangeError',
-			'InternalEvmError',
-			'InvalidJumpError',
-			'InvalidProofError',
-			'AuthCallUnsetError',
-			'StackOverflowError',
-			'InvalidJumpSubError',
-			'StackUnderflowError',
-			'CreateCollisionError',
-			'InvalidBeginSubError',
-			'RefundExhaustedError',
-			'InvalidEofFormatError',
-			'InvalidKzgInputsError',
-			'InvalidReturnSubError',
-			'CodeStoreOutOfGasError',
-			'InvalidCommitmentError',
-			'StaticStateChangeError',
-			'BLS12381InputEmptyError',
-			'InvalidInputLengthError',
-			'InsufficientBalanceError',
-			'BLS12381FpNotInFieldError',
-			'InitcodeSizeViolationError',
-			'InvalidBytecodeResultError',
-			'CodeSizeExceedsMaximumError',
-			'BLS12381PointNotOnCurveError',
-			'BLS12381InvalidInputLengthError',
-			'ValueOverflowError',
 
 			// From common/index.js
 			'CommonMismatchError',
@@ -118,38 +90,38 @@ describe('Error Classes', () => {
 
 			// From defensive/index.js
 			'DefensiveNullCheckError',
-			'UnreachableCodeError',
+		] as const
 
-			// From data/index.ts
-			'InvalidBytesSizeError', // Note: fixed typo in the name
-		]
-
-		// Test each constructor with mock arguments
+		// Test every standard (message, args) constructor exported by @tevm/errors
 		for (const errorName of errorNames) {
-			// Skip testing if the error constructor doesn't exist
-			if (!(errorName in errors)) {
-				console.warn(`Error constructor ${errorName} not found in exports`)
-				continue
-			}
-
-			// Skip BaseError as it's abstract
-			if (errorName === 'BaseError') {
-				continue
-			}
+			expect(errorName in errors).toBe(true)
 
 			// biome-ignore lint/performance/noDynamicNamespaceImportAccess: This test intentionally validates error exports by name.
-			const ErrorConstructor = errors[errorName as keyof typeof errors] as new (message: string, args: any) => Error
+			const ErrorConstructor = errors[errorName] as new (message: string, args: errors.BaseErrorParameters) => Error
 
-			// Create an instance with basic arguments
 			const errorInstance = new ErrorConstructor('Test error message', {
 				docsPath: '/errors/test-error',
 				metaMessages: ['Meta message 1', 'Meta message 2'],
 				details: 'Additional details',
 			})
 
-			// Test the shape of the error instance
 			expect(errorInstance).toMatchSnapshot(errorName)
 		}
+
+		// Test constructors with specialized leading parameters using their exact public signatures
+		const unreachable = new errors.UnreachableCodeError('unexpected_value' as never, 'Test error message', {
+			docsPath: '/errors/test-error',
+			metaMessages: ['Meta message 1', 'Meta message 2'],
+			details: 'Additional details',
+		})
+		expect(unreachable).toMatchSnapshot('UnreachableCodeError')
+
+		const invalidBytesSize = new errors.InvalidBytesSizeError(16, 32, 'Test error message', {
+			docsPath: '/errors/test-error',
+			metaMessages: ['Meta message 1', 'Meta message 2'],
+			details: 'Additional details',
+		})
+		expect(invalidBytesSize).toMatchSnapshot('InvalidBytesSizeError')
 	})
 
 	// Test if BaseError is abstract

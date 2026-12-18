@@ -7,8 +7,9 @@ import manifest from '../../package.json' with { type: 'json' }
  * @property {string} [docsPath]
  * @property {string} [docsSlug]
  * @property {string[]} [metaMessages]
- * @property {BaseError|Error|Error|unknown} [cause]
+ * @property {BaseError|Error|unknown} [cause]
  * @property {string} [details]
+ * @property {object} [meta]
  */
 
 /**
@@ -19,6 +20,55 @@ import manifest from '../../package.json' with { type: 'json' }
  * @property {string} version - The version of the library.
  * @property {Function} walk - Function to walk through the error chain.
  */
+
+/**
+ * Resolves the diagnostic detail string from explicit `args.details` or `args.cause`.
+ * @param {BaseErrorParameters} args
+ * @returns {string}
+ */
+function resolveErrorDetails(args) {
+	if (args.details !== undefined) return args.details
+	const { cause } = args
+	if (cause === null || cause === undefined) return ''
+	if (cause instanceof BaseError) return cause.details ?? cause.shortMessage
+	if (typeof cause === 'string') return cause
+	if (typeof cause !== 'object') return String(cause)
+	if (cause instanceof Error && !cause.message && 'errorType' in cause && cause.errorType) {
+		return /** @type {string} */ (cause.errorType)
+	}
+	if ('message' in cause) return /** @type {string} */ (cause.message)
+	try {
+		return JSON.stringify(cause)
+	} catch {
+		return 'Unable to parse error details'
+	}
+}
+
+/**
+ * Formats the multi-line diagnostic message for a `BaseError`.
+ * @param {string} shortMessage
+ * @param {BaseErrorParameters} args
+ * @param {string | undefined} docsPath
+ * @param {string} details
+ * @param {string} version
+ * @returns {string}
+ */
+function formatErrorMessage(shortMessage, args, docsPath, details, version) {
+	let message = `${shortMessage || 'An error occurred.'}\n`
+	if (args.metaMessages) {
+		for (let i = 0; i < args.metaMessages.length; i++) {
+			message += `\n${args.metaMessages[i]}`
+		}
+		message += '\n'
+	}
+	if (docsPath) {
+		message += `\nDocs: ${args.docsBaseUrl ?? 'https://tevm.sh'}${docsPath}${args.docsSlug ? `#${args.docsSlug}` : ''}`
+	}
+	if (details) {
+		message += `\nDetails: ${details}`
+	}
+	return `${message}\nVersion: ${version}`
+}
 
 /**
  * Base class for custom errors in TEVM.
@@ -40,90 +90,36 @@ export class BaseError extends Error {
 		}
 		super()
 
-		const details =
-			args.details ??
-			(() => {
-				if (args.cause === null || args.cause === undefined) {
-					return ''
-				}
-				if (args.cause instanceof BaseError) {
-					return args.cause.details ?? args.cause.shortMessage
-				}
-				if (typeof args.cause === 'string') {
-					return args.cause
-				}
-				if (typeof args.cause !== 'object') {
-					return String(args.cause)
-				}
-				if (args.cause instanceof Error && !args.cause.message && 'errorType' in args.cause && args.cause.errorType) {
-					return /** @type {string}*/ (args.cause.errorType)
-				}
-				if ('message' in args.cause) {
-					return /** @type {string}*/ (args.cause.message)
-				}
-				try {
-					return JSON.stringify(args.cause)
-				} catch (_e) {
-					return 'Unable to parse error details'
-				}
-			})()
+		const details = resolveErrorDetails(args)
 		const docsPath = args.cause instanceof BaseError ? args.cause.docsPath || args.docsPath : args.docsPath
-		/**
-		 * @type {string}
-		 */
+		/** @type {string} */
 		this._tag = _tag
-		/**
-		 * @type {string}
-		 */
+		/** @type {string} */
 		this.name = _tag
 		if (details) {
-			/**
-			 * @type {string}
-			 */
-			this.details = /** @type {string}*/ (details)
+			/** @type {string} */
+			this.details = details
 		}
-		/**
-		 * @type {string|undefined}
-		 */
+		/** @type {string|undefined} */
 		this.docsPath = docsPath
-		/**
-		 * @type {string[]|undefined}
-		 */
+		/** @type {string[]|undefined} */
 		this.metaMessages = args.metaMessages
-		/**
-		 * @type {string}
-		 */
+		if (args.meta !== undefined) {
+			/** @type {object|undefined} */
+			this.meta = args.meta
+		}
+		/** @type {string} */
 		this.shortMessage = shortMessage
-		/**
-		 * @type {string}
-		 */
+		/** @type {string} */
 		this.version = manifest.version
-		/**
-		 * @type {number}
-		 */
+		/** @type {number} */
 		this.code = code
 		if (args.cause !== undefined && args.cause !== null) {
-			this.cause = /**@type {any} */ (args.cause)
+			/** @type {unknown} */
+			this.cause = args.cause
 		}
-
-		let message = `${shortMessage || 'An error occurred.'}\n`
-		if (args.metaMessages) {
-			for (let i = 0; i < args.metaMessages.length; i++) {
-				message += `\n${args.metaMessages[i]}`
-			}
-			message += '\n'
-		}
-		if (docsPath) {
-			message += `\nDocs: ${args.docsBaseUrl ?? 'https://tevm.sh'}${docsPath}${args.docsSlug ? `#${args.docsSlug}` : ''}`
-		}
-		if (details) {
-			message += `\nDetails: ${details}`
-		}
-		message += `\nVersion: ${this.version}`
-		/**
-		 * @type {string}
-		 */
-		this.message = message
+		/** @type {string} */
+		this.message = formatErrorMessage(shortMessage, args, docsPath, details, this.version)
 	}
 
 	/**
@@ -133,7 +129,13 @@ export class BaseError extends Error {
 	 */
 	toJSON() {
 		const ancestors = new WeakSet([this])
-		return Object.fromEntries(Object.entries(this).map(([key, value]) => [key, snapshot(value, ancestors, key)]))
+		const fields = Object.fromEntries(
+			Object.entries(this).map(([key, value]) => [key, snapshot(value, ancestors, key)]),
+		)
+		if ('cause' in this && !Object.hasOwn(fields, 'cause') && this.cause !== undefined) {
+			fields['cause'] = snapshot(this.cause, ancestors, 'cause')
+		}
+		return fields
 	}
 
 	/**
@@ -157,8 +159,10 @@ function walk(err, fn) {
 	while (!visited.has(err)) {
 		if (fn?.(err)) return err
 		if (!err || typeof err !== 'object' || !('cause' in err)) break
+		const next = err.cause
+		if (next === undefined || next === null) break
 		visited.add(err)
-		err = err.cause
+		err = next
 	}
 	return fn ? null : err
 }
@@ -177,12 +181,18 @@ function snapshot(value, ancestors, key) {
 			if (json !== value) return snapshot(json, ancestors, key)
 		}
 		if (Array.isArray(value)) return value.map((item, index) => snapshot(item, ancestors, String(index)))
-		const fields = Object.fromEntries(Object.entries(value).map(([key, item]) => [key, snapshot(item, ancestors, key)]))
+		const fields = Object.fromEntries(
+			Object.entries(value).map(([entryKey, item]) => [entryKey, snapshot(item, ancestors, entryKey)]),
+		)
 		if (value instanceof Error) {
 			fields['name'] = value.name
 			fields['message'] = value.message
-			if ('cause' in value && !Object.hasOwn(fields, 'cause'))
+			if ('cause' in value && !Object.hasOwn(fields, 'cause')) {
 				fields['cause'] = snapshot(value.cause, ancestors, 'cause')
+			}
+			if (value instanceof AggregateError && !Object.hasOwn(fields, 'errors')) {
+				fields['errors'] = snapshot(value.errors, ancestors, 'errors')
+			}
 		}
 		return fields
 	} finally {

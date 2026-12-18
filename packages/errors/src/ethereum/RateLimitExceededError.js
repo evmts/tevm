@@ -50,8 +50,8 @@ export class RateLimitExceededError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/ratelimitexceedederror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/ratelimitexceedederror/',
 			},
 			tag,
 			RateLimitExceededError.code,

@@ -34,6 +34,7 @@ const buildChainsById = (): Readonly<Record<number, Chain>> => {
 		map[chain.id] = chain
 	}
 	for (const candidate of Object.values(viemChains)) {
+		if (!candidate || typeof candidate !== 'object' || typeof candidate.id !== 'number') continue
 		if (map[candidate.id] === undefined) {
 			map[candidate.id] = candidate
 		}
@@ -46,7 +47,7 @@ const buildChainsById = (): Readonly<Record<number, Chain>> => {
  * (`viem/chains` plus `tevmDefault` for `31337`), resolving duplicate chain IDs
  * deterministically (e.g. `31337 -> tevmDefault`, `8453 -> base`, `999 -> hyperEvm`).
  */
-export const chainsById: Readonly<Record<number, Chain>> = buildChainsById()
+export const chainsById: Readonly<Record<number, Chain>> = /* @__PURE__ */ buildChainsById()
 
 /**
  * Look up a canonical viem `Chain` definition by numeric EIP-155 chain ID in O(1) time.

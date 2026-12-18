@@ -29,7 +29,7 @@ describe('Client, common, data, defensive, fork, and utils error classes', () =>
 			expect(error.name).toBe('MisconfiguredClientError')
 			expect(error._tag).toBe('MisconfiguredClientError')
 			expect(error.shortMessage).toBe('Misconfigured client error occurred.')
-			expect(error.message).toContain('/reference/tevm/errors/classes/internalerror/')
+			expect(error.message).toContain('/reference/tevm/errors/classes/misconfiguredclienterror/')
 		})
 
 		it('accepts custom message, metaMessages, and cause', () => {
@@ -40,7 +40,7 @@ describe('Client, common, data, defensive, fork, and utils error classes', () =>
 			})
 			expect(error.shortMessage).toBe('Client requires a transport or engine')
 			expect(error.walk()).toBe(cause)
-			expect(error.message).toContain('https://tevm.sh/reference/tevm/errors/classes/internalerror/')
+			expect(error.message).toContain('https://tevm.sh/reference/tevm/errors/classes/misconfiguredclienterror/')
 			expect(error.message).toContain('Pass either fork or backend option')
 		})
 	})
@@ -103,7 +103,7 @@ describe('Client, common, data, defensive, fork, and utils error classes', () =>
 			expect(error.size).toBe(2)
 			expect(error.expectedSize).toBe(32)
 			expect(error.shortMessage).toBe('Invalid bytes size. Expected 32, received 2')
-			expect(error.message).toContain('/reference/tevm/errors/classes/internalerror/')
+			expect(error.message).toContain('/reference/tevm/errors/classes/invalidbytessizeerror/')
 		})
 
 		it('respects custom message and cause while preserving numeric properties', () => {

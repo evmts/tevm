@@ -50,8 +50,8 @@ export class TransactionUnderpricedError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/transactionunderpricederror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/transactionunderpricederror/',
 			},
 			tag,
 			TransactionUnderpricedError.code,

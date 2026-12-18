@@ -57,8 +57,8 @@ export class ContractExecutionFailedError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/contractexecutionfailederror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/contractexecutionfailederror/',
 			},
 			tag,
 			ContractExecutionFailedError.code,

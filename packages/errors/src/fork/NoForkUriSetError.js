@@ -13,22 +13,21 @@ import { BaseError } from '../ethereum/BaseError.js'
  */
 
 /**
- * Error represents the tevm client attempted to fetch a resource from a Forked transport but no transport was set.
+ * Error representing that the tevm client attempted to fetch a resource from a forked transport
+ * when no transport was configured.
  *
  * @example
  * ```javascript
  * import { NoForkTransportSetError } from '@tevm/errors'
  * import { createMemoryClient } from '@tevm/memory-client'
  *
- * const client = createMemoryClient() // No fork configuration
- *
+ * const client = createMemoryClient()
  * try {
- *   await client.getBalance('0x...') // This might throw if it needs to access forked state
+ *   await client.getBalance({ address: '0x0000000000000000000000000000000000000000' })
  * } catch (error) {
  *   if (error instanceof NoForkTransportSetError) {
  *     console.error('No fork transport set:', error.message)
- *     console.log('Documentation:', error.docsLink)
- *     // Handle the error, e.g., by setting up a fork configuration
+ *     console.log('Documentation:', error.docsPath)
  *   }
  * }
  * ```
@@ -36,6 +35,12 @@ import { BaseError } from '../ethereum/BaseError.js'
  * @extends {BaseError}
  */
 export class NoForkTransportSetError extends BaseError {
+	/**
+	 * The JSON-RPC error code for NoForkTransportSetError.
+	 * @type {number}
+	 */
+	static code = -32603
+
 	/**
 	 * Constructs a NoForkTransportSetError.
 	 *
@@ -51,6 +56,7 @@ export class NoForkTransportSetError extends BaseError {
 				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/noforktransportseterror/',
 			},
 			'NoForkTransportSetError',
+			NoForkTransportSetError.code,
 		)
 
 		this.name = 'NoForkTransportSetError'

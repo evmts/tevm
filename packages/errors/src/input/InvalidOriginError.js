@@ -43,8 +43,8 @@ export class InvalidOriginError extends InvalidParamsError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/invalidoriginerror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/invalidoriginerror/',
 			},
 			tag,
 		)

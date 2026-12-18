@@ -47,10 +47,10 @@ export type WriteActionCreator<
 		TArgs extends AbiParametersToPrimitiveTypes<
 			ExtractAbiFunction<ParseAbi<THumanReadableAbi>, TFunctionName, 'payable' | 'nonpayable'>['inputs']
 		> &
-			any[] = AbiParametersToPrimitiveTypes<
+			readonly unknown[] = AbiParametersToPrimitiveTypes<
 			ExtractAbiFunction<ParseAbi<THumanReadableAbi>, TFunctionName, 'payable' | 'nonpayable'>['inputs']
 		> &
-			any[],
+			readonly unknown[],
 	>(
 		// Take the same args as the function
 		...args: TArgs

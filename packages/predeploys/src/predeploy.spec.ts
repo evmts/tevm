@@ -510,3 +510,71 @@ test('definePredeploy should define a predeploy', async () => {
 		}
 	`)
 })
+
+test('definePredeploy preserves contract identity while checksumming lowercase predeploy address', () => {
+	const lowercaseAddress = '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266' as const
+	const contract = {
+		...createContract({
+			humanReadableAbi: ['function ping() view returns (bool)'],
+			name: 'LowercasePredeploy',
+			address: '0x0420042004200420042004200420042004200420',
+			bytecode: '0x6000',
+			deployedBytecode: '0x6000',
+		}),
+		address: lowercaseAddress,
+	}
+
+	const predeploy = definePredeploy(contract)
+	expect(predeploy.contract).toBe(contract)
+	expect(predeploy.predeploy().address).toBe(getAddress(lowercaseAddress))
+})
+
+test('definePredeploy rejects non-object contracts, invalid addresses, and invalid deployedBytecode', () => {
+	expect(() => definePredeploy(null as never)).toThrow(/requires a contract object/i)
+	expect(() => definePredeploy(undefined as never)).toThrow(/requires a contract object/i)
+
+	const noAddress = createContract({
+		humanReadableAbi: ['function ping() view returns (bool)'],
+		name: 'NoAddress',
+		bytecode: '0x6000',
+		deployedBytecode: '0x6000',
+	})
+	expect(() => definePredeploy(noAddress as never)).toThrow(/address/i)
+
+	const badAddress = {
+		...createContract({
+			humanReadableAbi: ['function ping() view returns (bool)'],
+			name: 'BadAddress',
+			address: '0x0420042004200420042004200420042004200420',
+			bytecode: '0x6000',
+			deployedBytecode: '0x6000',
+		}),
+		address: 'not-an-address' as `0x${string}`,
+	}
+	expect(() => definePredeploy(badAddress)).toThrow(/address/i)
+
+	const noBytecode = createContract({
+		humanReadableAbi: ['function ping() view returns (bool)'],
+		name: 'NoBytecode',
+		address: '0x0420042004200420042004200420042004200420',
+	})
+	expect(() => definePredeploy(noBytecode as never)).toThrow(/deployedBytecode/i)
+
+	const emptyBytecode = createContract({
+		humanReadableAbi: ['function ping() view returns (bool)'],
+		name: 'EmptyBytecode',
+		address: '0x0420042004200420042004200420042004200420',
+		bytecode: '0x6000',
+		deployedBytecode: '0x',
+	})
+	expect(() => definePredeploy(emptyBytecode)).toThrow(/deployedBytecode/i)
+
+	const oddBytecode = createContract({
+		humanReadableAbi: ['function ping() view returns (bool)'],
+		name: 'OddBytecode',
+		address: '0x0420042004200420042004200420042004200420',
+		bytecode: '0x6000',
+		deployedBytecode: '0x600',
+	})
+	expect(() => definePredeploy(oddBytecode)).toThrow(/deployedBytecode/i)
+})

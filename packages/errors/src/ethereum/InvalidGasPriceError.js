@@ -50,8 +50,8 @@ export class InvalidGasPriceError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/invalidgaspriceerror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/invalidgaspriceerror/',
 			},
 			tag,
 			InvalidGasPriceError.code,

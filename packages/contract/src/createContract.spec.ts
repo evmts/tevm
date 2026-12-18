@@ -68,7 +68,7 @@ describe(createContract.name, () => {
 				humanReadableAbi: formatAbi(dummyAbi),
 				name: 'DummyContract',
 			}).deploy(),
-		).toThrowErrorMatchingInlineSnapshot('[Error: Bytecode is required to generate deploy data]')
+		).toThrow('Bytecode is required to generate deploy data')
 	})
 
 	it('should contain deploy', () => {
@@ -341,8 +341,6 @@ describe(createContract.name, () => {
 			    },
 			  ],
 			  "address": "0xaAaAaAaaAaAaAaaAaAAAAAAAAaaaAaAaAaaAaaAa",
-			  "bytecode": undefined,
-			  "deployedBytecode": undefined,
 			  "eventName": "exampleEvent",
 			  "humanReadableAbi": [
 			    "event exampleEvent(string data)",

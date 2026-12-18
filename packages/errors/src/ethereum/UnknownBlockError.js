@@ -56,8 +56,8 @@ export class UnknownBlockError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/unknownblockerror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/unknownblockerror/',
 			},
 			tag,
 			UnknownBlockError.code,

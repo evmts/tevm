@@ -43,8 +43,8 @@ export class InvalidCallerError extends InvalidParamsError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/invalidcallererror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/invalidcallererror/',
 			},
 			tag,
 		)

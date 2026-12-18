@@ -156,7 +156,7 @@ export type Contract<
 	 */
 	deploy: (
 		...args: EncodeDeployDataParameters<JsonAbi<TAbi>> extends { args: infer TArgs }
-			? TArgs extends ReadonlyArray<any>
+			? TArgs extends ReadonlyArray<unknown>
 				? TArgs
 				: []
 			: []

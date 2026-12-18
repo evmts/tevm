@@ -17,11 +17,9 @@ describe('DefensiveNullCheckError', () => {
 	})
 
 	it('should create a DefensiveNullCheckError with docs link in message', () => {
-		// Note: InternalError class hardcodes the docsBaseUrl and docsPath, so custom values won't be used
 		const error = new DefensiveNullCheckError('Custom error')
-		// The message should contain a docs URL
 		expect(error.message).toContain('https://tevm.sh')
-		expect(error.message).toContain('/reference/tevm/errors/classes/internalerror/')
+		expect(error.message).toContain('/reference/tevm/errors/classes/defensivenullcheckerror/')
 	})
 
 	it('should create a DefensiveNullCheckError with meta information', () => {
@@ -56,11 +54,9 @@ describe('UnreachableCodeError', () => {
 	})
 
 	it('should create an UnreachableCodeError with docs link in message', () => {
-		// Note: InternalError class hardcodes the docsBaseUrl and docsPath, so custom values won't be used
 		const error = new UnreachableCodeError('value', 'Custom error')
-		// The message should contain a docs URL
 		expect(error.message).toContain('https://tevm.sh')
-		expect(error.message).toContain('/reference/tevm/errors/classes/internalerror/')
+		expect(error.message).toContain('/reference/tevm/errors/classes/unreachablecodeerror/')
 	})
 
 	it('should create an UnreachableCodeError with complex value and stringify it correctly', () => {

@@ -43,8 +43,8 @@ export class InvalidBytecodeError extends InvalidParamsError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/invalidbytecodeerror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/invalidbytecodeerror/',
 			},
 			tag,
 		)

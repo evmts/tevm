@@ -60,4 +60,4 @@ const _OzERC20 = {
  * await tevm.contract(existingERC20.write.transfer('0x5678...', 1000n))
  * ```
  */
-export const ERC20 = createContract(_OzERC20)
+export const ERC20 = /* @__PURE__ */ createContract(_OzERC20)

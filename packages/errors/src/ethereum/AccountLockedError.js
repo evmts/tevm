@@ -20,7 +20,7 @@ import { BaseError } from './BaseError.js'
  * been temporarily disabled, if additional authentication is required, or if the
  * account's private key is not available to the node.
  *
- * The error code -32005 is a non-standard extension used by some Ethereum clients to
+ * The error code -32020 is a non-standard extension used by some Ethereum clients to
  * indicate this specific condition.
  *
  * @example
@@ -59,8 +59,8 @@ export class AccountLockedError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/accountlockederror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/accountlockederror/',
 			},
 			tag,
 			AccountLockedError.code,

@@ -69,4 +69,4 @@ const _OzERC721 = {
  * ```
  *
  */
-export const ERC721 = createContract(_OzERC721)
+export const ERC721 = /* @__PURE__ */ createContract(_OzERC721)

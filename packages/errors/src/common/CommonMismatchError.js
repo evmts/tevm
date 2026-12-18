@@ -33,7 +33,7 @@ import { ExecutionError } from '../ethereum/ExecutionErrorError.js'
  * } catch (error) {
  *   if (error instanceof CommonMismatchError) {
  *     console.error('Common mismatch:', error.message)
- *     console.log('Documentation:', error.docsLink)
+ *     console.log('Documentation:', error.docsPath)
  *     // Handle the common mismatch error, possibly by updating the client configuration
  *   }
  * }

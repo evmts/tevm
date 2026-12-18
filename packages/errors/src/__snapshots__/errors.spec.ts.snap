@@ -17,7 +17,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/accountlockederror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -28,7 +28,18 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/accountnotfounderror/
+Docs: https://tevm.sh/errors/test-error
+Details: Additional details
+Version: <package version>]
+`;
+
+exports[`Error Classes > should have all error classes available with expected shape > BlobGasLimitExceededError 1`] = `
+[BlobGasLimitExceededError: Test error message
+
+Meta message 1
+Meta message 2
+
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -39,7 +50,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/blockgaslimitexceedederror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -50,7 +61,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/chainidmismatcherror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -72,7 +83,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/contractexecutionfailederror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -94,7 +105,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/internalerror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -149,7 +160,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/insufficientfundserror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -160,7 +171,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/insufficientpermissionserror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -171,7 +182,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/internalerror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -187,13 +198,35 @@ Details: Additional details
 Version: <package version>]
 `;
 
+exports[`Error Classes > should have all error classes available with expected shape > InvalidAddToBlockchainError 1`] = `
+[InvalidAddToBlockchainError: Test error message
+
+Meta message 1
+Meta message 2
+
+Docs: https://tevm.sh/errors/test-error
+Details: Additional details
+Version: <package version>]
+`;
+
+exports[`Error Classes > should have all error classes available with expected shape > InvalidAddToMempoolError 1`] = `
+[InvalidAddToMempoolError: Test error message
+
+Meta message 1
+Meta message 2
+
+Docs: https://tevm.sh/errors/test-error
+Details: Additional details
+Version: <package version>]
+`;
+
 exports[`Error Classes > should have all error classes available with expected shape > InvalidAddressError 1`] = `
 [InvalidAddress: Test error message
 
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/invalidaddresserror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -237,7 +270,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/invalidblockerror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -248,15 +281,19 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/invalidbytecodeerror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
 
 exports[`Error Classes > should have all error classes available with expected shape > InvalidBytesSizeError 1`] = `
-[InvalidBytesSizeError: Invalid bytes size. Expected [object Object], received Test error message
+[InvalidBytesSizeError: Test error message
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/internalerror/
+Meta message 1
+Meta message 2
+
+Docs: https://tevm.sh/errors/test-error
+Details: Additional details
 Version: <package version>]
 `;
 
@@ -266,7 +303,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/invalidcallererror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -299,7 +336,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/invaliddeptherror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -332,7 +369,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/invalidgaspriceerror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -376,7 +413,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/invalidnonceerror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -387,7 +424,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/invalidoriginerror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -409,7 +446,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/invalidrequesterror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -420,7 +457,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/invalidsalterror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -442,7 +479,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/invalidsignatureerror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -486,7 +523,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/invalidtransactionerror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -508,7 +545,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/invalidvalueerror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -519,7 +556,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/limitexceedederror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -530,7 +567,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/methodnotfounderror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -541,7 +578,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/methodnotsupportederror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -552,7 +589,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/internalerror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -568,13 +605,24 @@ Details: Additional details
 Version: <package version>]
 `;
 
+exports[`Error Classes > should have all error classes available with expected shape > NoForkUrlSetError 1`] = `
+[NoForkUrlSetError: Test error message
+
+Meta message 1
+Meta message 2
+
+Docs: https://tevm.sh/errors/test-error
+Details: Additional details
+Version: <package version>]
+`;
+
 exports[`Error Classes > should have all error classes available with expected shape > NoSignerAvailableError 1`] = `
 [NoSignerAvailable: Test error message
 
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/nosigneravailableerror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -585,7 +633,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/noncealreadyusederror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -596,7 +644,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/noncetoohigherror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -607,7 +655,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/noncetoolowerror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -618,7 +666,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/parseerror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -629,7 +677,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/pendingtransactiontimeouterror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -640,7 +688,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/ratelimitexceedederror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -662,7 +710,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/resourceunavailableerror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -673,7 +721,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/reverterror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -684,7 +732,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/transactionrejectederror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -695,7 +743,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/transactiontoolargeerror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -706,7 +754,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/transactionunderpricederror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
@@ -717,16 +765,19 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/unknownblockerror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;
 
 exports[`Error Classes > should have all error classes available with expected shape > UnreachableCodeError 1`] = `
-[UnreachableCodeError: [object Object]
+[UnreachableCodeError: Test error message
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/internalerror/
-Details: Unreachable value: "Test error message"
+Meta message 1
+Meta message 2
+
+Docs: https://tevm.sh/errors/test-error
+Details: Additional details
 Version: <package version>]
 `;
 
@@ -736,7 +787,7 @@ exports[`Error Classes > should have all error classes available with expected s
 Meta message 1
 Meta message 2
 
-Docs: https://tevm.sh/reference/tevm/errors/classes/unsupportedchainerror/
+Docs: https://tevm.sh/errors/test-error
 Details: Additional details
 Version: <package version>]
 `;

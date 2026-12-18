@@ -131,6 +131,7 @@ describe('write', () => {
 		`)
 		expect(writeInfo1Arg.humanReadableAbi).toMatchInlineSnapshot(`
 				[
+				  "function overloadedWrite(string str) payable returns (string)",
 				  "function overloadedWrite() payable returns (string)",
 				]
 			`)
@@ -169,6 +170,7 @@ describe('write', () => {
 		`)
 		expect(writeInfo0Arg.humanReadableAbi).toMatchInlineSnapshot(`
 				[
+				  "function overloadedWrite(string str) payable returns (string)",
 				  "function overloadedWrite() payable returns (string)",
 				]
 			`)

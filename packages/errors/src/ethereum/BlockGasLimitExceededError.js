@@ -56,8 +56,8 @@ export class BlockGasLimitExceededError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/blockgaslimitexceedederror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/blockgaslimitexceedederror/',
 			},
 			tag,
 			BlockGasLimitExceededError.code,

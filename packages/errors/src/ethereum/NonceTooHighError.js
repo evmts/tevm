@@ -61,8 +61,8 @@ export class NonceTooHighError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/noncetoohigherror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/noncetoohigherror/',
 			},
 			tag,
 			NonceTooHighError.code,

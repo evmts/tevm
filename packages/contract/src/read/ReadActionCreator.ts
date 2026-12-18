@@ -47,10 +47,10 @@ export type ReadActionCreator<
 		TArgs extends AbiParametersToPrimitiveTypes<
 			ExtractAbiFunction<ParseAbi<THumanReadableAbi>, TFunctionName, 'pure' | 'view'>['inputs']
 		> &
-			any[] = AbiParametersToPrimitiveTypes<
+			readonly unknown[] = AbiParametersToPrimitiveTypes<
 			ExtractAbiFunction<ParseAbi<THumanReadableAbi>, TFunctionName, 'pure' | 'view'>['inputs']
 		> &
-			any[],
+			readonly unknown[],
 	>(
 		// Take the same args of the function
 		...args: TArgs

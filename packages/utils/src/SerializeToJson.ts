@@ -35,15 +35,15 @@ export type BigIntToHex<T> = T extends bigint ? Hex : T
 /**
  * A helper type that converts a set to a hex string.
  */
-export type SetToHex<T> = T extends Set<any> ? Hex : T
+export type SetToHex<T> = T extends Set<unknown> ? Hex : T
 
 /**
  * A helper type that converts a widened JSON-serializable value to a JSON-serializable value.
- * It replaces bigint with hex strings and sets with arrays.
+ * It replaces bigint with hex strings and sets with arrays of serialized elements.
  */
 export type SerializeToJson<T> =
 	T extends JsonSerializableSet<infer S>
-		? ReadonlyArray<S>
+		? ReadonlyArray<SerializeToJson<S>>
 		: T extends JsonSerializableObject
 			? { [P in keyof T]: SerializeToJson<T[P]> }
 			: T extends JsonSerializableArray

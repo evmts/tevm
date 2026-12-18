@@ -50,8 +50,8 @@ export class ChainIdMismatchError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/chainidmismatcherror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/chainidmismatcherror/',
 			},
 			tag,
 			ChainIdMismatchError.code,

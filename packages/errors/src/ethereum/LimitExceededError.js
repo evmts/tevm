@@ -50,8 +50,8 @@ export class LimitExceededError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/limitexceedederror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/limitexceedederror/',
 			},
 			tag,
 			LimitExceededError.code,

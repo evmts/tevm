@@ -43,8 +43,8 @@ export class AccountNotFoundError extends ResourceNotFoundError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/accountnotfounderror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/accountnotfounderror/',
 			},
 			tag,
 		)

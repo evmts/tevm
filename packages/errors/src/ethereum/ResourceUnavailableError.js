@@ -50,8 +50,8 @@ export class ResourceUnavailableError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/resourceunavailableerror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/resourceunavailableerror/',
 			},
 			tag,
 			ResourceUnavailableError.code,

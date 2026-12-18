@@ -76,13 +76,11 @@ export {
 	toHex,
 	toRlp,
 } from './viem.js'
-// GenesisState moved to the common package, but we need the account-based GenesisState
-// which seems to have been removed. Let's define it here for backward compatibility.
-export type GenesisState = Record<string, string | Record<string, any>>
+/** Account-based genesis state mapping addresses to balances or account records. */
+export type GenesisState = Record<string, string | Record<string, unknown>>
 
-// AsyncEventEmitter is kept here for backward compatibility with older callers.
-// Define a compatible type for backward compatibility
-export type AsyncEventEmitter<T extends Record<string, any> = {}> = {
+/** Async event emitter interface retained for backward compatibility. */
+export type AsyncEventEmitter<T extends Record<string, (...args: never[]) => unknown> = Record<string, never>> = {
 	on<K extends keyof T>(event: K, listener: T[K]): void
 	once<K extends keyof T>(event: K, listener: T[K]): void
 	off<K extends keyof T>(event: K, listener: T[K]): void
@@ -90,9 +88,9 @@ export type AsyncEventEmitter<T extends Record<string, any> = {}> = {
 	removeAllListeners<K extends keyof T>(event?: K): void
 }
 
-export { hashMessage, recoverAddress, recoverMessageAddress, recoverPublicKey, verifyMessage } from 'viem'
 export { signMessage } from 'viem/accounts'
 export type { EncodeEventTopicsParameters } from 'viem/utils'
+export { hashMessage, recoverAddress, recoverMessageAddress, recoverPublicKey, verifyMessage } from 'viem/utils'
 export { decodeHardhatConsoleLog } from './decodeHardhatConsoleLog.js'
 export { HARDHAT_CONSOLE_ADDRESS } from './HARDHAT_CONSOLE_ADDRESS.js'
 export * from './invariant.js'

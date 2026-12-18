@@ -40,8 +40,8 @@ export class BlobGasLimitExceededError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/blobgaslimitexceedederror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/blobgaslimitexceedederror/',
 			},
 			tag,
 			BlobGasLimitExceededError.code,

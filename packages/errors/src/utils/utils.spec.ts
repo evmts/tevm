@@ -36,7 +36,7 @@ describe('Utils Errors', () => {
 			})
 			expect(error.metaMessages).toEqual(['Additional info'])
 			expect(error.message).toContain('Decode error')
-			// The BaseError constructor does not copy the meta property, only metaMessages
+			expect(error.meta).toEqual({ functionSelector: '0xabcdef12' })
 		})
 	})
 
@@ -73,7 +73,7 @@ describe('Utils Errors', () => {
 			})
 			expect(error.metaMessages).toEqual(['Additional context'])
 			expect(error.message).toContain('Encode error')
-			// The BaseError constructor does not copy the meta property, only metaMessages
+			expect(error.meta).toEqual({ returnTypes: ['uint256', 'string'] })
 		})
 	})
 })

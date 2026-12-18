@@ -50,8 +50,8 @@ export class TransactionTooLargeError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/transactiontoolargeerror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/transactiontoolargeerror/',
 			},
 			tag,
 			TransactionTooLargeError.code,

@@ -50,8 +50,8 @@ export class MethodNotSupportedError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/methodnotsupportederror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/methodnotsupportederror/',
 			},
 			tag,
 			MethodNotSupportedError.code,

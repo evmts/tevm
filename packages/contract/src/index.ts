@@ -8,9 +8,6 @@ export {
 	ErrorContract,
 	SimpleContract,
 } from './contract-lib/index.js'
-// export { eventsFactory } from './event/eventFactory.js'
-// export { readFactory } from './read/readFactory.js'
-// export { writeFactory } from './write/writeFactory.js'
 export { createContract } from './createContract.js'
 export type {
 	EventActionCreator,

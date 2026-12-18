@@ -50,8 +50,8 @@ export class TransactionRejectedError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/transactionrejectederror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/transactionrejectederror/',
 			},
 			tag,
 			TransactionRejectedError.code,

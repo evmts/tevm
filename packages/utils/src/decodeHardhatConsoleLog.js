@@ -1,4 +1,4 @@
-import { decodeAbiParameters, hexToBytes, keccak256, stringToBytes } from 'viem'
+import { decodeAbiParameters, hexToBytes, keccak256, stringToBytes } from 'viem/utils'
 
 /**
  * Hash a literal ABI signature string without canonicalizing `uint`/`int` aliases.
@@ -13,10 +13,14 @@ const literalSelector = (signature) => keccak256(stringToBytes(signature)).slice
 const LOG_TYPES = ['uint256', 'int256', 'string', 'bool', 'address']
 
 /**
- * Build every canonical console signature mapped to the ABI types it decodes.
+ * @typedef {{signature: string; types: readonly string[]; abiParams: readonly {type: string}[]}} ConsoleSelectorEntry
+ */
+
+/**
+ * Build every canonical console signature mapped to its precomputed ABI parameters.
  * Old Hardhat `console.sol` releases hashed `uint`/`int` instead of `uint256`/`int256`,
- * so both spellings are registered for the same decoder.
- * @returns {Map<string, {signature: string; types: string[]}>}
+ * so both spellings are registered when they differ.
+ * @returns {Map<string, ConsoleSelectorEntry>}
  */
 const buildSelectorTable = () => {
 	/** @type {Array<{name: string; types: string[]}>} */
@@ -40,20 +44,23 @@ const buildSelectorTable = () => {
 		combos = combos.flatMap((prefix) => LOG_TYPES.map((type) => [...prefix, type]))
 		for (const types of combos) entries.push({ name: 'log', types })
 	}
-	/** @type {Map<string, {signature: string; types: string[]}>} */
+	/** @type {Map<string, ConsoleSelectorEntry>} */
 	const table = new Map()
 	for (const { name, types } of entries) {
 		const signature = `${name}(${types.join(',')})`
-		const entry = { signature, types }
+		const abiParams = types.map((type) => ({ type: type === 'string' ? 'bytes' : type }))
+		const entry = { signature, types, abiParams }
 		table.set(literalSelector(signature), entry)
 		const legacy = `${name}(${types.map((type) => type.replace(/^(u?int)256$/, '$1')).join(',')})`
-		const legacySelector = literalSelector(legacy)
-		if (!table.has(legacySelector)) table.set(legacySelector, entry)
+		if (legacy !== signature) {
+			const legacySelector = literalSelector(legacy)
+			if (!table.has(legacySelector)) table.set(legacySelector, entry)
+		}
 	}
 	return table
 }
 
-/** @type {Map<string, {signature: string; types: string[]}> | undefined} */
+/** @type {Map<string, ConsoleSelectorEntry> | undefined} */
 let selectorTable
 
 const utf8 = new TextDecoder('utf-8', { ignoreBOM: true })
@@ -123,17 +130,21 @@ const formatArgs = (args) => {
  * console.log(decodeHardhatConsoleLog(calldata)?.formatted) // 'balance: 42'
  */
 export const decodeHardhatConsoleLog = (calldata) => {
-	if (typeof calldata !== 'string' || !/^0x(?:[0-9a-fA-F]{2})*$/.test(calldata) || calldata.length < 10) return null
+	if (
+		typeof calldata !== 'string' ||
+		calldata.length < 10 ||
+		(calldata.length & 1) !== 0 ||
+		!/^0x[0-9a-fA-F]+$/.test(calldata)
+	) {
+		return null
+	}
 	selectorTable ??= buildSelectorTable()
 	const entry = selectorTable.get(/** @type {`0x${string}`} */ (calldata.slice(0, 10).toLowerCase()))
 	if (!entry) return null
 	try {
 		// ABI strings have the wire layout of bytes. Decode their exact length until
 		// viem's string decoder preserves leading NULs and the U+FEFF code point.
-		const values = decodeAbiParameters(
-			entry.types.map((type) => ({ type: type === 'string' ? 'bytes' : type })),
-			/** @type {`0x${string}`} */ (`0x${calldata.slice(10)}`),
-		)
+		const values = decodeAbiParameters(entry.abiParams, /** @type {`0x${string}`} */ (`0x${calldata.slice(10)}`))
 		const args = values.map((value, i) =>
 			entry.types[i] === 'string' ? utf8.decode(hexToBytes(/** @type {`0x${string}`} */ (value))) : value,
 		)

@@ -21,8 +21,8 @@ import { BaseError } from './BaseError.js'
  * smart contracts to signal that an operation should be rolled back due to a failure
  * condition.
  *
- * The error code -32000 is a standard Ethereum JSON-RPC error code indicating a
- * generic server error, which is often used for revert errors.
+ * The error code 3 is the EIP-1474 standard JSON-RPC error code indicating
+ * an execution revert.
  *
  * @example
  * try {
@@ -33,7 +33,7 @@ import { BaseError } from './BaseError.js'
  * } catch (error) {
  *   if (error instanceof RevertError) {
  *     console.error('Transaction reverted:', error.message);
- *     console.log('Revert reason:', error.data); // If available
+ *     console.log('Revert raw data:', error.raw); // If available
  *   }
  * }
  *
@@ -60,8 +60,8 @@ export class RevertError extends BaseError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/reverterror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/reverterror/',
 			},
 			tag,
 			RevertError.code,

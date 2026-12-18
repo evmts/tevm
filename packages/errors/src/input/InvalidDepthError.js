@@ -43,8 +43,8 @@ export class InvalidDepthError extends InvalidParamsError {
 			message,
 			{
 				...args,
-				docsBaseUrl: 'https://tevm.sh',
-				docsPath: '/reference/tevm/errors/classes/invaliddeptherror/',
+				docsBaseUrl: args.docsBaseUrl ?? 'https://tevm.sh',
+				docsPath: args.docsPath ?? '/reference/tevm/errors/classes/invaliddeptherror/',
 			},
 			tag,
 		)
