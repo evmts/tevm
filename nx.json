@@ -63,7 +63,12 @@
 		"build:dist": {
 			"inputs": ["production", "outputsDist"],
 			"dependsOn": ["^build:dist"],
-			"outputs": ["{projectRoot}/dist/**/*.js", "{projectRoot}/dist/**/*.cjs", "{projectRoot}/dist/**/*.mjs"],
+			"outputs": [
+				"{projectRoot}/dist/**/*.js",
+				"{projectRoot}/dist/**/*.cjs",
+				"{projectRoot}/dist/**/*.mjs",
+				"{projectRoot}/dist/**/*.map"
+			],
 			"cache": true
 		},
 		"generate:docs": {
@@ -86,32 +91,24 @@
 	"defaultBase": "main",
 	"$schema": "./node_modules/nx/schemas/nx-schema.json",
 	"namedInputs": {
-		"buildConfigs": ["{projectRoot}/tsconfig.*?.json", "{projectRoot}/tsup.config.ts"],
+		"buildConfigs": ["{projectRoot}/tsconfig.*?.json", "{projectRoot}/tsup.config.ts", "{projectRoot}/tsup.config.js"],
 		"default": [
 			"{projectRoot}/*.json",
 			"{projectRoot}/*.js",
 			"{projectRoot}/*.ts",
-			"{projectRoot}/*.rs",
-			"{projectRoot}/*.h",
-			"{projectRoot}/Cargo.toml",
 			"{projectRoot}/src/**/*",
 			"sharedGlobals"
 		],
-		"testFiles": ["{projectRoot}/src/**/*", "{projectRoot}/vitest.config.ts"],
-		"sharedGlobals": [
-			"{workspaceRoot}/nx.json",
-			"{workspaceRoot}/bun.lockb",
-			"{workspaceRoot}/pnpm-lock.yaml",
-			"{workspaceRoot}/Cargo.lock",
-			"{workspaceRoot}/Cargo.toml",
-			"{workspaceRoot}/build.zig",
-			"{workspaceRoot}/build.zig.zon",
-			"{workspaceRoot}/configs/**/*",
-			"{workspaceRoot}/lib/**/*",
-			"{workspaceRoot}/include/**/*.h",
-			"{workspaceRoot}/**/*.h"
+		"testFiles": [
+			"sharedGlobals",
+			"{projectRoot}/package.json",
+			"{projectRoot}/src/**/*",
+			"{projectRoot}/fixtures/**/*",
+			"{projectRoot}/test/**/*",
+			"{projectRoot}/vitest.config.ts"
 		],
-		"productionSrc": ["{projectRoot}/src/**/*", "!{projectRoot}/src/**/*.spec.ts", "!{projectRoot}/src/**/*.spec.rs"],
+		"sharedGlobals": ["{workspaceRoot}/nx.json", "{workspaceRoot}/pnpm-lock.yaml", "{workspaceRoot}/configs/**/*"],
+		"productionSrc": ["{projectRoot}/src/**/*", "!{projectRoot}/src/**/*.spec.ts", "!{projectRoot}/src/**/*.spec.tsx"],
 		"productionContracts": ["{projectRoot}/contracts/**/*"],
 		"production": ["default", "buildConfigs", "sharedGlobals", "productionSrc", "productionContracts"],
 		"outputsDist": [
@@ -124,7 +121,7 @@
 				"dependentTasksOutputFiles": "**/*"
 			}
 		],
-		"testing": ["configsWorkspace", "default"]
+		"testing": ["sharedGlobals", "default"]
 	},
 	"neverConnectToCloud": true
 }

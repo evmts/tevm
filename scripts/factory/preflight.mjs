@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { access, readFile, realpath } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { command, option, parseArgs, pathWithoutNodeModuleBins, readJson, readPolicy, repositoryRoot } from './lib.mjs'
@@ -33,22 +33,23 @@ const requireGithub = mode === 'github' || requireFull
 probe('gh', 'gh', ['--version'], undefined, requireGithub)
 probe('cargo', 'cargo', ['--version'], undefined, requireFull)
 
-// bun, forge and uv are mise pins, not host binaries: the check resolves each
+// bun, forge, uv, and zig are mise pins, not host binaries: the check resolves each
 // through the declared config so a stray host copy cannot pass for the pin.
 probe('mise', 'mise', ['--version'])
 const misePin = (tool) => {
 	const config = readFileSync(resolve(repositoryRoot, 'mise.toml'), 'utf8')
 	return new RegExp(`^${tool}\\s*=\\s*"([^"]+)"`, 'm').exec(config)?.[1]
 }
-for (const [tool, executable] of [
-	['bun', 'bun'],
-	['foundry', 'forge'],
-	['uv', 'uv'],
+for (const [tool, executable, versionArg] of [
+	['bun', 'bun', '--version'],
+	['foundry', 'forge', '--version'],
+	['uv', 'uv', '--version'],
+	['zig', 'zig', 'version'],
 ]) {
 	const pinned = misePin(tool)
 	try {
 		const path = command('mise', ['which', executable], { env: { ...process.env, MISE_YES: '1' } })
-		const output = command(path, ['--version']).split('\n')[0]
+		const output = command(path, [versionArg]).split('\n')[0]
 		add(`${executable} (mise ${tool} ${pinned ?? 'unpinned'})`, pinned !== undefined && output.includes(pinned), output)
 	} catch (error) {
 		add(
@@ -85,8 +86,12 @@ for (const [name, fallback] of [
 const checkoutProbe = async (name, declaration, required) => {
 	const path = resolve(repositoryRoot, declaration.localPath)
 	try {
-		const raw = command('git', ['ls-files', '--stage', '--', declaration.localPath])
-		const gitlink = /^160000 ([0-9a-f]{40}) 0\t/.exec(raw)?.[1]
+		const gitlink =
+			existsSync(resolve(repositoryRoot, '.jj')) && !existsSync(resolve(repositoryRoot, '.git'))
+				? /: Ok\(Resolved\(Some\(GitSubmodule\(CommitId\("([0-9a-f]{40})"/.exec(
+						command('jj', ['--no-pager', 'debug', 'tree', '--', declaration.localPath]),
+					)?.[1]
+				: /^160000 ([0-9a-f]{40}) 0\t/.exec(command('git', ['ls-files', '--stage', '--', declaration.localPath]))?.[1]
 		if (gitlink !== declaration.revision) {
 			add(name, false, `gitlink ${gitlink ?? 'missing'} disagrees with policy ${declaration.revision}`, required)
 			return
@@ -101,7 +106,7 @@ const checkoutProbe = async (name, declaration, required) => {
 }
 
 await checkoutProbe('vendor/flows submodule', policy.toolchain.flows, true)
-for (const sibling of ['zevm', 'voltaire', 'guillotine-mini']) {
+for (const sibling of ['zevm', 'voltaire', 'guillotine-mini', 'guillotine']) {
 	const path = resolve(repositoryRoot, '..', sibling, 'build.zig')
 	try {
 		await access(path)

@@ -10,7 +10,7 @@ export default defineConfig({
 			provider: 'v8',
 			reporter: ['text', 'json-summary', 'json'],
 			thresholds: {
-				autoUpdate: true,
+				autoUpdate: false,
 				lines: 100,
 				functions: 100,
 				branches: 100,

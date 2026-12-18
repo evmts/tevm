@@ -54,6 +54,7 @@
 		"build": "nx run-many --targets=build:dist,build:types --projects=@tevm/mcp",
 		"build:dist": "tsup",
 		"build:types": "tsup --dts-only && tsc --emitDeclarationOnly --declaration",
+		"clean": "rm -rf node_modules artifacts dist types coverage cache",
 		"format": "biome format . --write",
 		"format:check": "biome format .",
 		"generate:docs": "typedoc",

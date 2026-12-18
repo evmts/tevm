@@ -7,7 +7,6 @@
 		"url": "git+https://github.com/evmts/tevm.git",
 		"directory": "configs/tsupconfig"
 	},
-	"sideEffects": false,
 	"type": "module",
 	"exports": {
 		"./package.json": "./package.json",
@@ -44,11 +43,9 @@
 		"lint:package": "bunx publint --strict && attw --pack",
 		"test:run": "tsup --dts-only"
 	},
-	"dependencies": {
-		"@types/node": "^25.9.12"
-	},
 	"devDependencies": {
-		"@tevm/tsconfig": "workspace:^"
+		"@tevm/tsconfig": "workspace:^",
+		"@types/node": "24.19.4"
 	},
 	"publishConfig": {
 		"access": "public"

@@ -168,9 +168,10 @@ const setup = async ({ request }) => {
 }
 
 /**
- * Workloads. Each runs `ops` operations and returns the canonical result the parity gate compares.
- * `round` varies the inputs so every round checks new values.
- * @type {Record<string, (path: {request: Function}, round: number, ops: number) => Promise<string>>}
+ * Workloads. Each runs `ops` operations and returns raw results (or a single canonical value).
+ * Parity digesting (`keccak256(toHex(results.join(',')))`) runs AFTER stopping the benchmark clock
+ * so JS hashing overhead never distorts engine `ns/op` measurements.
+ * @type {Record<string, (path: {request: Function}, round: number, ops: number) => Promise<string | string[]>>}
  */
 const WORKLOADS = {
 	eth_getBalance: async ({ request }, _round, ops) => {
@@ -192,13 +193,13 @@ const WORKLOADS = {
 			await request({ method: 'anvil_setStorageAt', params: [CONTRACT, slot, value] })
 			results.push(await request({ method: 'eth_getStorageAt', params: [CONTRACT, slot, 'latest'] }))
 		}
-		return keccak256(toHex(results.join(',')))
+		return results
 	},
 	keccak256: async ({ request }, round, ops) => {
 		const results = []
 		for (let i = 0; i < ops; i++)
 			results.push(await request({ method: 'web3_sha3', params: [`0x${word(BigInt(round) * 65_537n + BigInt(i))}`] }))
-		return keccak256(toHex(results.join(',')))
+		return results
 	},
 	snapshot_revert: async ({ request }, round, ops) => {
 		const results = []
@@ -210,7 +211,7 @@ const WORKLOADS = {
 			const after = await request({ method: 'eth_getBalance', params: [RECIPIENT, 'latest'] })
 			results.push(`${during}:${reverted}:${after}`)
 		}
-		return keccak256(toHex(results.join(',')))
+		return results
 	},
 	transfer_and_mine: async ({ request }, round, ops) => {
 		const results = []
@@ -223,9 +224,10 @@ const WORKLOADS = {
 			const recipient = await request({ method: 'eth_getBalance', params: [RECIPIENT, 'latest'] })
 			results.push(`${receipt.status}:${receipt.gasUsed}:${sender}:${recipient}`)
 		}
-		return keccak256(toHex(results.join(',')))
+		return results
 	},
 }
+const digestResult = (raw) => (Array.isArray(raw) ? keccak256(toHex(raw.join(','))) : raw)
 const WORKLOAD_NAMES = Object.keys(WORKLOADS)
 const opsOf = (workload, ops) =>
 	workload === 'snapshot_revert'
@@ -251,40 +253,49 @@ const rotate = (items, by) => items.map((_, index) => items[(index + by) % items
 
 // Warm: one engine per path for the whole run.
 const warm = {}
-for (const name of PATH_NAMES) {
-	warm[name] = await PATHS[name]()
-	await setup(warm[name])
-}
-// One untimed pass, so JIT warm-up is not in the first sample. It is parity-checked too.
-for (const workload of WORKLOAD_NAMES) {
-	const results = {}
-	for (const path of PATH_NAMES) results[path] = await WORKLOADS[workload](warm[path], 0, OPS)
-	checkParity('warmup', workload, 0, results)
-}
-for (let round = 1; round <= ROUNDS; round++) {
+try {
+	for (const name of PATH_NAMES) {
+		warm[name] = await PATHS[name]()
+		await setup(warm[name])
+	}
+	// One untimed pass, so JIT warm-up is not in the first sample. It is parity-checked too.
 	for (const workload of WORKLOAD_NAMES) {
 		const results = {}
-		for (const path of rotate(PATH_NAMES, round)) {
-			const started = process.hrtime.bigint()
-			results[path] = await WORKLOADS[workload](warm[path], round, OPS)
-			record('warm', workload, path, Number(process.hrtime.bigint() - started) / opsOf(workload, OPS))
-		}
-		checkParity('warm', workload, round, results)
+		for (const path of PATH_NAMES) results[path] = digestResult(await WORKLOADS[workload](warm[path], 0, OPS))
+		checkParity('warmup', workload, 0, results)
 	}
+	for (let round = 1; round <= ROUNDS; round++) {
+		for (const workload of WORKLOAD_NAMES) {
+			const results = {}
+			for (const path of rotate(PATH_NAMES, round)) {
+				const started = process.hrtime.bigint()
+				const raw = await WORKLOADS[workload](warm[path], round, OPS)
+				record('warm', workload, path, Number(process.hrtime.bigint() - started) / opsOf(workload, OPS))
+				results[path] = digestResult(raw)
+			}
+			checkParity('warm', workload, round, results)
+		}
+	}
+} finally {
+	await Promise.allSettled(Object.values(warm).map((instance) => instance.close()))
 }
-for (const name of PATH_NAMES) await warm[name].close()
 
 // Cold: a new engine per sample. One operation batch of the smallest size, timed with construction and setup.
 for (let round = 1; round <= COLD_ROUNDS; round++) {
 	for (const workload of WORKLOAD_NAMES) {
 		const results = {}
 		for (const path of rotate(PATH_NAMES, round)) {
-			const started = process.hrtime.bigint()
-			const instance = await PATHS[path]()
-			await setup(instance)
-			results[path] = await WORKLOADS[workload](instance, round, 10)
-			record('cold', workload, path, Number(process.hrtime.bigint() - started))
-			await instance.close()
+			let instance
+			try {
+				const started = process.hrtime.bigint()
+				instance = await PATHS[path]()
+				await setup(instance)
+				const raw = await WORKLOADS[workload](instance, round, 10)
+				record('cold', workload, path, Number(process.hrtime.bigint() - started))
+				results[path] = digestResult(raw)
+			} finally {
+				if (instance) await instance.close().catch(() => {})
+			}
 		}
 		checkParity('cold', workload, round, results)
 	}

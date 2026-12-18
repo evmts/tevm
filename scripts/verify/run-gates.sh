@@ -28,6 +28,7 @@ mkdir -p artifacts/verify
 lean_build() {
 	local dir="$1" log
 	log="$(mktemp)"
+	trap 'rm -f "$log"' RETURN
 	(cd "specs/lean/$dir" && lake build) >"$log" 2>&1 || {
 		cat "$log"
 		echo "lean: lake build failed in specs/lean/$dir" >&2

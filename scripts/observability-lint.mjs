@@ -4,19 +4,31 @@
  *
  * Enforces deterministic repo-wide DevX & observability gates:
  *   1. microarch_and_env      — scripts/microarch-bench.mjs and scripts/agent-env.sh present.
- *   2. smithers_cache_hygiene — PACKAGE.ts files avoid volatile Date.now()/Math.random() cache busters.
- *   3. workflow_hygiene       — preserved hand-written PR workflows set concurrency cancel-in-progress.
- *   4. docs_command_drift     — scripts/* and evals/* referenced in AGENTS.md actually exist.
+ *   2. smithers_cache_hygiene — all PACKAGE.ts files avoid volatile Date.now()/Math.random() cache busters.
+ *   3. workflow_hygiene       — preserved hand-written PR workflows set concurrency with cancel-in-progress.
+ *   4. docs_command_drift     — scripts/* and evals/* referenced in AGENTS.md/CONTRIBUTING.md/README.md exist.
  *   5. eval_suite_integrity   — evals/suite.jsonl validates cleanly via evals/validate-suite.mjs.
  */
 
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SKIP_DIRS = new Set(["node_modules", "vendor", ".jj", ".git", "dist", "artifacts", ".nx", "coverage"]);
 const checks = [];
 const add = (name, failures) => checks.push({ name, failures });
+
+function collectPackageTs(dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (SKIP_DIRS.has(entry.name)) continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) collectPackageTs(full, out);
+    else if (entry.name === "PACKAGE.ts") out.push(path.relative(ROOT, full));
+  }
+  return out;
+}
 
 // 1. Microarch + env bootstrap
 {
@@ -27,13 +39,11 @@ const add = (name, failures) => checks.push({ name, failures });
   add("microarch_and_env", failures);
 }
 
-// 2. Smithers cache hygiene on top-level & factory PACKAGE.ts
+// 2. Smithers cache hygiene across ALL PACKAGE.ts files
 {
   const failures = [];
-  for (const rel of ["PACKAGE.ts", "factory/PACKAGE.ts", "evals/PACKAGE.ts"]) {
-    const p = path.join(ROOT, rel);
-    if (!fs.existsSync(p)) continue;
-    const src = fs.readFileSync(p, "utf8");
+  for (const rel of collectPackageTs(ROOT).sort()) {
+    const src = fs.readFileSync(path.join(ROOT, rel), "utf8");
     if (src.includes("Date.now()") || src.includes("Math.random()")) {
       failures.push(`${rel}: contains volatile Date.now()/Math.random() cache buster`);
     }
@@ -50,26 +60,32 @@ const add = (name, failures) => checks.push({ name, failures });
       if (!f.startsWith("claude") && !f.startsWith("factory-")) continue;
       if (!f.endsWith(".yml") && !f.endsWith(".yaml")) continue;
       const content = fs.readFileSync(path.join(wfDir, f), "utf8");
-      if (/pull_request(?:_target)?:/m.test(content) && !/^concurrency:/m.test(content)) {
-        failures.push(`.github/workflows/${f}: hand-written PR workflow missing concurrency group`);
+      if (/^\s*pull_request(?:_target)?:/m.test(content)) {
+        const concMatch = /^concurrency:\s*\n((?:[ \t]+.*\n?)*)/m.exec(content);
+        if (!concMatch) {
+          failures.push(`.github/workflows/${f}: hand-written PR workflow missing concurrency group`);
+        } else if (!/^\s+cancel-in-progress:\s*(?:true|\$\{\{)/m.test(concMatch[1])) {
+          failures.push(`.github/workflows/${f}: hand-written PR workflow concurrency missing cancel-in-progress`);
+        }
       }
     }
   }
   add("workflow_hygiene", failures);
 }
 
-// 4. AGENTS.md command drift
+// 4. Docs command drift across AGENTS.md, CONTRIBUTING.md, and README.md
 {
   const failures = [];
-  const agentsPath = path.join(ROOT, "AGENTS.md");
-  if (fs.existsSync(agentsPath)) {
-    const text = fs.readFileSync(agentsPath, "utf8");
+  for (const docName of ["AGENTS.md", "CONTRIBUTING.md", "README.md"]) {
+    const docPath = path.join(ROOT, docName);
+    if (!fs.existsSync(docPath)) continue;
+    const text = fs.readFileSync(docPath, "utf8");
     const refs = new Set();
-    for (const m of text.matchAll(/\b((?:scripts|evals)\/[A-Za-z0-9_.\-\/]+\.(?:sh|mjs|ts|py|js))\b/g)) {
+    for (const m of text.matchAll(/\b((?:scripts|evals)\/[A-Za-z0-9_.\-/]+\.(?:sh|mjs|ts|py|js))\b/g)) {
       refs.add(m[1]);
     }
     for (const rel of refs) {
-      if (!fs.existsSync(path.join(ROOT, rel))) failures.push(`AGENTS.md references missing file: ${rel}`);
+      if (!fs.existsSync(path.join(ROOT, rel))) failures.push(`${docName} references missing file: ${rel}`);
     }
   }
   add("docs_command_drift", failures);

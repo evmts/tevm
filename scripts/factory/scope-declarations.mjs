@@ -59,8 +59,11 @@ if (!write) {
 		let source = await readFile(file, 'utf8')
 		if (source.includes('scopedShell')) throw new Error(`${file} mixes scoped and unscoped Shell calls`)
 		const lines = source.split('\n')
-		const smithers = lines.indexOf("import { Smithers as S } from '@smthrs/targets'")
-		if (smithers < 0) throw new Error(`${file}: Smithers import not found`)
+		const smithers = lines.findIndex(
+			(line) =>
+				line.trim() === 'const S = Smithers' || line.trim() === "import { Smithers as S } from '@smthrs/targets'",
+		)
+		if (smithers < 0) throw new Error(`${file}: Smithers declaration not found`)
 		let helper = relative(dirname(file), 'factory/scoped-shell.js')
 		if (!helper.startsWith('.')) helper = `./${helper}`
 		lines.splice(smithers + 1, 0, `import { scopedShell } from '${helper}'`)

@@ -1,9 +1,15 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
+const isNonColocatedJj = existsSync('.jj') && !existsSync('.git')
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' })
-const listed = git('ls-files', '-z', '--cached', '--others', '--exclude-standard').split('\0').filter(Boolean)
+const jj = (...args) => execFileSync('jj', ['--no-pager', ...args], { encoding: 'utf8' })
+
+const listed = isNonColocatedJj
+	? jj('file', 'list').split(/\r?\n/).filter(Boolean)
+	: git('ls-files', '-z', '--cached', '--others', '--exclude-standard').split('\0').filter(Boolean)
+
 const findings = []
 
 for (const path of listed) {
@@ -15,33 +21,32 @@ for (const path of listed) {
 	}
 	if (contents.includes(0)) continue
 	const text = contents.toString('utf8')
-	const hasStart = /^<<<<<<< .+$/m.test(text)
-	const hasMiddle = /^=======$/m.test(text)
-	const hasEnd = /^>>>>>>> .+$/m.test(text)
-	if (hasStart || hasEnd || (hasMiddle && (hasStart || hasEnd))) {
+	if (/^<<<<<<<(?: |$)/m.test(text) || /^>>>>>>>(?: |$)/m.test(text)) {
 		findings.push(`${path}: unresolved merge-conflict marker`)
 	}
 }
 
-const gitlinks = git('ls-files', '-s', '-z')
-	.split('\0')
-	.filter(Boolean)
-	.flatMap((entry) => {
-		const match = /^(\d+) [0-9a-f]+ \d+\t(.+)$/.exec(entry)
-		return match?.[1] === '160000' ? [match[2]] : []
-	})
+const gitlinks = isNonColocatedJj
+	? jj('debug', 'tree')
+			.split(/\r?\n/)
+			.flatMap((line) => {
+				const match = /^(.+?): Ok\(Resolved\(Some\(GitSubmodule\(/.exec(line)
+				return match ? [match[1]] : []
+			})
+	: git('ls-files', '-s', '-z')
+			.split('\0')
+			.filter(Boolean)
+			.flatMap((entry) => {
+				const match = /^(\d+) [0-9a-f]+ \d+\t(.+)$/.exec(entry)
+				return match?.[1] === '160000' ? [match[2]] : []
+			})
 
-let declaredGitlinks = []
-try {
-	declaredGitlinks = git('config', '-z', '-f', '.gitmodules', '--get-regexp', '^submodule..*.path$')
-		.split('\0')
-		.filter(Boolean)
-		.flatMap((entry) => {
-			const separator = entry.indexOf('\n')
-			return separator === -1 ? [] : [entry.slice(separator + 1)]
-		})
-} catch {
-	// No .gitmodules file is a valid state when there are no gitlinks.
+const declaredGitlinks = []
+if (existsSync('.gitmodules')) {
+	const text = readFileSync('.gitmodules', 'utf8')
+	for (const match of text.matchAll(/^\s*path\s*=\s*(.+?)\s*$/gm)) {
+		declaredGitlinks.push(match[1])
+	}
 }
 
 for (const path of gitlinks) {

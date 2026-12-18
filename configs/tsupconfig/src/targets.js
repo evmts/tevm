@@ -1,7 +1,7 @@
 /**
  * @type {import('tsup').Options['target']}
  */
-const nodeTargets = ['node16']
+const nodeTargets = ['node22']
 /**
  * @type {import('tsup').Options['target']}
  */

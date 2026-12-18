@@ -12,17 +12,11 @@ pnpm --version
 
 Use the Node version in `.nvmrc` (for example with `nvm use`).
 
-2. Install mise, which installs the pinned Bun and Foundry releases from `mise.toml`
+2. Install mise, which installs the pinned Bun, Foundry, uv, and Zig releases from `mise.toml`
 
 ```bash
 brew install mise   # or: curl https://mise.run | sh
 mise install
-```
-
-or run bun upgrade if already installed
-
-```bash
-bun upgrade
 ```
 
 3. Install Rust. The ZEVM addon build runs `cargo` for Voltaire's Rust crypto
@@ -147,18 +141,18 @@ Sometimes you may notice nx slowing down single tasks taking a very long time co
 Tevm is a monorepo using
 
 - [nx](https://nx.dev/concepts/mental-model) for caching and task management
-- [bun](https://bun.sh/docs) for script runner and workspace node_module management
+- [pnpm](https://pnpm.io/) (`pnpm@10.33.4`, pinned in `packageManager`) for workspace `node_modules` and script execution
 - [changesets](./.changeset/) for package versioning
 - the local [Flows coding factory](./factory/README.md) for governed target execution and issue processing
 
-For a list of all packages, see the `workspaces` key in the root level [package.json](./package.json)
+For a list of all workspace packages, see [pnpm-workspace.yaml](./pnpm-workspace.yaml).
 
 ## Packages
 
 Tevm is heavily broken up into small packages. To see the entire package graph use nx
 
 ```bash
-bun run nx graph
+pnpm exec nx graph
 ```
 
 For more information the [reference docs](https://tevm.sh) are a useful resource. They are generated from the source code and link back to it
@@ -201,8 +195,8 @@ This means all tevm packages run without being built by default and the same src
 
 The types are built to cache their result for end users.
 
-```
-bun build:types
+```bash
+pnpm build:types
 ```
 
 - [tsconfig.factory.json](./tsconfig.factory.json) - repository factory tsconfig
@@ -214,58 +208,29 @@ bun build:types
 pnpm test
 ```
 
-Note: `bun test` invokes Bun's test runner instead of [Vitest](https://vitest.dev) and will fail on Vitest suites; use `pnpm test` (`bun test:run`).
+Note: `bun test` invokes Bun's test runner instead of [Vitest](https://vitest.dev) and will fail on Vitest suites; use `pnpm test` (`pnpm test:run`).
 
 ## Fixtures
 
-**Note**: The bundler and `ts-plugin` fixtures moved to [evmts/tevm-bundler](https://github.com/evmts/tevm-bundler) with their packages. The instructions below apply when working within a package that has a `src/fixtures` directory.
-
-Fixtures in `src/fixtures/` (inside packages that ship fixtures) exist both for the vitest tests and also can be loaded in watch mode.
-
-The best way to debug a bug or implement a new feature is to first add a new fixture to use in test or dev server
-
-Some fixtures are expected to error and the dev server will succeed if they do error. Which fixtures should error is configured in `scripts/runFixture.ts` within the fixture-owning package.
-
-Fixtures run with debug logging turned on. Debug logging is added to every function along with strong error handling so most debugging tasks won't need to involve adding console.logs if you are using a fixture.
-
-#### Running all fixtures
-
-```bash
-bun dev
-```
-
-#### Running a specific fixtures
-
-```bash
-bun fixture basic
-```
-
-Valid names include any of the folder names in `src/fixtures/`. The default is basic
-
-#### Adding a fixture
-
-1. `cp -r src/fixtures/basic src/fixtures/myNewFixture`
-2. update your fixture
-3. Load your fixture `bun fixture myNewFixture`
-
-Now you can implement your feature or use your fixture to write a test.
+**Note**: The bundler and `ts-plugin` fixtures moved to [evmts/tevm-bundler](https://github.com/evmts/tevm-bundler) with their packages. Runtime packages keep their deterministic test fixtures under `fixtures/` (for example `packages/actions/fixtures/` and `packages/node/fixtures/`) and run them via `pnpm test`.
 
 ## Running linter
 
-By default the linter runs in `--fix` mode:
+By default `pnpm lint` runs Biome in `--write` mode; use `pnpm lint:check` and `pnpm format:check` for read-only verification:
 
 ```bash
-bun lint && bun format
+pnpm lint
+pnpm lint:check && pnpm format:check
 ```
 
-The linter used is biome not prettier or eslint
+The linter and formatter used is Biome (not Prettier or ESLint).
 
 #### Generating docs
 
-Docs are generated in the `docs` folder of every package as well as the [main docs site](./docs)
+Docs are generated in the `docs` folder of every package as well as the [main docs site](./docs):
 
-```
-bun generate:docs
+```bash
+pnpm generate:docs
 ```
 
 Docs are generated based on the jsdoc and type errors

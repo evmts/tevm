@@ -6,9 +6,8 @@ import { scopedShell } from '../factory/scoped-shell.js'
 const Shell = scopedShell('evals')
 
 // The LLM eval harness: runs coding agents against tevm tasks and scores
-// the results with executable checkers. Not part of the pnpm workspace's
-// package graph (it has its own package-lock.json), so there is no
-// WorkspaceDeps edge.
+// the results with executable checkers. Uses the local workspace tevm build
+// without pulling a WorkspaceDeps edge into the core library graph.
 const runner = S.file('runner.mjs')
 const rescoreScript = S.file('rescore.mjs')
 const validateSuite = S.file('validate-suite.mjs')

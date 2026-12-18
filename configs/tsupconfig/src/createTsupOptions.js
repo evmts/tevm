@@ -3,12 +3,13 @@ import { join } from 'node:path'
 import { targets } from './targets.js'
 
 /**
- * Creates tsup options from params
- * @param {object} options
- * @param {Array<string>} [options.entry] - entry points Defaults to src/index.js
- * @param {string} [options.outDir] - output directory Defaults to dist
- * @param {import('./targets.js').Target} [options.target] - environment to target Defaults to js
- * @param {Array<'cjs' | 'esm'>} [options.format] - module format Defaults to cjs and esm
+ * Creates tsup options from params while forwarding any additional tsup options (`external`, `noExternal`, etc.).
+ * @param {Omit<import('tsup').Options, 'target'> & {
+ *   entry?: Array<string>
+ *   outDir?: string
+ *   target?: import('./targets.js').Target
+ *   format?: Array<'cjs' | 'esm'>
+ * }} [options]
  * @returns {import('tsup').Options}
  */
 export const createTsUpOptions = ({
@@ -16,7 +17,8 @@ export const createTsUpOptions = ({
 	outDir = 'dist',
 	target = 'js',
 	format = ['cjs', 'esm'],
-}) => {
+	...rest
+} = {}) => {
 	const { name } = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf-8'))
 
 	return {
@@ -30,5 +32,6 @@ export const createTsUpOptions = ({
 		sourcemap: true,
 		clean: false,
 		skipNodeModulesBundle: true,
+		...rest,
 	}
 }

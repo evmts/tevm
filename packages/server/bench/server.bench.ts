@@ -64,7 +64,9 @@ describe('@tevm/server', () => {
 		'getRequestBody (64 KB multi-chunk stream)',
 		async () => {
 			const stream = Readable.from(largeChunks)
-			const body = await getRequestBody(stream as any, { maxBodySize: 1024 * 1024 })
+			const body = await getRequestBody(stream as unknown as import('node:http').IncomingMessage, {
+				maxBodySize: 1024 * 1024,
+			})
 			if (typeof body !== 'string' || body.length !== 65536) throw new Error('unexpected')
 		},
 		benchOpts,

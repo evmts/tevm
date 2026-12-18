@@ -66,6 +66,7 @@
 			"!**/yarn.lock",
 			"!**/bun.lockb",
 			"!**/.git",
+			"!**/.jj",
 			"!**/.DS_Store",
 			"!**/Thumbs.db",
 			"!**/.env",
@@ -94,22 +95,15 @@
 				"useImportType": "off",
 				"noNonNullAssertion": "off"
 			},
-			"performance": {
-				"noDelete": "off",
-				"noAccumulatingSpread": "off"
-			},
 			"complexity": {
 				"noForEach": "off",
 				"noBannedTypes": "off",
 				"useLiteralKeys": "off"
 			},
 			"suspicious": {
-				"noExplicitAny": "off",
-				"noGlobalAssign": "off",
 				"noArrayIndexKey": "off",
 				"noConfusingVoidType": "off",
 				"noAssignInExpressions": "off",
-				"noRedeclare": "off",
 				"noImplicitAnyLet": "off"
 			},
 			"a11y": {
@@ -119,12 +113,24 @@
 			},
 			"correctness": {
 				"useExhaustiveDependencies": "off"
-			},
-			"security": {
-				"noDangerouslySetInnerHtml": "off"
 			}
 		}
 	},
+	"overrides": [
+		{
+			"includes": ["**/*.spec.*", "**/*.test.*", "scripts/**"],
+			"linter": {
+				"rules": {
+					"suspicious": {
+						"noExplicitAny": "off"
+					},
+					"performance": {
+						"noDelete": "off"
+					}
+				}
+			}
+		}
+	],
 	"javascript": {
 		"formatter": {
 			"quoteStyle": "single",

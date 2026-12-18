@@ -6,7 +6,7 @@ TEVM (`tevm@2.0.0`) is a TypeScript/JavaScript Ethereum execution node and devel
 
 ## Install
 
-Requires Node.js `^20.19.0 || >=22.12.0` (`>=22.12.0` for the native `@evmts/zevm` addon; CI validates on Node 24) or any modern browser/edge runtime for WebAssembly.
+Requires Node.js `^24.0.0` (pinned in `.nvmrc` and `package.json`; published packages also support modern Node `>=22.12.0` and any modern browser/edge runtime for WebAssembly).
 
 ```sh
 pnpm add tevm viem
@@ -75,7 +75,7 @@ try {
 }
 ```
 
-`createFullClient` throws a `TypeError` if `datadir` is empty. Full-client disk options (`datadir`, `storageEngine`, `cacheMb`, `historyRetention`, `era1Dir`, `genesisAllocPath`) require the native backend and throw a `TypeError` when combined with `wasm: true`.
+`createFullClient` throws a `TypeError` if `datadir` is empty. Full-client disk options (`datadir`, `storageEngine`, `cacheMb`, `historyRetention`, `era1Dir`, `genesisAllocPath`, `allowEngineMethods`) require the native backend and throw a `TypeError` when combined with `wasm: true`.
 
 ## Consensus-verifying light client (`createLightClient`)
 
@@ -177,7 +177,7 @@ TEVM is the viem-compatible TypeScript execution node in the **[Tevm](https://te
 
 ## Repository map
 
-This repository holds the native host runtime: `packages/*`, `extensions/viem`, the `tevm` facade, `cli/`, `docs/node/` (`https://tevm.sh`), and the conformance and fuzz suites. Companion packages live in standalone repositories:
+This repository holds the native host runtime: `packages/*`, `extensions/viem`, the `tevm` facade, `cli/`, `docs/node/` (`https://node.tevm.sh` / `https://tevm.sh`), and the conformance and fuzz suites. Companion packages live in standalone repositories:
 
 | Code | Canonical repository |
 | --- | --- |

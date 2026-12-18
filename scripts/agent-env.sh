@@ -4,17 +4,32 @@
 #   source scripts/agent-env.sh
 #   bash scripts/agent-env.sh --doctor
 #   bash scripts/agent-env.sh -- node scripts/microarch-bench.mjs run
-set -euo pipefail
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  set -euo pipefail
+fi
 
+# Order lowest-priority first so each prepend puts mise shims FIRST in PATH.
 for dir in \
-  "$HOME/.local/bin" \
+  "/opt/homebrew/bin" \
   "$HOME/.bun/bin" \
-  "$HOME/.local/share/mise/shims" \
-  "/opt/homebrew/bin"; do
-  [ -d "$dir" ] && export PATH="$dir:$PATH"
+  "$HOME/.local/bin" \
+  "$HOME/.local/share/mise/shims"; do
+  if [ -d "$dir" ]; then
+    case ":$PATH:" in
+      *":$dir:"*) PATH="$dir:${PATH//:$dir:/:}" ;;
+      *) PATH="$dir:$PATH" ;;
+    esac
+  fi
 done
+export PATH
 
 if [ "${1:-}" = "--doctor" ]; then
+  missing=0
+  for req in node pnpm bun; do
+    if ! command -v "$req" >/dev/null 2>&1; then
+      missing=1
+    fi
+  done
   echo "=== TEVM Agent Environment Doctor ==="
   echo "host:       $(uname -s) $(uname -m)"
   echo "node:       $(command -v node 2>/dev/null || echo missing) ($(node -v 2>/dev/null || echo n/a))"
@@ -27,7 +42,7 @@ if [ "${1:-}" = "--doctor" ]; then
   elif [ -r /proc/sys/kernel/perf_event_paranoid ]; then
     echo "pmu:        linux-perf_event_paranoid=$(cat /proc/sys/kernel/perf_event_paranoid)"
   fi
-  exit 0
+  exit "$missing"
 fi
 
 if [ "${1:-}" = "--" ]; then
