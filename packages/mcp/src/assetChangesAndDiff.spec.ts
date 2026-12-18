@@ -16,6 +16,9 @@ describe('collectAssetChanges', () => {
 			{ address: token, topics: [transferTopic, word(a), word(b), word('1')], data: '0x' },
 			{ address: token, topics: [word('1234'), word(a), word(b)], data: word('1') },
 			{ address: token, topics: [transferTopic, word(a), word(b)], data: '0x01' },
+			{ address: token, topics: [transferTopic, word(a), word(b)], data: `0x${'z'.repeat(64)}` },
+			{ address: token, topics: [transferTopic, '0xnot-a-topic', word(b)], data: word('1') },
+			{ address: '0xbad', topics: [transferTopic, word(a), word(b)], data: word('1') },
 		]
 		expect(collectAssetChanges({ from: a, to: b, value: 3n, success: true, logs })).toEqual([
 			{

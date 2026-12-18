@@ -22,6 +22,19 @@ describe('snapshot helpers', () => {
 		expect(await withSnapshot(client, async (id) => `ran in ${id}`)).toBe('ran in 0x7')
 	})
 
+	it('rejects empty or non-string snapshot IDs before running work', async () => {
+		let ran = false
+		for (const badId of [undefined, null, '', 0, 7]) {
+			await expect(
+				withSnapshot(fakeClient({ evm_snapshot: badId }), async () => {
+					ran = true
+					return 'should not run'
+				}),
+			).rejects.toThrow(/returned no snapshot ID/)
+		}
+		expect(ran).toBe(false)
+	})
+
 	it('requires a developer account for calls without a sender', async () => {
 		await expect(defaultSender(fakeClient({ eth_accounts: [] }))).rejects.toThrow(/no developer accounts/)
 	})

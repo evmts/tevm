@@ -42,7 +42,8 @@ const restore = async (client, snapshotId, workError) => {
  * ```
  */
 export const withSnapshot = async (client, work) => {
-	const snapshotId = /** @type {string} */ (await rpc(client, 'evm_snapshot'))
+	const snapshotId = await rpc(client, 'evm_snapshot')
+	if (typeof snapshotId !== 'string' || !snapshotId) throw new Error('evm_snapshot returned no snapshot ID')
 	/** @type {T} */
 	let result
 	try {

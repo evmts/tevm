@@ -61,6 +61,7 @@ CONFIGURE = "packages/node/src/configureEngine.js"
 BODY = "packages/server/src/internal/getRequestBody.js"
 ROLLBACK = "packages/actions/src/withStorageRollback.js"
 SNAPSHOT = "packages/actions/src/withSnapshot.js"
+MCP_SNAPSHOT = "packages/mcp/src/withSnapshot.js"
 PROTOCOL_LEAN = "specs/lean/protocol/ProtocolSpec.lean"
 
 # ---------------------------------------------------------------------------
@@ -626,7 +627,7 @@ THEOREMS: Sequence[Theorem] = (
     Theorem(
         name="snapshot_revert_always_attempted_and_checked",
         title="withSnapshot returns or rethrows the callback outcome only after evm_revert answered `true`.",
-        pins=(Pin(SNAPSHOT, "withSnapshot"),),
+        pins=(Pin(SNAPSHOT, "withSnapshot"), Pin(MCP_SNAPSHOT, "withSnapshot"), Pin(MCP_SNAPSHOT, "restore")),
         declarations=bools("idValid", "runFailed", "revertThrew", "revertedTrue")
         + [
             define("ranCallback", "Bool", "idValid"),

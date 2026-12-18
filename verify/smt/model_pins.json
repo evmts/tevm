@@ -1,6 +1,8 @@
 {
   "packages/actions/src/withSnapshot.js::withSnapshot": "5bd280b90aaa69f1",
   "packages/actions/src/withStorageRollback.js::withStorageRollback": "e0a424f8c6f0bf85",
+  "packages/mcp/src/withSnapshot.js::restore": "17c48daa790009a2",
+  "packages/mcp/src/withSnapshot.js::withSnapshot": "dc6dfd394c7eaf96",
   "packages/node/src/configureEngine.js::configureEngine": "0374494b1348f45b",
   "packages/node/src/configureEngine.js::configureFork": "934e7cf5eab49aca",
   "packages/node/src/createBlockPoller.js::MAX_BLOCK_REPLAY": "125086ca7f427ff7",

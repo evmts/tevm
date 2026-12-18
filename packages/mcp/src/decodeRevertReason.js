@@ -1,6 +1,8 @@
 import { decodeErrorResult } from 'viem'
 import { toJsonValue } from './toJsonValue.js'
 
+const REVERT_HEX_RE = /^0x[0-9a-fA-F]{8,}$/
+
 /** @param {unknown} value */
 const formatArg = (value) => (value && typeof value === 'object' ? JSON.stringify(toJsonValue(value)) : String(value))
 
@@ -19,7 +21,9 @@ const formatArg = (value) => (value && typeof value === 'object' ? JSON.stringif
  * ```
  */
 export const decodeRevertReason = (returnValue, abi = []) => {
-	if (typeof returnValue !== 'string' || returnValue.length < 10) return undefined
+	if (typeof returnValue !== 'string' || returnValue.length % 2 !== 0 || !REVERT_HEX_RE.test(returnValue)) {
+		return undefined
+	}
 	try {
 		const decoded = decodeErrorResult({
 			abi: /** @type {import('viem').Abi} */ (abi),

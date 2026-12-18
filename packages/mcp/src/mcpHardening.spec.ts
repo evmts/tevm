@@ -290,6 +290,9 @@ describe('MCP compiler, TOML/symlink, JSON, ABI, and schema hardening', () => {
 		const tupleAbi = parseAbi(['error Bad((address who, uint256 amt) info)'])
 		const encoded = encodeErrorResult({ abi: tupleAbi, errorName: 'Bad', args: [{ who: ADDR, amt: 5n }] })
 		expect(decodeRevertReason(encoded, tupleAbi)).toBe(`Bad: {"who":"${ADDR}","amt":"5"}`)
+		expect(decodeRevertReason('0x08c379a', tupleAbi)).toBeUndefined()
+		expect(decodeRevertReason('0x08c379a0z', tupleAbi)).toBeUndefined()
+		expect(decodeRevertReason('not-hex-at-all', tupleAbi)).toBeUndefined()
 
 		expect(
 			netAssetChanges([

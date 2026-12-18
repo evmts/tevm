@@ -1,6 +1,8 @@
 import { getAddress } from 'viem'
 
 const transferTopic = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
+const ADDRESS_HEX_RE = /^0x[0-9a-fA-F]{40}$/
+const BYTES32_HEX_RE = /^0x[0-9a-fA-F]{64}$/
 
 /**
  * @typedef {{token: string, from: string, to: string, amount: bigint}} AssetTransfer
@@ -35,7 +37,14 @@ export const collectAssetChanges = (execution) => {
 	for (const log of execution.logs) {
 		const [topic, fromTopic, toTopic] = log.topics
 		if (log.topics.length !== 3 || topic?.toLowerCase() !== transferTopic || !fromTopic || !toTopic) continue
-		if (log.data.length !== 66) continue
+		if (
+			!ADDRESS_HEX_RE.test(log.address) ||
+			!BYTES32_HEX_RE.test(fromTopic) ||
+			!BYTES32_HEX_RE.test(toTopic) ||
+			!BYTES32_HEX_RE.test(log.data)
+		) {
+			continue
+		}
 		transfers.push({
 			token: getAddress(log.address),
 			from: getAddress(`0x${fromTopic.slice(-40)}`),

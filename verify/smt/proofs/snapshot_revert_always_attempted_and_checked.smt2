@@ -2,6 +2,8 @@
 ; withSnapshot returns or rethrows the callback outcome only after evm_revert answered `true`.
 ; State the callback changed is never left in place silently: a failed revert always throws.
 ; models: packages/actions/src/withSnapshot.js::withSnapshot
+; models: packages/mcp/src/withSnapshot.js::withSnapshot
+; models: packages/mcp/src/withSnapshot.js::restore
 ; expected: unsat (hypotheses and the negated claim have no model)
 (set-logic ALL)
 (declare-const idValid Bool)
