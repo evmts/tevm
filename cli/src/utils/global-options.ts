@@ -70,7 +70,7 @@ export function normalizeGlobalOptions(argv: string[]): NormalizedCliArguments {
 /**
  * Decide whether an action must bypass the interactive editor.
  *
- * JSON output is always direct so scripts and agents never open an editor.
+ * JSON output is always direct. Queuing and named sessions require the runner that persists state.
  *
  * @example
  * ```ts
@@ -79,5 +79,5 @@ export function normalizeGlobalOptions(argv: string[]): NormalizedCliArguments {
  * ```
  */
 export function shouldRunDirectly(options: Record<string, unknown>): boolean {
-	return options['run'] === true || options['json'] === true
+	return options['run'] === true || options['json'] === true || options['queue'] === true || Boolean(options['session'])
 }

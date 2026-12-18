@@ -28,6 +28,6 @@ export function nativeCallOptions() {
 		queue: z
 			.boolean()
 			.default(false)
-			.describe(option({ description: 'Queue a transaction for later mining' })),
+			.describe(option({ description: 'Queue in a named --session for later mining' })),
 	}
 }

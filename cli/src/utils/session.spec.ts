@@ -42,6 +42,25 @@ describe('CLI sessions', () => {
 		expect(() => parseSessionBlockNumber('0x10', 'forkBlock')).toThrow('non-negative decimal')
 	})
 
+	it('opens an uninitialized zero-height fork without rewinding its pinned root', async () => {
+		const session = {
+			version: 2 as const,
+			name: 'legacy',
+			forkUrl: 'http://localhost:8545',
+			forkBlock: '123',
+			blockNumber: '0',
+			updatedAt: '',
+		}
+		const client = {
+			getBlockNumber: async () => 123n,
+			tevmMine: async () => {
+				throw new Error('Unexpected mining during initialization')
+			},
+		}
+		await restoreSessionBlockNumber(client, session)
+		await expect(restoreSessionBlockNumber(client, { ...session, state: '0x01' })).rejects.toThrow('behind')
+	})
+
 	it('restores a persisted block height by mining the difference', async () => {
 		const calls: Array<{ blocks: number; interval: number }> = []
 		await restoreSessionBlockNumber(

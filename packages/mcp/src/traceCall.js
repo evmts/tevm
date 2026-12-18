@@ -104,12 +104,22 @@ const traceWithTracer = async (client, args, params) => {
 		tracerConfig: args.tracer === 'callTracer' ? { withLog: true } : { diffMode: args.diffMode },
 	}
 	const base = { tracer: args.tracer, ...(args.tracer === 'prestateTracer' ? { diffMode: args.diffMode } : {}) }
+	// A prestate map has no execution status. Pin both traces to the same block.
+	const block =
+		args.tracer === 'prestateTracer' ? /** @type {string} */ (await rpc(client, 'eth_blockNumber')) : 'latest'
 	try {
-		const result = /** @type {{error?: string, output?: string}} */ (
-			await rpc(client, 'debug_traceCall', [params, 'latest', config])
+		const result = await rpc(client, 'debug_traceCall', [params, block, config])
+		const frame = /** @type {{type?: string, error?: string, output?: string} | null} */ (
+			args.tracer === 'callTracer'
+				? result
+				: await rpc(client, 'debug_traceCall', [
+						params,
+						block,
+						{ tracer: 'callTracer', tracerConfig: { onlyTopCall: true } },
+					]).catch(() => null)
 		)
-		const failed = Boolean(result.error)
-		const revertReason = failed ? decodeRevertReason(result.output, args.abi) : undefined
+		const failed = typeof frame?.type === 'string' ? Boolean(frame.error) : null
+		const revertReason = failed ? decodeRevertReason(frame?.output, args.abi) : undefined
 		return { ...base, source: 'native', failed, revertReason, result }
 	} catch (error) {
 		if (!isInvalidParams(error)) throw error
@@ -122,7 +132,7 @@ const traceWithTracer = async (client, args, params) => {
 
 /**
  * Traces a contract call with the struct logger, call tracer, or prestate tracer.
- * Failing calls return their trace and decoded revert reason instead of throwing.
+ * Failing calls return their trace and decoded revert reason. A prestate trace without a matching execution status reports failed: null.
  *
  * @param {import('@tevm/memory-client').MemoryClient} client - Session client.
  * @param {TraceInput} args - Validated `evm_trace_call` input.

@@ -1,4 +1,5 @@
-import { spawn, spawnSync } from 'node:child_process'
+import { fork, spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -76,6 +77,60 @@ async function freePort() {
 }
 
 describe('CLI integration', () => {
+	it.each([true, false])(
+		'reopens a nonzero local upstream with explicit pin %s',
+		async (explicit) => {
+			const directory = mkdtempSync(path.join(tmpdir(), 'tevm-cli-fork-'))
+			const upstream = fork(new URL('../../../packages/node/fixtures/fork-server.cjs', import.meta.url), {
+				stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
+			})
+			try {
+				const [{ url }] = await once(upstream, 'message')
+				const pin = explicit ? ['--fork-block', '1'] : []
+				const run = (...args: string[]) => runCli([...args, '--json'], packageDirectory, directory)
+				expectOk(run('session', 'forked', '--fork', url, ...pin), 'session')
+				const height = () => expectOk(run('get-block-number', '--session', 'forked'), 'get-block-number')
+				expect(height()).toBe('1')
+				expectOk(run('mine', '--block-count', '2', '--session', 'forked'), 'mine')
+				expect(height()).toBe('3')
+			} finally {
+				upstream.kill('SIGTERM')
+				rmSync(directory, { recursive: true, force: true })
+			}
+		},
+		120_000,
+	)
+
+	it('preserves a queued transaction across commands until one explicit mine', () => {
+		const directory = mkdtempSync(path.join(tmpdir(), 'tevm-cli-queue-'))
+		try {
+			const run = (name: string, ...args: string[]) =>
+				expectOk(runCli([name, ...args, '--session', 'q', '--json'], packageDirectory, directory), name)
+			const balance = () => (run('get-account', '--address', testAddress) as { balance: string }).balance
+			const transfer = ['--queue', '--to', testAddress, '--value', '7']
+			expectOk(runCli(['session', 'q', '--local', '--json'], packageDirectory, directory), 'session')
+			const { txHash } = run('call', ...transfer) as { txHash: string }
+			expect(run('get-block-number')).toBe('0')
+			expect(balance()).toBe('0')
+			expect(run('get-transaction', '--hash', txHash)).toMatchObject({ hash: txHash, blockNumber: null })
+			run('mine')
+			expect(run('get-block-number')).toBe('1')
+			expect(balance()).toBe('7')
+			run('mine')
+			expect(balance()).toBe('7')
+			const oneShot = runCli(['call', ...transfer, '--local', '--json'], packageDirectory, directory)
+			expect(oneShot.error?.message).toContain('--session')
+			const conflict = runCli(
+				['call', ...transfer, '--submit', '--session', 'q', '--json'],
+				packageDirectory,
+				directory,
+			)
+			expect(conflict.error?.message).toContain('--submit')
+		} finally {
+			rmSync(directory, { recursive: true, force: true })
+		}
+	}, 120_000)
+
 	it('mutates and reads persistent local state through the public commands', () => {
 		const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-integration-'))
 		const sessions = path.join(scratch, 'sessions')
@@ -297,6 +352,21 @@ describe('CLI integration', () => {
 			error: { message: expect.stringContaining('Install typescript in the project devDependencies') },
 		})
 	}, 180_000)
+
+	it.each([
+		['--to', testAddress],
+		['--data', '0x00'],
+	])('rejects deploy %s before opening a session', (flag, value) => {
+		const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-deploy-'))
+		try {
+			const invalid = ['deploy', '--bytecode', '0x60006000f3', '--session', 'missing', flag, value, '--json']
+			const output = runCliProcess(invalid, packageDirectory, scratch)
+			expect(output.status).not.toBe(0)
+			expect(output.stderr).toContain(`unknown option '${flag}'`)
+		} finally {
+			rmSync(scratch, { recursive: true, force: true })
+		}
+	})
 
 	it('deploys and exercises contracts, filters, access lists, simulations, and multicalls', () => {
 		const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-contracts-'))

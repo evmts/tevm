@@ -7,12 +7,14 @@ import { parseCliAbi } from '../utils/parse-cli-abi.js'
 
 export const description = 'Deploy bytecode through native ZEVM; --queue defers mining'
 export const args = z.tuple([])
-export const options = z.object({
-	...nativeCallOptions(),
-	bytecode: z.string(),
-	abi: z.string().optional(),
-	args: z.string().optional(),
-})
+export const options = z
+	.object({
+		...nativeCallOptions(),
+		bytecode: z.string(),
+		abi: z.string().optional(),
+		args: z.string().optional(),
+	})
+	.omit({ to: true, data: true })
 type Props = { args: z.infer<typeof args>; options: z.infer<typeof options> }
 
 export default function Deploy({ options }: Props) {

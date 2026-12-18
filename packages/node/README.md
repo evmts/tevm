@@ -132,7 +132,7 @@ const engine = createZevmEngine({
 
 The Node.js package engine range is `^20.19.0 || >=22.12.0`. The CommonJS builds of `@tevm/node` and `@tevm/memory-client` transitively require the ESM-only `@noble/post-quantum`, so they need Node's synchronous ESM loading support. Both ESM entry points also load on Node 20.11.0. The optional ZEVM 0.1.0 dependency declares its own Node.js minimum of 22.12.0.
 
-`hardfork` and `postQuantum` reach the native addon (as `hardfork`, `enable_eip8141` and `enable_pq_precompiles`) only when you set them. For WASM, `@evmts/zevm/browser` must advertise support for explicit `hardfork`, `postQuantum`, and custom `fetch` through its `wasmBackendCapabilities` export. WASM factories with the fork capability receive `fork` in the constructor. Otherwise the wrapper sends one `anvil_reset`.
+`hardfork` and `postQuantum` reach the native addon (as `hardfork`, `enable_eip8141` and `enable_pq_precompiles`) only when you set them. TEVM recognizes the pinned `@evmts/zevm@0.2.0` WASM constructor's execution options, custom fetch and fork support. Other versions must advertise support for explicit `hardfork`, `postQuantum`, and custom `fetch` through its `wasmBackendCapabilities` export. WASM factories with the fork capability receive `fork` in the constructor. Otherwise the wrapper sends one `anvil_reset`.
 
 ## Light client
 

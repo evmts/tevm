@@ -27,8 +27,9 @@ export type SimulateParams = {
 	/** Account overrides before the first call. Full storage replacement with `state` requires V1. */
 	stateOverride?: Record<string, JsonValue>
 	/**
-	 * Collect `prestateTracer` diffs and `callTracer` output. Defaults to `true`. Traces are `null` for
-	 * multi-call `eth_simulateV1` bundles or when the backend lacks tracer support.
+	 * Include transaction diffs and call traces. Even when disabled, the snapshot fallback requests
+	 * the top call frame to retrieve mined output. Defaults to `true`. Traces are `null` for
+	 * all `eth_simulateV1` calls (the simulated child block cannot be retraced at its parent) or when the backend lacks tracer support.
 	 */
 	trace?: boolean
 }

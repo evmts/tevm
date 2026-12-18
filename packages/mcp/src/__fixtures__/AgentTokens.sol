@@ -49,3 +49,16 @@ contract Router {
         return PaddedToken(token).transfer(to, amount);
     }
 }
+
+contract PackedToken {
+    struct Entry {
+        uint8 balance;
+        uint8 flag;
+    }
+
+    mapping(address => Entry) private _accounts;
+
+    constructor() { _accounts[address(0xb0b)] = Entry(35, 1); }
+
+    function balanceOf(address account) external view returns (uint256) { return _accounts[account].balance; }
+}

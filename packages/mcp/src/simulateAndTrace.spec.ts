@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { encodeErrorResult, encodeFunctionData, parseAbi } from 'viem'
+import { encodeErrorResult, encodeFunctionData, parseAbi, toHex } from 'viem'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { compileSolidity } from './compileSolidity.js'
 import { createSessionManager } from './createSessionManager.js'
@@ -120,6 +120,50 @@ describe('evm_simulate_bundle and evm_trace_call tracers', () => {
 		expect(await balanceOf(bob)).toBe('1')
 	})
 
+	it('decodes output and reverts from the mined block, including a change of status after the parent', async () => {
+		const head = BigInt((await engine().request({ method: 'eth_blockNumber' })) as string)
+		const abi = parseAbi(['error Denied()', 'function number() returns (uint256)'])
+		const data = encodeErrorResult({ abi, errorName: 'Denied' })
+		const gate = '0x0000000000000000000000000000000000000123'
+		const logger = '0x0000000000000000000000000000000000000124'
+		const code = `0x4360${toHex(head + 1n, { size: 1 }).slice(2)}14600857005b63${data.slice(2)}6000526004601cfd`
+		await engine().request({ method: 'anvil_setCode', params: [gate, code] })
+		await engine().request({ method: 'anvil_setCode', params: [logger, '0x4360005260206000a060206000f3'] })
+		const calls = [gate, logger].map((to) => ({ to, abi, functionName: 'number', gasLimit: '100000' }))
+		const bundle = await executeTool('evm_simulate_bundle', { session, calls }, sessions)
+		const word = toHex(head + 2n, { size: 32 })
+		expect(bundle).toMatchObject({
+			results: [
+				{ status: 'reverted', blockNumber: String(head + 1n), returnData: data, revertReason: 'Denied' },
+				{
+					status: 'success',
+					blockNumber: String(head + 2n),
+					returnData: word,
+					decodedOutput: String(head + 2n),
+					logs: [{ data: word }],
+				},
+			],
+		})
+		expect(await engine().request({ method: 'eth_blockNumber' })).toBe(toHex(head))
+	})
+
+	it('keeps receipt data but omits decoded output when the mined trace is unavailable', async () => {
+		const native = engine().request.bind(engine())
+		const spy = vi
+			.spyOn(engine(), 'request')
+			.mockImplementation((payload: any) =>
+				payload.method === 'debug_traceTransaction' ? Promise.reject(new Error('unavailable')) : native(payload),
+			)
+		try {
+			const bundle: any = await executeTool('evm_simulate_bundle', { session, calls: [transfer(bob, '1')] }, sessions)
+			expect(bundle.results[0]).toMatchObject({ status: 'success', returnData: null })
+			expect(bundle.results[0].decodedOutput).toBeUndefined()
+			expect(bundle.results[0].logs).toHaveLength(1)
+		} finally {
+			spy.mockRestore()
+		}
+	})
+
 	it('stops at the first revert when asked', async () => {
 		const bundle: any = await executeTool(
 			'evm_simulate_bundle',
@@ -178,6 +222,40 @@ describe('evm_simulate_bundle and evm_trace_call tracers', () => {
 		)
 		expect(reverted).toMatchObject({ failed: true, revertReason: 'InsufficientBalance: 100, 500' })
 		expect(await balanceOf(bob)).toBe('1')
+	})
+
+	it.each([
+		{ tracer: 'callTracer' },
+		{ tracer: 'prestateTracer', diffMode: false },
+		{ tracer: 'prestateTracer', diffMode: true },
+	])('reports native ABI reverts for %j', async (options) => {
+		const call = { session, address: token, abi: tokenAbi, functionName: 'transfer', args: [bob, '500'], from: alice }
+		const trace = await executeTool('evm_trace_call', { ...call, ...options }, sessions)
+		expect(trace).toMatchObject({ source: 'native', failed: true, revertReason: 'InsufficientBalance: 100, 500' })
+	})
+
+	it('keeps prestate but reports unknown status if a matching call trace is unavailable', async () => {
+		const native = engine().request.bind(engine())
+		const blocks: string[] = []
+		const spy = vi.spyOn(engine(), 'request').mockImplementation((payload: any) => {
+			if (payload.method === 'debug_traceCall') {
+				blocks.push(payload.params[1])
+				if (payload.params[2].tracer === 'callTracer') return Promise.reject(new Error('Invalid params'))
+			}
+			return native(payload)
+		})
+		try {
+			const head = await native({ method: 'eth_blockNumber' })
+			const trace = await executeTool(
+				'evm_trace_call',
+				{ session, address: token, signature: 'totalSupply()', tracer: 'prestateTracer' },
+				sessions,
+			)
+			expect(trace).toMatchObject({ source: 'native', failed: null, result: expect.any(Object) })
+			expect(blocks).toEqual([head, head])
+		} finally {
+			spy.mockRestore()
+		}
 	})
 
 	it('returns prestate and diffMode state for touched accounts', async () => {

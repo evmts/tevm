@@ -51,7 +51,7 @@ export type ZevmEngineOptions = {
 	/** Automine defaults to true. Interval is whole seconds; zero disables the timer. */
 	mining?: { auto?: boolean; interval?: number }
 	/**
-	 * Fork upstream state into a local chain at height zero. Pin `blockNumber` for stable reads.
+	 * Fork upstream state into a local chain. ZEVM 0.2 preserves the pinned upstream height. Pin `blockNumber` for stable reads.
 	 * Native on-disk fork caching with `cacheDir` requires `@evmts/zevm` >= 0.2.0.
 	 */
 	fork?: { url: string; blockNumber?: number; cacheDir?: string }

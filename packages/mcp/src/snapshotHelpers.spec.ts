@@ -113,7 +113,7 @@ describe('dealErc20 final write', () => {
 			eth_call: () => {
 				reads += 1
 				if (reads === 1) return word(5n)
-				return reads === 2 ? writes.at(-1) : word(7n)
+				return reads <= 3 ? writes.at(-1) : word(7n)
 			},
 		}
 		const client = {
@@ -124,7 +124,7 @@ describe('dealErc20 final write', () => {
 		await expect(dealErc20(client, { token, holder, amount: '5', slot: '0' })).rejects.toThrow(
 			/but balanceOf returned 7/,
 		)
-		expect(writes).toEqual([word(4n), word(5n), word(9n)])
+		expect(writes).toEqual([`0x${'aa'.repeat(32)}`, `0x${'55'.repeat(32)}`, word(5n), word(9n)])
 		await expect(dealErc20(client, { token, holder, amount: (2n ** 256n).toString() })).rejects.toThrow(
 			/must be a uint256/,
 		)

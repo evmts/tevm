@@ -2,6 +2,7 @@ import { decodeFunctionResult, getContractAddress, toHex } from 'viem'
 import { coerceAbiValue } from './coerceAbiValue.js'
 import { compileSolidity } from './compileSolidity.js'
 import { decodeRevertReason } from './decodeRevertReason.js'
+import { defaultSender } from './defaultSender.js'
 import { resolveFunction } from './resolveFunction.js'
 import { rpc } from './rpc.js'
 import { toJsonValue } from './toJsonValue.js'
@@ -22,10 +23,11 @@ import { toJsonValue } from './toJsonValue.js'
 const runContract = async (mode, args, sessions) => {
 	const client = sessions.get(args.session)
 	const resolved = resolveFunction(args.abi, args.signature, args.functionName, args.args)
+	const from = args.from ?? (mode === 'send' ? await defaultSender(client) : undefined)
 	const call = {
 		to: args.address,
 		data: resolved.data,
-		...(args.from ? { from: args.from } : {}),
+		...(from ? { from } : {}),
 		...(args.value ? { value: BigInt(args.value) } : {}),
 		...(args.gasLimit ? { gas: BigInt(args.gasLimit) } : {}),
 	}

@@ -54,14 +54,58 @@ const openClient = async (create, isLive) => {
 }
 
 /**
+ * @typedef {{client: import('@tevm/memory-client').MemoryClient, expiresAt: number, tail?: Promise<void>, closing?: Promise<void>}} Session
+ */
+
+/**
+ * Queue one complete tool call. Always settle the tail so rejection only affects its caller.
+ * @template T
+ * @param {Session} session
+ * @param {() => Promise<T>} work
+ * @param {() => number} nextExpiry
+ */
+const enqueue = (session, work, nextExpiry) => {
+	const result = (session.tail ?? Promise.resolve()).then(work)
+	const release = () => {
+		if (session.tail !== tail) return
+		delete session.tail
+		session.expiresAt = nextExpiry()
+	}
+	const tail = result.then(release, release)
+	session.tail = tail
+	return result
+}
+
+/**
+ * Stop accepting tools immediately, keeping the client available to already queued handlers.
+ * @param {Map<string, Session>} sessions
+ * @param {string} handle
+ */
+const closeSession = async (sessions, handle) => {
+	const session = sessions.get(handle)
+	if (!session) return false
+	if (session.closing) {
+		await session.closing
+		return false
+	}
+	session.closing = (session.tail ?? Promise.resolve()).then(() => session.client.tevmClose())
+	try {
+		await session.closing
+		return true
+	} finally {
+		sessions.delete(handle)
+	}
+}
+
+/**
  * Removes and closes sessions whose idle lifetime has ended.
  *
- * @param {Map<string, {client: import('@tevm/memory-client').MemoryClient, expiresAt: number}>} sessions - Live sessions.
+ * @param {Map<string, Session>} sessions - Live sessions.
  * @param {number} currentTime - Current time in milliseconds.
  */
 const pruneExpired = (sessions, currentTime) => {
 	for (const [handle, session] of sessions) {
-		if (session.expiresAt <= currentTime) {
+		if (!session.tail && !session.closing && session.expiresAt <= currentTime) {
 			sessions.delete(handle)
 			void session.client.tevmClose().catch(() => {})
 		}
@@ -76,6 +120,7 @@ const pruneExpired = (sessions, currentTime) => {
  *   createLocal: () => Promise<{handle: string, chainId: number, blockNumber: bigint, expiresAt: string}>,
  *   createFork: (input: {url: string, blockNumber?: string, chain?: 'auto' | 'mainnet' | 'optimism' | 'base'}) => Promise<{handle: string, chainId: number, blockNumber: bigint, expiresAt: string}>,
  *   get: (handle: string) => import('@tevm/memory-client').MemoryClient,
+ *   runExclusive: <T>(handle: string, work: () => Promise<T>) => Promise<T>,
  *   close: (handle: string) => Promise<boolean>,
  *   closeAll: () => Promise<void>,
  *   size: () => number
@@ -95,7 +140,7 @@ export const createSessionManager = (options = {}) => {
 	const idleTtlMs = options.idleTtlMs ?? 30 * 60 * 1000
 	const maximumSessions = options.maximumSessions ?? 32
 	const now = options.now ?? Date.now
-	/** @type {Map<string, {client: import('@tevm/memory-client').MemoryClient, expiresAt: number}>} */
+	/** @type {Map<string, Session>} */
 	const sessions = new Map()
 
 	/** @type {Set<Promise<unknown>>} */
@@ -138,18 +183,18 @@ export const createSessionManager = (options = {}) => {
 			session.expiresAt = now() + idleTtlMs
 			return session.client
 		},
-		close: async (handle) => {
+		runExclusive: async (handle, work) => {
+			prune()
 			const session = sessions.get(handle)
-			if (!session) return false
-			sessions.delete(handle)
-			await session.client.tevmClose()
-			return true
+			if (!session) throw new Error(`Unknown or expired session handle: ${handle}`)
+			if (session.closing) throw new Error(`Session is closing: ${handle}`)
+			return enqueue(session, work, () => now() + idleTtlMs)
 		},
+		close: (handle) => closeSession(sessions, handle),
 		closeAll: async () => {
 			generation++
-			const active = Array.from(sessions.values())
-			sessions.clear()
-			await Promise.all([Promise.allSettled(pending), ...active.map(({ client }) => client.tevmClose())])
+			const active = Array.from(sessions.keys(), (handle) => closeSession(sessions, handle))
+			await Promise.all([Promise.allSettled(pending), ...active])
 		},
 		size: () => {
 			prune()

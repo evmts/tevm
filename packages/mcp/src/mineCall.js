@@ -46,8 +46,9 @@ const chooseGas = async (client, params) => {
  *
  * @param {import('@tevm/memory-client').MemoryClient} client - Session client.
  * @param {CallRequest} call - Call to execute. The sender is impersonated.
- * @returns {Promise<{transactionHash: `0x${string}`, receipt: RpcReceipt, returnData: string | undefined, callError: string | undefined}>}
- *   The mined receipt and the return or revert data observed by a preceding `eth_call`.
+ * @param {boolean} [includeTrace] Require the full call tree for trace replay.
+ * @returns {Promise<{transactionHash: `0x${string}`, receipt: RpcReceipt, returnData: string | null, callError: string | undefined, frame: unknown}>}
+ *   The receipt and transaction trace output. Null output means the backend cannot supply the frame.
  *
  * @example
  * ```js
@@ -57,19 +58,8 @@ const chooseGas = async (client, params) => {
  * const { receipt } = await withSnapshot(client, () => mineCall(client, { from, to, data }))
  * ```
  */
-export const mineCall = async (client, call) => {
+export const mineCall = async (client, call, includeTrace = false) => {
 	const params = toRpcCall(call)
-	/** @type {string | undefined} */
-	let returnData
-	/** @type {string | undefined} */
-	let callError
-	try {
-		returnData = /** @type {string} */ (await rpc(client, 'eth_call', [params, 'latest']))
-	} catch (error) {
-		const failure = /** @type {{data?: unknown, message?: string}} */ (error)
-		returnData = typeof failure.data === 'string' ? failure.data : undefined
-		callError = String(failure.message ?? error).split('\n')[0]
-	}
 	const gas = await chooseGas(client, params)
 	const fees = await prefundReplay(client, call.from, gas)
 	await rpc(client, 'anvil_impersonateAccount', [call.from])
@@ -78,6 +68,18 @@ export const mineCall = async (client, call) => {
 	await rpc(client, 'evm_mine')
 	const receipt = /** @type {RpcReceipt | null} */ (await rpc(client, 'eth_getTransactionReceipt', [transactionHash]))
 	if (!receipt) throw new Error(`Transaction ${transactionHash} was not mined`)
+	const tracerConfig = includeTrace ? { withLog: true } : { onlyTopCall: true }
+	const frame = /** @type {{type?:string,output?:string,error?:string} | null} */ (
+		await rpc(client, 'debug_traceTransaction', [transactionHash, { tracer: 'callTracer', tracerConfig }]).catch(
+			(error) => {
+				if (includeTrace) throw error
+				return null
+			},
+		)
+	)
+	// ZEVM omits the output field for empty bytes. A missing frame means the output is unknown.
+	const output = frame?.output ?? (typeof frame?.type === 'string' ? '0x' : null)
+	const returnData = typeof output === 'string' && /^0x(?:[\da-fA-F]{2})*$/.test(output) ? output : null
 	await fees.settle(receipt)
-	return { transactionHash, receipt, returnData, callError }
+	return { transactionHash, receipt, returnData, callError: frame?.error, frame }
 }

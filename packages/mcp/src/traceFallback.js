@@ -35,7 +35,7 @@ const touchedState = async (client, call, params) => {
  * @param {import('@tevm/memory-client').MemoryClient} client - Session client.
  * @param {import('./mineCall.js').CallRequest} call - Call request with a resolved sender.
  * @param {{tracer: 'callTracer' | 'prestateTracer', diffMode: boolean, params: Record<string, string>}} options - Tracer and JSON-RPC call object.
- * @returns {Promise<{result: unknown, failed: boolean, returnData: string | undefined}>} The tracer-shaped result.
+ * @returns {Promise<{result: unknown, failed: boolean, returnData: string | null}>} The tracer-shaped result.
  *
  * @example
  * ```js
@@ -49,14 +49,10 @@ export const traceFallback = async (client, call, options) => {
 	const pre = touched ? await readAccountState(client, touched) : undefined
 	return withSnapshot(client, async () => {
 		await rpc(client, 'anvil_dropAllTransactions')
-		const mined = await mineCall(client, call)
+		const mined = await mineCall(client, call, options.tracer === 'callTracer')
 		const failed = mined.receipt.status !== '0x1'
 		if (options.tracer === 'callTracer') {
-			const result = await rpc(client, 'debug_traceTransaction', [
-				mined.transactionHash,
-				{ tracer: 'callTracer', tracerConfig: { withLog: true } },
-			])
-			return { result, failed, returnData: mined.returnData }
+			return { result: mined.frame, failed, returnData: mined.returnData }
 		}
 		if (!touched || !pre) throw new Error('prestateTracer requires touched state')
 		if (!options.diffMode) return { result: pre, failed, returnData: mined.returnData }

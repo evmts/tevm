@@ -2,7 +2,8 @@ import { createMemoryClient } from '@tevm/memory-client'
 import type { UseActionOptions } from '../hooks/useAction.js'
 import type { CliActionOptions, CliClient } from './action-types.js'
 import { isViemAction, loadViemClient } from './clients.js'
-import { readSession, restoreSessionBlockNumber, writeSession } from './session.js'
+import { lockSession, readSession, restoreSessionBlockNumber, writeSession } from './session.js'
+import { restoreSessionTransactions, saveSessionTransactions } from './session-transactions.js'
 
 type Action<TParams, TResult> = Pick<
 	UseActionOptions<TParams, TResult>,
@@ -21,10 +22,27 @@ async function pinForkBlock(rpcUrl: string) {
 
 /** Execute a CLI action with the selected RPC client and persist a named session on success. */
 export async function executeDirectAction<TParams, TResult>(
-	{ actionName, createParams, executeAction }: Action<TParams, TResult>,
+	action: Action<TParams, TResult>,
 	options: CliActionOptions,
 ) {
 	const sessionName = nonempty(options['session'])
+	const queue = options['queue'] === true
+	if (queue && !sessionName) throw new Error('--queue requires a named --session for later mining')
+	if (queue && options['submit']) throw new Error('--queue cannot be combined with --submit')
+	const release = sessionName ? await lockSession(sessionName) : undefined
+	try {
+		return await runAction(action, options, queue, sessionName)
+	} finally {
+		release?.()
+	}
+}
+
+async function runAction<TParams, TResult>(
+	{ actionName, createParams, executeAction }: Action<TParams, TResult>,
+	options: CliActionOptions,
+	queue: boolean,
+	sessionName: string | undefined,
+) {
 	const session = sessionName ? readSession(sessionName) : undefined
 	if (sessionName && !session) {
 		throw new Error(`Session "${sessionName}" does not exist; create it with tevm session ${sessionName} --local`)
@@ -39,16 +57,21 @@ export async function executeDirectAction<TParams, TResult>(
 	}
 
 	const forkBlock = session?.forkBlock || (session && rpcUrl ? await pinForkBlock(rpcUrl) : undefined)
-	const client = createMemoryClient(
-		rpcUrl ? { fork: { url: rpcUrl, ...(forkBlock ? { blockNumber: Number(forkBlock) } : {}) } } : {},
-	)
+	const pending = session?.pendingTransactions ?? []
+	const client = createMemoryClient({
+		...(rpcUrl ? { fork: { url: rpcUrl, ...(forkBlock ? { blockNumber: Number(forkBlock) } : {}) } } : {}),
+		...(queue || pending.length ? { mining: { auto: false } } : {}),
+	})
 	try {
 		await client.tevmReady()
 		if (session?.state) await client.tevmLoadState(session.state)
 		if (session) await restoreSessionBlockNumber(client, session)
+		await restoreSessionTransactions(client, pending)
 		const result = await executeAction(client as unknown as CliClient, await createParams(options))
 		if (session) {
+			const pendingTransactions = await saveSessionTransactions(client, pending)
 			writeSession({
+				...(pendingTransactions.length ? { pendingTransactions } : {}),
 				version: 2,
 				name: session.name,
 				...(rpcUrl ? { forkUrl: rpcUrl } : {}),

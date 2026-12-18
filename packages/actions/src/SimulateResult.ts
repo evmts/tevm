@@ -29,7 +29,10 @@ export type AssetChange = {
 /** Decoded call result or revert details. */
 export type SimulateCallResult = {
 	success: boolean
-	returnData: Hex
+	/** Return or revert bytes. Null when the mined transaction cannot be traced. */
+	returnData: Hex | null
+	/** True if the snapshot fallback rejected the preflight and did not submit the call. */
+	preflight?: true
 	/** Decoded return value when the call supplied `abi` and `functionName`. */
 	result?: unknown
 	gasUsed: bigint
