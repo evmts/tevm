@@ -108,6 +108,37 @@ describe('createNativeBackend', () => {
 		expect(plain.log.configs).toHaveLength(1)
 	})
 
+	it('falls back to synchronous rpc when rpcAsync rejects as unsupported by the native binary', async () => {
+		const { NativeNode, log } = fakeNativeNode()
+		class FallbackNativeNode extends NativeNode {
+			constructor(config: NativeNodeConfig) {
+				super(config)
+				this.rpcAsync = async () => {
+					log.async++
+					throw new Error('ZEVM addon does not support rpcAsync; rebuild the native addon')
+				}
+			}
+		}
+		const backend = createNativeBackend(FallbackNativeNode, { chain_id: 1 })
+		expect(JSON.parse((await backend.rpc(chainIdRequest))!).result).toBe('0x7a69')
+		expect(JSON.parse((await backend.rpc(chainIdRequest))!).result).toBe('0x7a69')
+		expect(log).toMatchObject({ async: 1, sync: 2 })
+		backend.close()
+	})
+
+	it('preserves full-client path/IO errors without misattributing them to hardfork/postQuantum', () => {
+		const { NativeNode, log } = fakeNativeNode({
+			accepts: (config) => {
+				if ('genesis_alloc_path' in config) throw new Error('failed to open genesis file: ENOENT')
+				return true
+			},
+		})
+		expect(() => createNativeBackend(NativeNode, { genesis_alloc_path: '/nonexistent/genesis.json' })).toThrow(
+			/failed to open genesis file: ENOENT/,
+		)
+		expect(log.configs).toHaveLength(1)
+	})
+
 	it('drives the real @evmts/zevm addon', async () => {
 		const backend = createNativeBackend(RealNativeNode, { chain_id: 10 })
 		expect(JSON.parse((await backend.rpc(chainIdRequest))!).result).toBe('0xa')

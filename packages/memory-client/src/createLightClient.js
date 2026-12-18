@@ -13,10 +13,13 @@ const CHAINS = { mainnet, sepolia, holesky, hoodi }
  *   created: Promise<import('@tevm/node').ZevmLightBackend>
  *   ready: Promise<import('@tevm/node').ZevmLightBackend>
  *   closeLight: () => Promise<void>
+ *   ensureOpen: () => void
  *   isSyncPending: () => boolean
  * }}
  */
 const startBackend = (options) => {
+	if (options === null || typeof options !== 'object' || Array.isArray(options))
+		throw new TypeError('createLightClient requires an options object')
 	const { chain: _chain, name: _name, key: _key, backend, autoSync, ...lightOptions } = options
 	if (autoSync !== undefined && typeof autoSync !== 'boolean') throw new TypeError('autoSync must be a boolean')
 	const created =
@@ -26,17 +29,24 @@ const startBackend = (options) => {
 					autoSync: false,
 				})
 			: Promise.resolve(backend)
+	let closed = false
+	const ensureOpen = () => {
+		if (closed) throw new Error('engine is closed')
+	}
 	/** @type {Promise<void> | undefined} */
 	let closing
-	const closeLight = () =>
-		(closing ??= created.then(
+	const closeLight = () => {
+		closed = true
+		return (closing ??= created.then(
 			(light) => light.close(),
 			() => {},
 		))
+	}
 	let syncPending = autoSync ?? backend === undefined
 	const ready = syncPending
 		? created
 				.then(async (light) => {
+					ensureOpen()
 					try {
 						await light.sync()
 					} catch (error) {
@@ -44,6 +54,7 @@ const startBackend = (options) => {
 						await closeLight().catch(() => {})
 						throw error
 					}
+					ensureOpen()
 					return light
 				})
 				.finally(() => {
@@ -52,7 +63,7 @@ const startBackend = (options) => {
 		: created
 	// Failures surface through requests and tevmReady, never as an unhandled rejection.
 	ready.catch(() => {})
-	return { created, ready, closeLight, isSyncPending: () => syncPending }
+	return { created, ready, closeLight, ensureOpen, isSyncPending: () => syncPending }
 }
 
 /**
@@ -80,9 +91,10 @@ const startBackend = (options) => {
  * await client.tevmClose()
  */
 export function createLightClient(options) {
-	const { created, ready, closeLight, isSyncPending } = startBackend(options)
+	const { created, ready, closeLight, ensureOpen, isSyncPending } = startBackend(options)
 	const engine = createZevmEngine({ backend: { rpc: async (json) => (await ready).rpc(json), close: closeLight } })
-	const chain = options.chain ?? CHAINS[options.network ?? 'mainnet']
+	const network = options.network ?? 'mainnet'
+	const chain = options.chain ?? (Object.hasOwn(CHAINS, network) ? CHAINS[network] : undefined)
 	return createClient({
 		chain,
 		name: options.name ?? 'TEVM light client',
@@ -93,15 +105,24 @@ export function createLightClient(options) {
 		.extend(publicActions)
 		.extend(() => ({
 			tevmReady: async () => {
-				await engine.ready()
-				await ready
+				ensureOpen()
+				await Promise.all([engine.ready(), ready])
+				ensureOpen()
 			},
 			tevmClose: async () => {
 				// A request awaiting first sync can hold the engine queue until the backend aborts sync.
 				const abortSync = isSyncPending() ? closeLight() : undefined
 				await Promise.all([abortSync, engine.close()])
 			},
-			tevmLightSync: async () => (await created).sync(),
-			tevmLightStatus: async () => (await created).status(),
+			tevmLightSync: async () => {
+				const light = await created
+				ensureOpen()
+				return light.sync()
+			},
+			tevmLightStatus: async () => {
+				const light = await created
+				ensureOpen()
+				return light.status()
+			},
 		}))
 }

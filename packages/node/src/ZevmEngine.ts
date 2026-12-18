@@ -7,7 +7,7 @@ import type { ZevmWasmSource } from './ZevmWasmOptions.js'
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
 
 /** An EIP-1193 request sent to the native node. */
-export type EngineRequest = { method: string; params?: JsonValue[] }
+export type EngineRequest = { method: string; params?: readonly JsonValue[] | { readonly [key: string]: JsonValue } }
 
 /**
  * Minimal pluggable JSON-RPC backend for a ZEVM engine.
@@ -104,13 +104,7 @@ export type ZevmEngineOptions = {
 	consoleLog?: boolean | ConsoleLogHandler
 }
 
-/**
- * Serialized access to a ZEVM or pluggable WASM JSON-RPC dispatcher.
- * `request` returns an RPC result or throws a structured error. `rpc` accepts
- * raw JSON, including batches and notifications, and returns the wire response.
- * Events: `request`, `response`, `block`, `consoleLog` (when enabled), `error`, `close`. Close releases backend state.
- * `events` is a zero-dependency emitter, not a `node:events` `EventEmitter`.
- */
+/** Resolved post-quantum hardfork and feature flag configuration for an engine. */
 export type ResolvedPostQuantumConfig = {
 	/** Normalized selector, or 'auto' when the backend chooses the active hardfork. */
 	readonly hardfork: string
@@ -118,6 +112,13 @@ export type ResolvedPostQuantumConfig = {
 	readonly enablePqPrecompiles: boolean
 }
 
+/**
+ * Serialized access to a ZEVM or pluggable WASM JSON-RPC dispatcher.
+ * `request` returns an RPC result or throws a structured error. `rpc` accepts
+ * raw JSON, including batches and notifications, and returns the wire response.
+ * Events: `request`, `response`, `block`, `consoleLog` (when enabled), `error`, `close`. Close releases backend state.
+ * `events` is a zero-dependency emitter, not a `node:events` `EventEmitter`.
+ */
 export type ZevmEngine = {
 	events: EngineEventEmitter<ZevmEngineEvents>
 	readonly postQuantum: ResolvedPostQuantumConfig

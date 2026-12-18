@@ -783,13 +783,14 @@ test('directed trace: nested snapshots, id reuse, latch and close', async () => 
 			ops,
 		})),
 	)
-	// Line 0 is `init`, so operation `n` is line `n + 1`.
+	// Line 0 is `init`, so operation `n` is line `n + 1`. `mine` at op 4 triggers the first drain (id 6),
+	// which clears the unsupported latch before the later `call` operations run.
 	assert.deepEqual(observable(runOracle(directed).get('d1unsupported')).slice(9, 23), [
-		'ok:true 9 0 0',
-		'ok:false 10 0 0',
+		'ok:true 10 0 0',
 		'ok:false 11 0 0',
-		'ok:"0x4" 12 0 0',
-		'ok:"0x" 13,14d 0 0',
+		'ok:false 12 0 0',
+		'ok:"0x4" 13 0 0',
+		'ok:"0x" 14 0 0',
 		'err:-32602 15 0 0',
 		'ok:"0x" 16 0 0',
 		'ok:true 17 0 0',

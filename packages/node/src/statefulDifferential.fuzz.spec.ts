@@ -268,6 +268,34 @@ const INTERNAL_ERROR: Outcome = { error: { code: -32603, message: 'Internal erro
 const METHOD_NOT_FOUND: Outcome = { error: { code: -32601, message: 'Method not found' } }
 const reverted = (data: string): Outcome => ({ error: { code: 3, message: 'execution reverted', data: `0x${data}` } })
 
+/**
+ * Probe the installed native addon's insufficient-funds error shape once so the reference model
+ * stays accurate across both `@evmts/zevm` 0.2.x (`-32603`) and 0.3.x (`-32000`).
+ */
+const probeInsufficientFundsError = async (): Promise<Outcome> => {
+	const probe = createZevmEngine({ chainId: 31337 })
+	const unfunded = '0x000000000000000000000000000000000000dead'
+	try {
+		await probe.request({ method: 'anvil_impersonateAccount', params: [unfunded] })
+		const raw = await probe.rpc(
+			JSON.stringify({
+				jsonrpc: '2.0',
+				id: 1,
+				method: 'eth_sendTransaction',
+				params: [{ from: unfunded, to: unfunded, value: '0x1', gas: '0x5208', gasPrice: q(GAS_PRICE) }],
+			}),
+		)
+		const parsed = raw ? (JSON.parse(raw) as { error?: { code: number; message: string } }) : undefined
+		if (parsed?.error && typeof parsed.error.code === 'number' && typeof parsed.error.message === 'string') {
+			return { error: { code: parsed.error.code, message: parsed.error.message } }
+		}
+		return INTERNAL_ERROR
+	} finally {
+		await probe.close()
+	}
+}
+const INSUFFICIENT_FUNDS_ERROR: Outcome = await probeInsufficientFundsError()
+
 const cloneState = (state: State): State => ({
 	block: state.block,
 	accounts: new Map(
@@ -524,7 +552,7 @@ class Model {
 		const value = BigInt(tx.value)
 		const gasLimit = BigInt(tx.gas)
 		// Admission requires the full up-front cost; a rejected transaction changes nothing.
-		if (sender.balance < value + gasLimit * GAS_PRICE) return INTERNAL_ERROR
+		if (sender.balance < value + gasLimit * GAS_PRICE) return INSUFFICIENT_FUNDS_ERROR
 		const nonce = sender.nonce
 		sender.nonce += 1n
 		this.state.block += 1n

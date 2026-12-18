@@ -15,6 +15,12 @@ import { traceSimulateCall } from './traceSimulateCall.js'
 function prepareCall({ to, from, data, value, gas, abi, functionName, args }, defaultFrom) {
 	const sender = from ?? defaultFrom
 	if (sender === undefined) throw new Error('No accounts available. Supply a from address for each call.')
+	if (data === undefined) {
+		if ((abi !== undefined) !== (functionName !== undefined))
+			throw new TypeError('Both abi and functionName are required when encoding calldata')
+		if (args !== undefined && (abi === undefined || functionName === undefined))
+			throw new TypeError('args requires both abi and functionName')
+	}
 	const encoded =
 		abi !== undefined && functionName !== undefined && data === undefined
 			? encodeFunctionData(/** @type {import('viem').EncodeFunctionDataParameters} */ ({ abi, functionName, args }))
@@ -54,7 +60,7 @@ function toCallResult({ abi, functionName, args }, { error, ...outcome }) {
  * @returns {Promise<import('./SimulateOutcome.js').SimulateOutcome[]>}
  */
 async function execute(client, calls, { blockTag: block = 'latest', stateOverride, trace = true }) {
-	const blockTag = /^0x[\da-fA-F]+$/.test(block) ? toHex(BigInt(block)) : block
+	const blockTag = /^0x[\da-fA-F]{1,63}$/.test(block) ? toHex(BigInt(block)) : block
 	const overrides = stateOverride === undefined ? undefined : normalizeStateOverride(stateOverride)
 	const outcomes = await simulateWithSimulateV1(client, calls, blockTag, overrides)
 	if (outcomes === undefined) {

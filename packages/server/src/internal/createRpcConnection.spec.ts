@@ -27,7 +27,8 @@ it('polls only active subscriptions, isolates failed filters and emits syncing c
 		request: async ({ method, params }: EngineRequest) => {
 			if (method === 'eth_newPendingTransactionFilter') return String(++filters)
 			if (method === 'eth_syncing') return syncing
-			if (method === 'eth_getFilterChanges' && params?.[0] === '1') throw new Error('filter expired')
+			const firstParam = Array.isArray(params) ? params[0] : undefined
+			if (method === 'eth_getFilterChanges' && firstParam === '1') throw new Error('filter expired')
 			if (method === 'eth_getFilterChanges') return ['0xab']
 			return true
 		},
@@ -104,7 +105,7 @@ it('caps live subscriptions per connection with error -32005, counting installs 
 	const engine = {
 		rpc: async () => null,
 		request: async ({ method, params }: EngineRequest) => {
-			if (method === 'eth_uninstallFilter') uninstalled.push(params?.[0])
+			if (method === 'eth_uninstallFilter') uninstalled.push(Array.isArray(params) ? params[0] : undefined)
 			// Yield, so concurrent eth_subscribe calls overlap while their filters install.
 			await Promise.resolve()
 			return method === 'eth_newBlockFilter' ? `0xf${++filters}` : true
@@ -172,9 +173,10 @@ it('drops a subscription whose filter the backend no longer knows instead of pol
 		request: async ({ method, params }: EngineRequest) => {
 			if (method === 'eth_newPendingTransactionFilter') return `0xf${++filters}`
 			if (method !== 'eth_getFilterChanges') return true
-			polls.push(params?.[0])
-			if (params?.[0] === '0xf1') throw Object.assign(new Error('filter not found'), { code: -32000 })
-			if (params?.[0] === '0xf2') throw new Error('backend busy')
+			const firstParam = Array.isArray(params) ? params[0] : undefined
+			polls.push(firstParam)
+			if (firstParam === '0xf1') throw Object.assign(new Error('filter not found'), { code: -32000 })
+			if (firstParam === '0xf2') throw new Error('backend busy')
 			return ['0xab']
 		},
 	}
@@ -201,6 +203,108 @@ it('drops a subscription whose filter the backend no longer knows instead of pol
 			if (method === 'eth_getFilterChanges') throw { shortMessage: 'Filter 0xf4 not found' }
 			return true
 		}
+		await vi.advanceTimersByTimeAsync(50)
+		expect(vi.getTimerCount()).toBe(0)
+	} finally {
+		await conn.close()
+		vi.useRealTimers()
+	}
+})
+
+it('delivers batch eth_subscribe responses before notifications, retries failed newHeads and uninstalls, and enforces maxBatchSize', async () => {
+	vi.useFakeTimers()
+	let failBlockOnce = true
+	let failUninstallOnce = true
+	let uninstalled = 0
+	const engine = {
+		rpc: async (json: string) => {
+			const batch = JSON.parse(json) as Array<{ id: number; method: string }>
+			await new Promise((resolve) => setTimeout(resolve, 60))
+			return JSON.stringify(batch.map((item) => ({ jsonrpc: '2.0', id: item.id, result: '0x1' })))
+		},
+		request: async ({ method, params }: EngineRequest) => {
+			if (method === 'eth_newBlockFilter') return '0xf1'
+			if (method === 'eth_getFilterChanges') return ['0xdead', '0xbeef']
+			if (method === 'eth_getBlockByHash') {
+				const hash = Array.isArray(params) ? params[0] : undefined
+				if (hash === '0xdead' && failBlockOnce) {
+					failBlockOnce = false
+					throw new Error('transient lookup error')
+				}
+				if (hash === '0xbeef') return null
+				return { hash: '0xdead', number: '0x1' }
+			}
+			if (method === 'eth_uninstallFilter') {
+				if (failUninstallOnce) {
+					failUninstallOnce = false
+					throw Object.assign(new Error('transient uninstall'), { code: -32603 })
+				}
+				uninstalled++
+				return true
+			}
+			return true
+		},
+	}
+	const sent: unknown[] = []
+	const conn = createRpcConnection(engine, (json) => sent.push(JSON.parse(json)), { maxBatchSize: 2 })
+	try {
+		const batchPromise = conn.rpc(
+			JSON.stringify([
+				{ jsonrpc: '2.0', id: 1, method: 'eth_subscribe', params: ['newHeads'] },
+				{ jsonrpc: '2.0', id: 2, method: 'eth_blockNumber' },
+			]),
+		)
+		await vi.advanceTimersByTimeAsync(100)
+		await batchPromise
+		// The batch response must arrive BEFORE any eth_subscription notification.
+		expect(sent[0]).toEqual([
+			{ jsonrpc: '2.0', id: 1, result: '0x1' },
+			{ jsonrpc: '2.0', id: 2, result: '0x1' },
+		])
+		// First poll fails transiently on 0xdead (keeping it queued); second poll delivers 0xdead and skips null 0xbeef.
+		await vi.advanceTimersByTimeAsync(50)
+		expect(sent).toHaveLength(1)
+		await vi.advanceTimersByTimeAsync(50)
+		expect(sent).toHaveLength(2)
+		expect(sent[1]).toEqual({
+			jsonrpc: '2.0',
+			method: 'eth_subscription',
+			params: { subscription: '0x1', result: { hash: '0xdead', number: '0x1' } },
+		})
+		// Failed eth_unsubscribe queues filter in retiring and retries on the next poll tick.
+		await conn.rpc(JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'eth_unsubscribe', params: ['0x1'] }))
+		expect(uninstalled).toBe(0)
+		await vi.advanceTimersByTimeAsync(50)
+		expect(uninstalled).toBe(1)
+		expect(vi.getTimerCount()).toBe(0)
+		// Oversized batch is rejected cleanly.
+		await conn.rpc(JSON.stringify([1, 2, 3]))
+		expect(sent.at(-1)).toMatchObject({ error: { code: -32600 } })
+	} finally {
+		await conn.close()
+		vi.useRealTimers()
+	}
+})
+
+it('rethrows engine-closed faults during subscription dispatch and stops polling when engine closes', async () => {
+	vi.useFakeTimers()
+	let closed = false
+	const engine = {
+		rpc: async () => null,
+		request: async ({ method }: EngineRequest) => {
+			if (closed) throw new Error('engine is closed')
+			if (method === 'eth_newBlockFilter') return '0xf1'
+			return []
+		},
+	}
+	const conn = createRpcConnection(engine, () => {})
+	try {
+		await conn.rpc(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_subscribe', params: ['newHeads'] }))
+		expect(vi.getTimerCount()).toBe(1)
+		closed = true
+		await expect(
+			conn.rpc(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'eth_subscribe', params: ['newHeads'] })),
+		).rejects.toThrow('engine is closed')
 		await vi.advanceTimersByTimeAsync(50)
 		expect(vi.getTimerCount()).toBe(0)
 	} finally {

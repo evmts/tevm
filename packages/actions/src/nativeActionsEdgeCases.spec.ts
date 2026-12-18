@@ -175,6 +175,35 @@ describe('native @tevm/actions edge cases', () => {
 		}
 	})
 
+	it('validates tevmDeploy, tevmCall transaction options, tevmSetAccount rejections, and tevmGetAccount responses', async () => {
+		const engine = createZevmEngine()
+		try {
+			await expect(tevmDeploy(engine, { bytecode: RETURN_42_RUNTIME, to: TARGET } as never)).rejects.toThrow(
+				'cannot accept `to`',
+			)
+			await expect(
+				tevmDeploy(engine, { bytecode: RETURN_42_RUNTIME, code: RETURN_42_RUNTIME } as never),
+			).rejects.toThrow('cannot accept runtime `code`')
+			await expect(
+				tevmCall(engine, { to: TARGET, stateOverride: { [TARGET]: { balance: '0x1' } }, addToMempool: true }),
+			).rejects.toThrow('State overrides require a simulated call')
+			await expect(tevmCall(engine, { to: TARGET, blockTag: '0x0', addToBlockchain: true })).rejects.toThrow(
+				'blockTag overrides require a simulated call',
+			)
+			const rejectingClient = {
+				request: async ({ method }: { method: string }) => (method.startsWith('anvil_set') ? false : null),
+			}
+			await expect(tevmSetAccount(rejectingClient, { address: TARGET, balance: 1n })).rejects.toThrow(
+				'anvil_setBalance rejected update',
+			)
+			await expect(tevmGetAccount(rejectingClient, { address: TARGET })).rejects.toThrow(
+				'zevm_getAccount returned a non-object response',
+			)
+		} finally {
+			await engine.close()
+		}
+	})
+
 	it('deploys initcode and decodes ABI-typed contract reads via tevmContract', async () => {
 		const engine = createZevmEngine()
 		try {

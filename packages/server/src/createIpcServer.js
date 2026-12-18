@@ -3,48 +3,94 @@ import { StringDecoder } from 'node:string_decoder'
 import { createRpcConnection } from './internal/createRpcConnection.js'
 import { createJsonRpcFrameExtractor } from './internal/extractJsonRpcFrames.js'
 import { getMaxSubscriptions } from './internal/getMaxSubscriptions.js'
+import { validateServerLimit } from './internal/validateLimit.js'
+
+/** Maximum unread frames queued per IPC connection before closing for backpressure. */
+const DEFAULT_MAX_PENDING_FRAMES = 1024
+
+/** Maximum buffered outbound bytes per IPC socket before closing stalled peers. */
+const DEFAULT_MAX_WRITABLE_BYTES = 16 * 1024 * 1024
 
 /** Create an IPC server supporting native RPC and connection-scoped subscriptions.
  * @param {import('./Client.js').Client} client
  * @param {import('node:net').ServerOpts} [options]
- * @param {{maxMessageSize?: number; maxSubscriptions?: number}} [limits] `maxSubscriptions` caps live
+ * @param {{maxMessageSize?: number; maxBatchSize?: number; maxSubscriptions?: number}} [limits] `maxSubscriptions` caps live
  * `eth_subscribe` subscriptions per connection (default 256, or `Infinity` for no cap).
- * @throws {RangeError} If the subscription cap is neither a non-negative integer nor `Infinity`.
+ * @throws {RangeError} If any numeric limit option is invalid.
  * @returns {import('node:net').Server}
  */
 export function createIpcServer(client, options = {}, limits = {}) {
 	const maxSubscriptions = getMaxSubscriptions(limits.maxSubscriptions)
-	const maxMessageSize = limits.maxMessageSize ?? 1024 * 1024
-	return createServer(options, (socket) => {
-		socket.on('error', () => socket.destroy())
+	const maxMessageSize = validateServerLimit('maxMessageSize', limits.maxMessageSize, 1024 * 1024, { min: 1 })
+	const maxBatchSize = validateServerLimit('maxBatchSize', limits.maxBatchSize, Number.POSITIVE_INFINITY, {
+		allowInfinity: true,
+	})
+	/** @type {Set<import('node:net').Socket>} */
+	const sockets = new Set()
+	/** @type {Set<Promise<void>>} */
+	const cleanups = new Set()
+	const server = createServer(options, (socket) => {
+		sockets.add(socket)
+		let aborted = false
+		let pending = 0
+		const abort = () => {
+			aborted = true
+			if (!socket.destroyed) socket.destroy()
+		}
+		socket.on('error', abort)
 		const decoder = new StringDecoder('utf8')
 		const extractor = createJsonRpcFrameExtractor()
 		let queue = Promise.resolve()
 		const connection = createRpcConnection(
 			client.transport.tevm,
 			(json) => {
-				if (!socket.destroyed) socket.write(`${json}\n`)
+				if (aborted || socket.destroyed) return
+				if (socket.writableLength > DEFAULT_MAX_WRITABLE_BYTES) return abort()
+				socket.write(`${json}\n`)
 			},
-			{ maxSubscriptions },
+			{ maxSubscriptions, maxBatchSize },
 		)
 		socket.on('data', (data) => {
+			if (aborted) return
 			// The limit applies to each frame and to the unframed remainder, not to a
 			// chunk that carries many complete small frames.
 			const frames = extractor.push(decoder.write(data))
 			if (
-				Buffer.byteLength(extractor.remaining(), 'utf8') > maxMessageSize ||
+				extractor.remainingBytes() > maxMessageSize ||
 				frames.some((frame) => Buffer.byteLength(frame, 'utf8') > maxMessageSize)
 			)
-				return void socket.destroy()
-			for (const frame of frames)
+				return abort()
+			for (const frame of frames) {
+				if (aborted) return
+				if (pending >= DEFAULT_MAX_PENDING_FRAMES) return abort()
+				pending++
 				queue = queue
-					.then(() => connection.rpc(frame))
-					.catch(() => {
-						socket.destroy()
+					.then(() => (aborted ? undefined : connection.rpc(frame)))
+					.catch(abort)
+					.finally(() => {
+						pending--
 					})
+			}
 		})
-		socket.on('close', () => {
-			void queue.finally(() => connection.close())
-		})
+		const cleanup = new Promise((resolve) =>
+			socket.once('close', () => {
+				aborted = true
+				sockets.delete(socket)
+				resolve(undefined)
+			}),
+		)
+			.then(() => queue)
+			.then(() => connection.close())
+			.catch(() => {})
+		cleanups.add(cleanup)
+		void cleanup.finally(() => cleanups.delete(cleanup))
 	})
+	const closeServer = server.close.bind(server)
+	server.close = (callback) => {
+		for (const socket of sockets) socket.destroy()
+		return closeServer((error) => {
+			void Promise.allSettled(cleanups).then(() => callback?.(error))
+		})
+	}
+	return server
 }

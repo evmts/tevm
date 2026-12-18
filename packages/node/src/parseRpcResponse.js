@@ -14,13 +14,14 @@ import { NativeRpcError } from './NativeRpcError.js'
  * parseRpcResponse('{"jsonrpc":"2.0","id":1,"result":"0x1"}', 1) // '0x1'
  */
 export const parseRpcResponse = (json, expectedId) => {
-	const response = JSON.parse(/** @type {string} */ (json))
+	if (typeof json !== 'string') throw new Error('backend returned an invalid JSON-RPC response')
+	const response = JSON.parse(json)
 	if (response === null || typeof response !== 'object' || Array.isArray(response))
 		throw new Error('backend returned an invalid JSON-RPC response')
 	if (response.jsonrpc !== '2.0')
 		throw new Error('backend returned an invalid JSON-RPC response: jsonrpc must be "2.0"')
-	const hasResult = 'result' in response
-	const hasError = 'error' in response
+	const hasResult = Object.hasOwn(response, 'result')
+	const hasError = Object.hasOwn(response, 'error')
 	if (response.id !== expectedId && !(response.id === null && hasError && !hasResult))
 		throw new Error(
 			`backend returned a JSON-RPC response with id ${JSON.stringify(response.id)} for request id ${expectedId}`,

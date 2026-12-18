@@ -1,4 +1,71 @@
 import { getRequestBody } from './internal/getRequestBody.js'
+import { validateServerLimit } from './internal/validateLimit.js'
+
+const ENGINE_UNAVAILABLE_BODY = JSON.stringify({
+	jsonrpc: '2.0',
+	id: null,
+	error: { code: -32603, message: 'Native engine unavailable' },
+})
+
+/** @param {import('node:http').ServerResponse} res */
+const canWriteResponse = (res) => !res.headersSent && !res.writableEnded && !res.destroyed
+
+/**
+ * Close the request socket after flushing an oversized 413 rejection so Node does not drain
+ * an unbounded unread body over a keep-alive connection.
+ * @param {import('node:http').IncomingMessage} req
+ * @param {import('node:http').ServerResponse} res
+ */
+const sendOversized = (req, res) => {
+	if (!canWriteResponse(res)) return
+	res.writeHead(413, { Connection: 'close' }).end(() => {
+		if (typeof req.destroy === 'function') req.destroy()
+	})
+}
+
+/**
+ * Read the request body under an explicit total deadline so byte-trickling (Slowloris) cannot
+ * hold connections open past `requestTimeout`, and clear the timer before RPC execution runs.
+ * @param {import('node:http').IncomingMessage} req
+ * @param {number} maxBodySize
+ * @param {number} requestTimeout
+ */
+const readBoundedBody = async (req, maxBodySize, requestTimeout) => {
+	/** @type {ReturnType<typeof setTimeout> | undefined} */
+	let timer
+	if (Number.isFinite(requestTimeout)) {
+		if (typeof req.setTimeout === 'function') req.setTimeout(requestTimeout, () => req.destroy())
+		if (typeof req.destroy === 'function') {
+			timer = setTimeout(() => req.destroy(), requestTimeout)
+			timer.unref?.()
+		}
+	}
+	try {
+		return await getRequestBody(req, { maxBodySize })
+	} finally {
+		if (timer !== undefined) clearTimeout(timer)
+	}
+}
+
+/**
+ * Check whether a JSON batch body exceeds `maxBatchSize`.
+ * @param {string} body
+ * @param {number} maxBatchSize
+ * @returns {boolean}
+ */
+const exceedsBatchLimit = (body, maxBatchSize) => {
+	if (!Number.isFinite(maxBatchSize)) return false
+	let i = 0
+	while (i < body.length && body.charCodeAt(i) <= 32) i++
+	if (body.charCodeAt(i) !== 91 /* '[' */) return false
+	try {
+		const parsed = JSON.parse(body)
+		return Array.isArray(parsed) && parsed.length > maxBatchSize
+	} catch {
+		/* The native parser returns the JSON-RPC parse error. */
+		return false
+	}
+}
 
 /**
  * Expose the native JSON-RPC dispatcher over HTTP. Parsing, batches, error
@@ -8,46 +75,42 @@ import { getRequestBody } from './internal/getRequestBody.js'
  * @returns {import('node:http').RequestListener}
  */
 export function createHttpHandler(client, options = {}) {
+	const maxBodySize = validateServerLimit('maxBodySize', options.maxBodySize, 1024 * 1024, { allowInfinity: true })
+	const maxBatchSize = validateServerLimit('maxBatchSize', options.maxBatchSize, Number.POSITIVE_INFINITY, {
+		allowInfinity: true,
+	})
+	const requestTimeout = validateServerLimit('requestTimeout', options.requestTimeout, 30_000, {
+		allowInfinity: true,
+		min: 1,
+	})
+	const allowHeader = options.cors ? 'POST, OPTIONS' : 'POST'
 	return async (req, res) => {
+		if (!canWriteResponse(res)) return
 		if (options.cors) {
 			res.setHeader('Access-Control-Allow-Origin', '*')
 			res.setHeader('Access-Control-Allow-Headers', 'content-type')
 			res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS')
 			if (req.method === 'OPTIONS') return void res.writeHead(204).end()
 		}
-		if (req.method !== 'POST') return void res.writeHead(405, { Allow: 'POST' }).end()
-		// Mocked and adapter request objects (Express or Next.js test doubles) may not be sockets-backed streams.
-		if (typeof req.setTimeout === 'function')
-			req.setTimeout(options.requestTimeout ?? 30_000, () => {
-				if (typeof req.destroy === 'function') req.destroy()
-			})
-		const body = await getRequestBody(req, { maxBodySize: options.maxBodySize ?? 1024 * 1024 })
+		if (req.method !== 'POST') return void res.writeHead(405, { Allow: allowHeader }).end()
+		const body = await readBoundedBody(req, maxBodySize, requestTimeout)
+		if (!canWriteResponse(res)) return
 		if (typeof body !== 'string') {
-			const status = { oversized: 413, invalid: 400, read_error: 500 }[body.kind]
+			if (body.kind === 'oversized') return sendOversized(req, res)
+			const status = body.kind === 'invalid' ? 400 : 500
 			return void res.writeHead(status).end()
 		}
-		if (options.maxBatchSize !== undefined) {
-			let i = 0
-			while (i < body.length && body.charCodeAt(i) <= 32) i++
-			if (body.charCodeAt(i) === 91 /* '[' */) {
-				try {
-					const parsed = JSON.parse(body)
-					if (Array.isArray(parsed) && parsed.length > options.maxBatchSize) return void res.writeHead(413).end()
-				} catch {
-					/* The native parser returns the JSON-RPC parse error. */
-				}
-			}
-		}
+		if (exceedsBatchLimit(body, maxBatchSize)) return sendOversized(req, res)
+		/** @type {string | null} */
+		let response
 		try {
-			const response = await client.transport.tevm.rpc(body)
-			if (response === null) return void res.writeHead(204).end()
-			res.writeHead(200, { 'Content-Type': 'application/json' }).end(response)
+			response = await client.transport.tevm.rpc(body)
 		} catch {
-			res
-				.writeHead(503, { 'Content-Type': 'application/json' })
-				.end(
-					JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32603, message: 'Native engine unavailable' } }),
-				)
+			if (canWriteResponse(res)) res.writeHead(503, { 'Content-Type': 'application/json' }).end(ENGINE_UNAVAILABLE_BODY)
+			return
 		}
+		if (!canWriteResponse(res)) return
+		if (response === null) return void res.writeHead(204).end()
+		res.writeHead(200, { 'Content-Type': 'application/json' }).end(response)
 	}
 }

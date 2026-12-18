@@ -482,6 +482,88 @@ describe('tevmSimulate edge cases', () => {
 		await expect(tevmSimulate(client, { calls: [{ to: recipient }] })).rejects.toThrow('No accounts available')
 	})
 
+	it('preserves 32-byte block hashes verbatim as blockTag', async () => {
+		const blockHash = `0x0000${'ab'.repeat(30)}` as Hex
+		const tags: JsonValue[] = []
+		const client = intercept({
+			eth_simulateV1: async ({ params }) => {
+				tags.push((params as JsonValue[])[1]!)
+				return [{ calls: [{ status: '0x1', gasUsed: '0x5208', returnData: '0x', logs: [] }] }]
+			},
+		})
+		await tevmSimulate(client, { calls: [{ to: recipient }], blockTag: blockHash, trace: false })
+		expect(tags).toEqual([blockHash])
+	})
+
+	it('handles viem-wrapped revert errors and halts in snapshot fallback without crashing', async () => {
+		const reverter = '0x0000000000000000000000000000000000000bad'
+		await engine.request({ method: 'anvil_setCode', params: [reverter, '0x63deadbeef6000526004601cfd' as Hex] })
+		const wrappedRevert = Object.assign(new Error('Unknown RPC error'), {
+			name: 'UnknownRpcError',
+			cause: Object.assign(new Error('execution reverted'), { code: 3, data: '0xdeadbeef' }),
+		})
+		const wrappedHalt = Object.assign(new Error('Invalid input'), {
+			name: 'InvalidInputRpcError',
+			cause: Object.assign(new Error('out of gas'), { code: -32000 }),
+		})
+		const wrappedNotFound = Object.assign(new Error('Method not found'), {
+			cause: Object.assign(new Error('Method not found'), { code: -32601 }),
+		})
+		let callCount = 0
+		const client = intercept({
+			eth_simulateV1: () => Promise.reject(wrappedNotFound),
+			eth_call: () => Promise.reject(++callCount === 1 ? wrappedRevert : wrappedHalt),
+		})
+		const result = await tevmSimulate(client, { calls: [{ to: reverter }, { to: recipient }], trace: false })
+		expect(result.success).toBe(false)
+		expect(result.calls[0]!.error).toEqual({ message: 'execution reverted', data: '0xdeadbeef' })
+		expect(result.calls[1]!.error).toEqual({ message: 'out of gas', data: '0x' })
+	})
+
+	it('does not misclassify custom error Panic(string) as Solidity Panic(uint256)', async () => {
+		const { encodeErrorResult } = await import('viem')
+		const customAbi = parseAbi(['function boom()', 'error Panic(string detail)'])
+		const customData = encodeErrorResult({ abi: customAbi, errorName: 'Panic', args: ['oops'] })
+		const client = intercept({
+			eth_simulateV1: async () => [
+				{
+					calls: [
+						{ status: '0x0', gasUsed: '0x5208', error: { code: 3, message: 'execution reverted', data: customData } },
+					],
+				},
+			],
+		})
+		const result = await tevmSimulate(client, {
+			calls: [{ to: token, abi: customAbi, functionName: 'boom' }],
+			trace: false,
+		})
+		expect(result.calls[0]!.error).toMatchObject({ errorName: 'Panic', args: ['oops'] })
+		expect(result.calls[0]!.error?.panicCode).toBeUndefined()
+	})
+
+	it('rejects empty 0x storage words, duplicate cased override keys, and unpaired abi/functionName/args', async () => {
+		const client: RpcClient = { request: () => Promise.reject(new Error('Unexpected RPC')) }
+		await expect(
+			tevmSimulate(client, {
+				calls: [{ from: owner }],
+				stateOverride: { [token]: { stateDiff: { '0x1': '0x' } } },
+			}),
+		).rejects.toThrow('Invalid storage word')
+		await expect(
+			tevmSimulate(client, {
+				calls: [{ from: owner }],
+				stateOverride: {
+					[token.toLowerCase()]: { balance: '0x1' },
+					[token.toUpperCase().replace('0X', '0x')]: { balance: '0x2' },
+				},
+			}),
+		).rejects.toThrow('Duplicate override address')
+		await expect(tevmSimulate(client, { calls: [{ from: owner, to: token, abi }] as never })).rejects.toThrow(TypeError)
+		await expect(tevmSimulate(client, { calls: [{ from: owner, to: token, args: [1n] }] as never })).rejects.toThrow(
+			TypeError,
+		)
+	})
+
 	it('keeps raw revert data for unknown selectors and rejects malformed overrides', async () => {
 		const reverter = '0x0000000000000000000000000000000000000bad'
 		await engine.request({ method: 'anvil_setCode', params: [reverter, '0x63deadbeef6000526004601cfd' as Hex] })

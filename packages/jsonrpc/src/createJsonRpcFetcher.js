@@ -1,16 +1,75 @@
 import { RpcError, RpcRequestError } from 'viem'
 
+/**
+ * JSON replacer converting BigInts into decimal strings.
+ * @param {string} _key
+ * @param {unknown} value
+ */
+const serializeBigInt = (_key, value) => (typeof value === 'bigint' ? value.toString() : value)
+
 /** Bigints in provider diagnostics use decimal strings. Omit data that cannot be represented as JSON.
- * @param {{data: unknown}} error
+ * @param {{data?: unknown}} error
  * @returns {{data?: unknown}}
  */
 function errorData(error) {
 	try {
-		const json = JSON.stringify(error.data, (_, value) => (typeof value === 'bigint' ? value.toString() : value))
+		const raw = error.data
+		if (raw === undefined) return {}
+		if (raw === null || typeof raw === 'string' || typeof raw === 'boolean') return { data: raw }
+		if (typeof raw === 'number') return Number.isFinite(raw) ? { data: raw } : {}
+		if (typeof raw === 'bigint') return { data: raw.toString() }
+		const json = JSON.stringify(raw, serializeBigInt)
 		return json === undefined ? {} : { data: JSON.parse(json) }
 	} catch {
 		return {}
 	}
+}
+
+/**
+ * Safely extract a JSON-RPC error object from a caught exception, protecting against throwing
+ * property getters, unsafe numeric codes, `-0`, and codeless wrapped objects.
+ * @param {unknown} caught
+ * @returns {{code: number; message: string; data?: unknown}}
+ */
+function extractRpcError(caught) {
+	/** @type {unknown} */
+	let unwrapped = caught
+	try {
+		const transport = caught instanceof RpcError && caught.cause instanceof RpcRequestError ? caught.cause : caught
+		unwrapped = transport instanceof RpcRequestError ? transport.cause : caught
+	} catch {
+		unwrapped = caught
+	}
+	const fallbackMessage = (() => {
+		try {
+			if (caught instanceof Error && typeof caught.message === 'string') return caught.message
+		} catch {
+			/* ignore throwing message getter */
+		}
+		return 'Unknown error in jsonrpc request'
+	})()
+	if (typeof unwrapped === 'object' && unwrapped !== null) {
+		try {
+			const record = /** @type {Record<string, unknown>} */ (unwrapped)
+			if ('code' in record) {
+				const rawMessage = record['message']
+				const message = typeof rawMessage === 'string' ? rawMessage : 'Unknown error in jsonrpc request'
+				const rawCode = record['code']
+				const parsed = typeof rawCode === 'string' && /^-?\d+$/.test(rawCode) ? Number(rawCode) : rawCode
+				const code = typeof parsed === 'number' && Number.isSafeInteger(parsed) ? (parsed === 0 ? 0 : parsed) : -32000
+				return {
+					code,
+					message,
+					...('data' in record ? errorData(record) : {}),
+				}
+			}
+			const rawMessage = record['message']
+			if (typeof rawMessage === 'string') return { code: -32000, message: rawMessage }
+		} catch {
+			return { code: -32000, message: fallbackMessage }
+		}
+	}
+	return { code: -32000, message: fallbackMessage }
 }
 
 /**
@@ -42,31 +101,10 @@ export const createJsonRpcFetcher = (client) => {
 					...(request.id !== undefined ? { id: request.id } : {}),
 				}
 			} catch (caught) {
-				// Viem wraps the provider envelope in RpcRequestError and may wrap it again for a known code.
-				const transport = caught instanceof RpcError && caught.cause instanceof RpcRequestError ? caught.cause : caught
-				const e = transport instanceof RpcRequestError ? transport.cause : caught
-				if (typeof e === 'object' && e !== null && 'code' in e) {
-					const message =
-						'message' in e && typeof e.message === 'string' ? e.message : 'Unknown error in jsonrpc request'
-					const code = typeof e.code === 'string' && /^-?\d+$/.test(e.code) ? Number(e.code) : e.code
-					return {
-						jsonrpc: '2.0',
-						method: request.method,
-						error: {
-							code: typeof code === 'number' && Number.isInteger(code) ? code : -32000,
-							message,
-							...('data' in e ? errorData(e) : {}),
-						},
-						...(request.id !== undefined ? { id: request.id } : {}),
-					}
-				}
 				return {
 					jsonrpc: '2.0',
 					method: request.method,
-					error: {
-						code: -32000,
-						message: e instanceof Error ? e.message : 'Unknown error in jsonrpc request',
-					},
+					error: extractRpcError(caught),
 					...(request.id !== undefined ? { id: request.id } : {}),
 				}
 			}

@@ -89,6 +89,14 @@ describe('resolveEngineOptions', () => {
 		[{ historyRetention: -1 }, 'historyRetention must be an unsigned safe integer'],
 		[{ allowEngineMethods: 'yes' }, 'allowEngineMethods must be a boolean'],
 		[{ datadir: '/tmp/x', wasm: true }, 'full-client disk storage options require the native backend'],
+		[{ historyRetention: 64, wasm: true }, 'full-client disk storage options require the native backend'],
+		[{ allowEngineMethods: true, wasm: true }, 'full-client disk storage options require the native backend'],
+		[{ mining: null }, 'mining must be an options object'],
+		[{ mining: { auto: 'yes' } }, 'mining.auto must be a boolean'],
+		[{ fork: null }, 'fork must be an options object'],
+		[{ fork: { url: '   ' } }, 'fork.url must be a non-empty string'],
+		[null, 'engine options must be an object'],
+		[[], 'engine options must be an object'],
 	])('rejects %j', (options, message) => {
 		expect(() => resolveEngineOptions(options as never)).toThrow(new TypeError(message).message)
 	})

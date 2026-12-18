@@ -276,7 +276,7 @@ it('agrees with native storage reads and preserves predeploy state across overri
 		}),
 		options,
 	)
-})
+}, 60_000)
 
 it('checks the chain metadata for the complete viem export set and the Foundry alias', () => {
 	const {

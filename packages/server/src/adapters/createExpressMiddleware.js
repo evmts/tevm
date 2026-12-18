@@ -1,7 +1,9 @@
 import { createHttpHandler } from '../createHttpHandler.js'
 
 /**
- * Creates express middleware for a Tevm JSON-RPC server
+ * Creates express middleware for a Tevm JSON-RPC server.
+ * Mount without `express.json()` on the RPC route so raw JSON-RPC `-32700` parse errors and
+ * body-size limits are preserved end to end.
  * @param {import('../Client.js').Client} client
  * @param {Parameters<typeof createHttpHandler>[1]} [options] HTTP handler options.
  * @returns {import('express').RequestHandler}
@@ -14,23 +16,19 @@ import { createHttpHandler } from '../createHttpHandler.js'
  * const tevm = createMemoryClient()
  *
  * const app = express()
- * app.use(express.json())
- * app.use(createExpressMiddleware(tevm))
+ * app.post('/rpc', createExpressMiddleware(tevm))
  * app.listen(8080, () => console.log('listening on 8080'))
  * ```
  *
  * After creating an express server it can be interacted with using any JSON-RPC client
- * including viem, ethers or the built in tevm client
+ * including viem, ethers or `@tevm/http-client`:
  * ```typescript
- * import { createClient } from 'tevm/client'
+ * import { createHttpClient } from 'tevm/http-client'
  *
- * const client = createClient({
- *  url: 'http://localhost:8080'
- *  })
- *
- *  const blockNumber = await client.eth.getBlockNumber()
- *  const chainId = await client.eth.getChainId()
- *  ```
+ * const client = createHttpClient({ url: 'http://localhost:8080/rpc' })
+ * const blockNumber = await client.getBlockNumber()
+ * const chainId = await client.getChainId()
+ * ```
  */
 export function createExpressMiddleware(client, options) {
 	const handler = createHttpHandler(client, options)

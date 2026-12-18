@@ -1,11 +1,36 @@
 /**
+ * @typedef {{listener: (...args: unknown[]) => unknown; once: boolean; fired: boolean}} ListenerEntry
+ */
+
+/**
+ * Invoke one listener entry and route synchronous throws or returned thenable rejections to `report`.
+ * @param {ListenerEntry} entry
+ * @param {string} event
+ * @param {unknown[]} args
+ * @param {(error: unknown, event: string) => void} report
+ */
+const invokeListener = (entry, event, args, report) => {
+	try {
+		const returned = entry.listener(...args)
+		if (returned !== null && (typeof returned === 'object' || typeof returned === 'function')) {
+			const then = /** @type {{then?: unknown}} */ (returned).then
+			if (typeof then === 'function')
+				then.call(returned, undefined, (/** @type {unknown} */ error) => report(error, event))
+		}
+	} catch (error) {
+		report(error, event)
+	}
+}
+
+/**
  * Create a zero-dependency event emitter that runs unchanged in Node, browsers and WASM hosts.
  * A throwing listener never stops later listeners and never throws out of `emit`: its error
  * goes to `onListenerError`. A listener that returns a promise or thenable is observed too:
  * its rejection goes to `onListenerError` and never becomes an unhandled rejection.
  * `onChange` runs after a listener is added or removed.
+ * @template {{ [event: string]: unknown[] }} [Events=Record<string, unknown[]>]
  * @param {{onChange?: (event: string) => void; onListenerError?: (error: unknown, event: string) => void}} [hooks]
- * @returns {import('./EngineEventEmitter.js').EngineEventEmitter<any>}
+ * @returns {import('./EngineEventEmitter.js').EngineEventEmitter<Events>}
  * @example
  * import { createEventEmitter } from './createEventEmitter.js'
  * const events = createEventEmitter()
@@ -13,20 +38,19 @@
  * events.emit('block', { number: '0x1' })
  */
 export function createEventEmitter({ onChange, onListenerError } = {}) {
-	/** @typedef {{listener: Function; once: boolean; fired: boolean}} Entry */
-	/** @type {Map<string, Array<Entry>>} */
+	/** @type {Map<string, Array<ListenerEntry>>} */
 	const registry = new Map()
-	/** @param {string} event @param {Function} listener @param {boolean} once */
+	/** @param {string} event @param {(...args: unknown[]) => unknown} listener @param {boolean} once */
 	const add = (event, listener, once) => {
 		if (typeof listener !== 'function') throw new TypeError('listener must be a function')
 		registry.set(event, [...(registry.get(event) ?? []), { listener, once, fired: false }])
 		onChange?.(event)
 		return emitter
 	}
-	/** @param {string} event @param {Entry | undefined} entry */
+	/** @param {string} event @param {ListenerEntry | undefined} entry */
 	const remove = (event, entry) => {
-		const entries = registry.get(event) ?? []
-		if (!entry || !entries.includes(entry)) return emitter
+		const entries = registry.get(event)
+		if (!entries || !entry || !entries.includes(entry)) return emitter
 		if (entries.length === 1) registry.delete(event)
 		else
 			registry.set(
@@ -36,17 +60,17 @@ export function createEventEmitter({ onChange, onListenerError } = {}) {
 		onChange?.(event)
 		return emitter
 	}
-	/** Remove the most recent registration, as Node does. @param {string} event @param {Function} listener */
+	/** Remove the most recent registration, as Node does. @param {string} event @param {(...args: unknown[]) => unknown} listener */
 	const off = (event, listener) => {
-		// A reverse loop instead of Array.prototype.findLast, which Chrome 91 and Firefox 90 lack.
-		const entries = registry.get(event) ?? []
+		const entries = registry.get(event)
+		if (!entries) return emitter
 		for (let index = entries.length - 1; index >= 0; index--) {
-			const entry = /** @type {Entry} */ (entries[index])
+			const entry = /** @type {ListenerEntry} */ (entries[index])
 			if (entry.listener === listener) return remove(event, entry)
 		}
 		return emitter
 	}
-	/** Deliver a listener failure to the reporter, which must not break delivery. @param {unknown} error @param {string} event */
+	/** @param {unknown} error @param {string} event */
 	const report = (error, event) => {
 		try {
 			onListenerError?.(error, event)
@@ -55,16 +79,16 @@ export function createEventEmitter({ onChange, onListenerError } = {}) {
 		}
 	}
 	const emitter = {
-		/** @param {string} event @param {Function} listener */
+		/** @param {string} event @param {(...args: unknown[]) => unknown} listener */
 		on: (event, listener) => add(event, listener, false),
-		/** @param {string} event @param {Function} listener */
+		/** @param {string} event @param {(...args: unknown[]) => unknown} listener */
 		once: (event, listener) => add(event, listener, true),
 		off,
 		removeListener: off,
 		/** @param {string} [event] */
 		removeAllListeners: (event) => {
-			const events = event === undefined ? [...registry.keys()] : registry.has(event) ? [event] : []
-			for (const name of events) {
+			const names = event === undefined ? [...registry.keys()] : registry.has(event) ? [event] : []
+			for (const name of names) {
 				registry.delete(name)
 				onChange?.(name)
 			}
@@ -72,31 +96,20 @@ export function createEventEmitter({ onChange, onListenerError } = {}) {
 		},
 		/** @param {string} event @param {unknown[]} args */
 		emit: (event, ...args) => {
-			// Iterate a snapshot: registrations are copy-on-write, so listeners may add or remove freely.
-			const entries = registry.get(event) ?? []
+			const entries = registry.get(event)
+			if (!entries || entries.length === 0) return false
 			for (const entry of entries) {
 				if (entry.once) {
-					// A reentrant emit holds an older snapshot that still contains this entry.
 					if (entry.fired) continue
 					entry.fired = true
 					remove(event, entry)
 				}
-				try {
-					const returned = entry.listener(...args)
-					// An async listener's rejection is reported instead of becoming an unhandled rejection.
-					if (returned !== null && (typeof returned === 'object' || typeof returned === 'function')) {
-						const then = returned.then
-						if (typeof then === 'function')
-							then.call(returned, undefined, (/** @type {unknown} */ error) => report(error, event))
-					}
-				} catch (error) {
-					report(error, event)
-				}
+				invokeListener(entry, event, args, report)
 			}
-			return entries.length > 0
+			return true
 		},
 		/** @param {string} event */
 		listenerCount: (event) => registry.get(event)?.length ?? 0,
 	}
-	return /** @type {import('./EngineEventEmitter.js').EngineEventEmitter<any>} */ (emitter)
+	return /** @type {import('./EngineEventEmitter.js').EngineEventEmitter<Events>} */ (/** @type {unknown} */ (emitter))
 }

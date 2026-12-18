@@ -9,8 +9,25 @@ import { parseRpcResponse } from './parseRpcResponse.js'
  */
 export const isWasmSource = (value) =>
 	value instanceof ArrayBuffer ||
-	ArrayBuffer.isView(value) ||
+	Object.prototype.toString.call(value) === '[object ArrayBuffer]' ||
+	(ArrayBuffer.isView(value) &&
+		(typeof SharedArrayBuffer === 'undefined' || !(value.buffer instanceof SharedArrayBuffer))) ||
 	(typeof WebAssembly !== 'undefined' && value instanceof WebAssembly.Module)
+
+/**
+ * Resolve execution capabilities advertised by `@evmts/zevm/browser`.
+ * Releases that explicitly export `wasmBackendCapabilities` are authoritative; `@evmts/zevm >= 0.2.0`
+ * (identified by `createWasmLightClient`) supports `fork`, `fetch`, `hardfork`, and `postQuantum`
+ * natively without exporting a separate capabilities table.
+ * @param {{ wasmBackendCapabilities?: { fork?: boolean; fetch?: boolean; hardfork?: boolean; postQuantum?: boolean } | undefined; createWasmLightClient?: unknown }} mod
+ * @returns {{ fork?: boolean; fetch?: boolean; hardfork?: boolean; postQuantum?: boolean } | undefined}
+ */
+const resolveWasmCapabilities = (mod) => {
+	if (mod.wasmBackendCapabilities !== undefined) return mod.wasmBackendCapabilities
+	if ('createWasmLightClient' in mod && typeof mod.createWasmLightClient === 'function')
+		return { fork: true, fetch: true, hardfork: true, postQuantum: true }
+	return undefined
+}
 
 /**
  * Create a {@link import('./ZevmEngine.js').ZevmBackend} backed by `@evmts/zevm`'s compiled WebAssembly reactor.
@@ -31,6 +48,9 @@ export const isWasmSource = (value) =>
  * await engine.close()
  */
 export async function createWasmBackend(options = {}) {
+	if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+		throw new TypeError('createWasmBackend requires an options object')
+	}
 	if (options.chainId !== undefined && (!Number.isSafeInteger(options.chainId) || options.chainId < 1)) {
 		throw new TypeError('chainId must be a positive safe integer')
 	}
@@ -54,7 +74,7 @@ export async function createWasmBackend(options = {}) {
 			'`@evmts/zevm/browser` does not export `createWasmBackend`. Upgrade `@evmts/zevm` to >= 0.1.0 or pass a custom `backend`.',
 		)
 	}
-	const capabilities = mod.wasmBackendCapabilities
+	const capabilities = resolveWasmCapabilities(mod)
 	for (const key of /** @type {const} */ (['hardfork', 'postQuantum', 'fetch'])) {
 		if (options[key] !== undefined && capabilities?.[key] !== true)
 			throw new Error(

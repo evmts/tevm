@@ -14,7 +14,10 @@ function fromTransferLog({ address, topics, data }) {
 	if (topic?.toLowerCase() !== transferTopic || fromTopic === undefined || toTopic === undefined) return undefined
 	const from = getAddress(slice(fromTopic, 12))
 	const to = getAddress(slice(toTopic, 12))
-	if (address.toLowerCase() === nativeLogAddress) return { type: 'native', from, to, amount: hexToBigInt(data) }
+	if (address.toLowerCase() === nativeLogAddress) {
+		if (data.length < 66) return undefined
+		return { type: 'native', from, to, amount: hexToBigInt(slice(data, 0, 32)) }
+	}
 	if (idTopic !== undefined)
 		return { type: 'erc721', token: getAddress(address), from, to, tokenId: hexToBigInt(idTopic) }
 	if (data.length < 66) return undefined
@@ -35,7 +38,7 @@ export function extractAssetChanges(call, outcome) {
 		const change = fromTransferLog(log)
 		if (change !== undefined) changes.push(change)
 	}
-	const hasNativeLogs = outcome.logs.some((log) => log.address.toLowerCase() === nativeLogAddress)
+	const hasNativeLogs = changes.some((change) => change.type === 'native')
 	if (!hasNativeLogs && call.value && call.to !== undefined)
 		changes.unshift({ type: 'native', from: getAddress(call.from), to: getAddress(call.to), amount: call.value })
 	return changes

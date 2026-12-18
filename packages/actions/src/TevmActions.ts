@@ -42,7 +42,11 @@ export type GetAccountResult = {
 	storage: Record<Hex, Hex>
 }
 export type MineParams = { blocks?: number; interval?: number }
-export type DeployParams = Omit<CallParams, 'to' | 'data'> & { abi?: Abi; bytecode: Hex; args?: readonly unknown[] }
+export type DeployParams = Omit<CallParams, 'to' | 'data' | 'code'> & {
+	abi?: Abi
+	bytecode: Hex
+	args?: readonly unknown[]
+}
 /** ABI-aware contract call preserving the function's return type. */
 export type TevmContract = <const TAbi extends Abi, TName extends ContractFunctionName<TAbi>>(
 	client: RpcClient,

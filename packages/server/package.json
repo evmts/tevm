@@ -66,12 +66,11 @@
 	},
 	"dependencies": {
 		"@tevm/errors": "workspace:^",
-		"@tevm/jsonrpc": "workspace:^",
-		"@tevm/memory-client": "workspace:^",
 		"@tevm/node": "workspace:^",
 		"ws": "^8.23.0"
 	},
 	"devDependencies": {
+		"@tevm/memory-client": "workspace:^",
 		"@tevm/tsconfig": "workspace:^",
 		"@tevm/tsupconfig": "workspace:^",
 		"@types/express": "^5.0.6",

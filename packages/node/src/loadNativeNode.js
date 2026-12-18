@@ -47,7 +47,9 @@ export const isServerRuntime = () => {
 export const importNativeNode = async () => {
 	const pkg = ['@evmts', 'zevm'].join('/')
 	try {
-		return (await import(/* @vite-ignore */ pkg)).NativeNode
+		const mod = await import(/* @vite-ignore */ pkg)
+		if (typeof mod?.NativeNode !== 'function') throw new Error(NATIVE_UNAVAILABLE)
+		return mod.NativeNode
 	} catch (cause) {
 		throw nativeLoadError(cause)
 	}
@@ -58,7 +60,7 @@ const nativeLoadError = (cause) => {
 	const error = /** @type {{code?: unknown; message?: unknown}} */ (cause)
 	if (
 		(error?.code === 'ERR_MODULE_NOT_FOUND' || error?.code === 'MODULE_NOT_FOUND') &&
-		String(error.message).includes("'@evmts/zevm'")
+		/['"]@evmts\/zevm['"]/.test(String(error.message))
 	)
 		return new Error(
 			'@tevm/node could not find the optional dependency `@evmts/zevm`. Install `@evmts/zevm` for the native backend, or pass a `backend` that implements `{ rpc(json), close() }`.',
@@ -76,7 +78,9 @@ const requireBase = () => {
 	const url = /** @type {string | undefined} */ (import.meta.url)
 	if (typeof url === 'string' && url !== '') return url
 	if (typeof __filename === 'string' && __filename !== '') return __filename
-	return `${runtimeProcess()?.cwd?.()}/package.json`
+	const cwd = runtimeProcess()?.cwd?.()
+	if (typeof cwd !== 'string' || cwd === '') throw new Error(NATIVE_UNAVAILABLE)
+	return `${cwd}/package.json`
 }
 
 /**
@@ -91,7 +95,9 @@ const requireBase = () => {
 export const loadNativeNode = (nodeModule) => {
 	if (typeof nodeModule?.createRequire !== 'function') throw new Error(NATIVE_UNAVAILABLE)
 	try {
-		return nodeModule.createRequire(requireBase())('@evmts/zevm').NativeNode
+		const mod = nodeModule.createRequire(requireBase())('@evmts/zevm')
+		if (typeof mod?.NativeNode !== 'function') throw new Error(NATIVE_UNAVAILABLE)
+		return mod.NativeNode
 	} catch (cause) {
 		throw nativeLoadError(cause)
 	}

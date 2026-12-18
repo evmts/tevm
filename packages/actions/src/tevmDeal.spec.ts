@@ -288,6 +288,38 @@ describe('tevmDeal ERC-20 slot discovery', () => {
 		)
 	})
 
+	it('skips proxy implementation slots whose probe returns empty 0x bytes and finds the balance slot', async () => {
+		const erc20 = await deploy(bytecode.Token0)
+		const proxyImplSlot = '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc' as Hex
+		const realBalanceSlot = solidityMappingSlot(holder, 0n)
+		const client: RpcClient = {
+			request: async (request) => {
+				if (request.method === 'eth_createAccessList') {
+					return { accessList: [{ address: erc20, storageKeys: [proxyImplSlot, realBalanceSlot] }] }
+				}
+				if (request.method === 'eth_call' && Array.isArray(request.params) && request.params.length === 3) {
+					const overrides = request.params[2] as Record<string, { stateDiff?: Record<string, Hex> }>
+					if (overrides[erc20]?.stateDiff?.[proxyImplSlot] !== undefined) return '0x'
+				}
+				return engine.request(request)
+			},
+		}
+		const result = await tevmDeal(client, { erc20, address: holder, amount: 88n })
+		expect(result).toEqual({ address: holder, erc20, amount: 88n, slot: realBalanceSlot })
+		expect(await readErc20Balance(engine, erc20, holder)).toBe(88n)
+	})
+
+	it('falls back to snapshot probing when unsupported state overrides are wrapped in an error cause', async () => {
+		const erc20 = await deploy(bytecode.Token0)
+		const wrapped = new Error('HTTP request failed', { cause: unsupportedOverrides })
+		const client: RpcClient = {
+			request: (request) => (withoutOverrides(request) ? Promise.reject(wrapped) : engine.request(request)),
+		}
+		const result = await tevmDeal(client, { erc20, address: holder, amount: 19n })
+		expect(result.slot).toBe(solidityMappingSlot(holder, 0n))
+		expect(await readErc20Balance(engine, erc20, holder)).toBe(19n)
+	})
+
 	it('keeps the native form unchanged', async () => {
 		expect(await tevmDeal(engine, { address: holder, amount: 77n })).toBe(true)
 		expect((await tevmGetAccount(engine, { address: holder })).balance).toBe(77n)

@@ -34,8 +34,11 @@ export const createBlockPoller = ({ enqueue, execute, events, isClosed, observe 
 	let pending = false
 	const emitBlocks = async () => {
 		const current = subscription
-		const after = BigInt(/** @type {string} */ (await execute({ method: 'eth_blockNumber' })))
-		if (current !== subscription) return
+		const rawAfter = await execute({ method: 'eth_blockNumber' })
+		if (typeof rawAfter !== 'string' || !/^0x[0-9a-fA-F]+$/.test(rawAfter))
+			throw new Error(`backend returned an invalid eth_blockNumber quantity: ${JSON.stringify(rawAfter)}`)
+		const after = BigInt(rawAfter)
+		if (current !== subscription || events.listenerCount('block') === 0) return
 		if (baselined !== current || after < lastBlock) {
 			baselined = current
 			lastBlock = after
@@ -44,9 +47,10 @@ export const createBlockPoller = ({ enqueue, execute, events, isClosed, observe 
 		// Bound the synchronous work of one poll: after a large jump, emit only the tip block.
 		if (after - lastBlock > MAX_BLOCK_REPLAY) lastBlock = after - 1n
 		while (lastBlock < after) {
+			if (current !== subscription || events.listenerCount('block') === 0) return
 			const number = lastBlock + 1n
 			const block = await execute({ method: 'eth_getBlockByNumber', params: [`0x${number.toString(16)}`, false] })
-			if (current !== subscription) return
+			if (current !== subscription || events.listenerCount('block') === 0) return
 			// A missing block is retried by the next poll. Never advance past it.
 			if (block === null) return
 			// Advance one block at a time: a failed fetch is retried by the next poll instead of skipped.
@@ -58,6 +62,7 @@ export const createBlockPoller = ({ enqueue, execute, events, isClosed, observe 
 		if (!isClosed() && events.listenerCount('block') > 0) await observe(emitBlocks)
 	}
 	const stop = () => {
+		subscription++
 		clearInterval(timer)
 		timer = undefined
 	}

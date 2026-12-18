@@ -1,9 +1,12 @@
 import { concat, pad } from 'viem'
-import { erc20BalanceSlotCandidates } from './erc20BalanceSlotCandidates.js'
+import { iterateErc20BalanceSlotCandidates } from './erc20BalanceSlotCandidates.js'
 import { isExecutionRevert } from './isExecutionRevert.js'
 import { readErc20Balance } from './readErc20Balance.js'
+import { readRpcErrorCode, walkErrorChain } from './readExecutionRevert.js'
 import { withSnapshot } from './withSnapshot.js'
 import { withStorageRollback } from './withStorageRollback.js'
+
+const EMPTY_BALANCE_RETURN_RE = /^balanceOf on .* returned 0x, not a uint256$/
 
 /**
  * Read the token's storage keys from its balanceOf access list.
@@ -14,15 +17,15 @@ import { withStorageRollback } from './withStorageRollback.js'
  */
 async function accessListKeys(client, erc20, holder) {
 	try {
-		const { accessList = [] } = /** @type {{accessList?: {address: string; storageKeys: import('viem').Hex[]}[]}} */ (
+		const { accessList = [] } = /** @type {{accessList?: {address: string; storageKeys?: import('viem').Hex[]}[]}} */ (
 			await client.request({
 				method: 'eth_createAccessList',
 				params: [{ to: erc20, data: concat(['0x70a08231', pad(holder)]) }, 'latest'],
 			})
 		)
 		return accessList
-			.filter((entry) => entry.address.toLowerCase() === erc20.toLowerCase())
-			.flatMap((entry) => entry.storageKeys)
+			.filter((entry) => entry?.address?.toLowerCase() === erc20.toLowerCase())
+			.flatMap((entry) => entry.storageKeys ?? [])
 	} catch {
 		return []
 	}
@@ -30,6 +33,8 @@ async function accessListKeys(client, erc20, holder) {
 
 /**
  * Probe with distinct nonzero words that together exercise all 256 bits.
+ * Reverts and non-uint256 probe outputs (e.g. overwriting an EIP-1967 proxy implementation slot)
+ * simply indicate a non-balance slot rather than aborting discovery.
  * @param {(word: import('viem').Hex) => Promise<bigint>} read
  * @returns {Promise<boolean>}
  */
@@ -42,8 +47,18 @@ async function provesBalanceSlot(read) {
 		return true
 	} catch (error) {
 		if (isExecutionRevert(error)) return false
+		if (error instanceof Error && EMPTY_BALANCE_RETURN_RE.test(error.message)) return false
 		throw error
 	}
+}
+
+/** @param {unknown} error */
+const isUnsupportedStateOverride = (error) => {
+	const code = readRpcErrorCode(error)
+	if (code === -32602 || code === -32601 || code === -32004) return true
+	return walkErrorChain(error).some((node) =>
+		/too many arguments|(?:state overrides?).*(?:unsupported|not supported)/i.test(String(node['message'] ?? '')),
+	)
 }
 
 /**
@@ -54,20 +69,21 @@ async function provesBalanceSlot(read) {
  * @returns {Promise<import('viem').Hex>}
  */
 export async function findErc20BalanceSlot(client, { erc20, address }, slot) {
-	const candidates = slot ? [slot] : erc20BalanceSlotCandidates(address, await accessListKeys(client, erc20, address))
+	// Verify baseline ERC-20 balanceOf before probing so EOAs / non-tokens fail fast with a clear error.
+	await readErc20Balance(client, erc20, address)
+	const candidates = slot
+		? [slot]
+		: iterateErc20BalanceSlotCandidates(address, await accessListKeys(client, erc20, address))
 	let useSnapshot = false
+	let tested = 0
 	for (const key of candidates) {
+		tested++
 		if (!useSnapshot) {
 			try {
 				if (await provesBalanceSlot((word) => readErc20Balance(client, erc20, address, { [key]: word }))) return key
 				continue
 			} catch (error) {
-				const { code, message } = /** @type {{code?: unknown; message?: unknown}} */ (error ?? {})
-				const unsupported = /too many arguments|(?:state overrides?).*(?:unsupported|not supported)/i.test(
-					String(message),
-				)
-				if (code !== -32602 && code !== -32601 && code !== -32004 && !unsupported) throw error
-				await readErc20Balance(client, erc20, address)
+				if (!isUnsupportedStateOverride(error)) throw error
 				useSnapshot = true
 			}
 		}
@@ -83,6 +99,6 @@ export async function findErc20BalanceSlot(client, { erc20, address }, slot) {
 	}
 	if (slot) throw new Error(`Slot ${slot} on ERC-20 ${erc20} does not hold the full balance of ${address}`)
 	throw new Error(
-		`Could not find the balance storage slot of ${address} on ERC-20 ${erc20}: none of ${candidates.length} candidate keys passed balanceOf probes. Pass an explicit slot.`,
+		`Could not find the balance storage slot of ${address} on ERC-20 ${erc20}: none of ${tested} candidate keys passed balanceOf probes. Pass an explicit slot.`,
 	)
 }

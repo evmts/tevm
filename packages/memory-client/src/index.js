@@ -8,6 +8,7 @@ export {
 	tevmLoadState,
 	tevmMine,
 	tevmSetAccount,
+	tevmSimulate,
 } from '@tevm/actions'
 export { createClient, publicActions, testActions, walletActions } from 'viem'
 export { createFullClient } from './createFullClient.js'

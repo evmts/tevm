@@ -6,7 +6,7 @@ import { guardNulBytes } from './guardNulBytes.js'
  * @param {import('./ZevmLightClientOptions.js').ZevmLightClientOptions} options
  */
 const validate = (options) => {
-	if (options === null || typeof options !== 'object')
+	if (options === null || typeof options !== 'object' || Array.isArray(options))
 		throw new TypeError('createLightClientBackend requires an options object')
 	if (options.autoSync !== undefined && typeof options.autoSync !== 'boolean')
 		throw new TypeError('autoSync must be a boolean')
@@ -68,7 +68,11 @@ export async function createLightClientBackend(options) {
 		try {
 			await client.sync()
 		} catch (error) {
-			client.close()
+			try {
+				await client.close()
+			} catch {
+				// Preserve the initial sync error over a cleanup failure.
+			}
 			throw error
 		}
 	}

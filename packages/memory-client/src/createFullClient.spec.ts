@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { createFullClient } from './createFullClient.js'
 
 describe('createFullClient', () => {
-	it('requires a non-empty datadir path', () => {
+	it('requires a non-empty datadir path without NUL bytes', () => {
 		expect(() => createFullClient(null as never)).toThrow('createFullClient requires a non-empty datadir path')
+		expect(() => createFullClient([] as never)).toThrow('createFullClient requires a non-empty datadir path')
 		expect(() => createFullClient({ datadir: '' })).toThrow('createFullClient requires a non-empty datadir path')
 		expect(() => createFullClient({ datadir: '   ' })).toThrow('createFullClient requires a non-empty datadir path')
+		expect(() => createFullClient({ datadir: '/tmp/bad\0dir' })).toThrow(
+			'createFullClient requires a non-empty datadir path',
+		)
 	})
 
 	it('wires flat_lsm defaults and forwards JSON-RPC requests through an injected backend', async () => {

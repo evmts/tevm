@@ -7,6 +7,10 @@ export const CONSOLE_LOG_METHODS = new Set([
 	'eth_estimateGas',
 	'eth_sendTransaction',
 	'eth_sendRawTransaction',
+	'eth_simulateV1',
+	'evm_mine',
+	'anvil_mine',
+	'hardhat_mine',
 ])
 
 /**
@@ -87,10 +91,11 @@ export const createConsoleLogDrain = ({ consoleLog, execute, events, reportError
 				calldata: /** @type {`0x${string}`} */ (calldata),
 				args: decoded.args,
 			}
+			const handlerEvent = { ...event, args: [...decoded.args] }
 			events.emit('consoleLog', event)
 			// A throwing handler must not drop the remaining drained messages.
 			try {
-				deliver(consoleLog, event, reportError)
+				deliver(consoleLog, handlerEvent, reportError)
 			} catch (error) {
 				reportError(error)
 			}

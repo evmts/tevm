@@ -225,6 +225,41 @@ describe('block polling', () => {
 		await engine.close()
 		expect(cleared).toContain(7)
 	})
+
+	it('rejects non-hex eth_blockNumber values and stops fetching after once("block") fires', async () => {
+		const badPolls = ['-5', '', false]
+		for (const bad of badPolls) {
+			const { engine, errors, methods } = harness(({ method }) =>
+				method === 'eth_blockNumber' ? (bad as never) : undefined,
+			)
+			engine.events.on('block', () => {})
+			await engine.request({ method: 'eth_chainId' })
+			expect(errors.length).toBeGreaterThan(0)
+			expect(methods()).not.toContain('eth_getBlockByNumber')
+		}
+		const { engine, chain, methods } = harness()
+		const received: unknown[] = []
+		engine.events.once('block', (block) => received.push(block))
+		await engine.request({ method: 'eth_blockNumber' })
+		chain.head = 10
+		chain.sent.length = 0
+		await engine.request({ method: 'eth_chainId' })
+		expect(received).toEqual([{ number: '0x1' }])
+		expect(methods().filter((m) => m === 'eth_getBlockByNumber')).toHaveLength(1)
+	})
+
+	it('honors toJSON() on request parameters and rejects non-string raw rpc inputs', async () => {
+		const { engine, chain } = harness()
+		const customParam = {
+			raw: '0xdeadbeef',
+			toJSON() {
+				return this.raw
+			},
+		}
+		await engine.request({ method: 'eth_call', params: [customParam as never] })
+		expect(chain.sent[0]).toMatchObject({ method: 'eth_call', params: ['0xdeadbeef'] })
+		await expect(engine.rpc(null as never)).rejects.toThrow(TypeError)
+	})
 })
 
 describe('observers cannot change a request, a result, or crash the process', () => {

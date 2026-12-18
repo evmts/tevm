@@ -173,6 +173,28 @@ describe('createLightClient', () => {
 		await expect(client.getBlockNumber()).rejects.toThrow('wasm missing')
 		await expect(client.tevmLightStatus()).rejects.toThrow('wasm missing')
 	})
+
+	it('rejects non-object options and rejects post-close light operations', async () => {
+		expect(() => createLightClient(null as never)).toThrow(TypeError)
+		expect(() => createLightClient([] as never)).toThrow(TypeError)
+		const deferred = Promise.withResolvers<ZevmLightBackend>()
+		const { backend, close, log } = fakeLight()
+		const earlyClosed = createLightClient({ backend: deferred.promise, autoSync: true })
+		const closing = earlyClosed.tevmClose()
+		deferred.resolve(backend)
+		await closing
+		expect(log.syncs).toBe(0)
+		expect(close).toHaveBeenCalledTimes(1)
+		await expect(earlyClosed.tevmReady()).rejects.toThrow('engine is closed')
+		await expect(earlyClosed.tevmLightSync()).rejects.toThrow('engine is closed')
+		await expect(earlyClosed.tevmLightStatus()).rejects.toThrow('engine is closed')
+	})
+
+	it('does not resolve prototype keys as a light-client network chain', async () => {
+		const { backend } = fakeLight()
+		const client = track(createLightClient({ backend, network: 'toString' as never }))
+		expect(client.chain).toBeUndefined()
+	})
 })
 
 describe('createLightClient over the real @evmts/zevm/browser', () => {

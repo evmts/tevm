@@ -72,8 +72,7 @@
 		"@tevm/tsupconfig": "workspace:^"
 	},
 	"peerDependencies": {
-		"viem": "^2.58.10",
-		"zod": "^4.1.11"
+		"viem": "^2.58.10"
 	},
 	"publishConfig": {
 		"access": "public"

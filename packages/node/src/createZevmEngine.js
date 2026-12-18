@@ -87,20 +87,27 @@ const createEngineEvents = (onChange) => {
  */
 export function createZevmEngine(options) {
 	if (options === undefined) options = {}
+	if (options === null || typeof options !== 'object' || Array.isArray(options))
+		throw new TypeError('createZevmEngine options must be an object')
 	const resolved = resolveEngineOptions(options)
 	const { chainId, postQuantum } = resolved
 	const { backend: initialBackend, initBackend, forkHandled } = selectEngineBackend(options, resolved)
 	let backend = initialBackend
 	let closed = false
+	let initializedOk = false
 	let id = 0
 	const nextId = () => ++id
 	const isClosed = () => closed
+	const isReady = () => initializedOk
 	/** @type {Promise<unknown>} */
 	let queue = Promise.resolve()
 	/** @template T @param {() => T | Promise<T>} operation @returns {Promise<T>} */
 	const enqueue = (operation) => {
 		const result = queue.then(operation)
-		queue = result.catch(() => {})
+		queue = result.then(
+			() => undefined,
+			() => undefined,
+		)
 		return result
 	}
 	const { events, reportError, observe } = createEngineEvents((event) => blocks.onChange(event))
@@ -129,6 +136,7 @@ export function createZevmEngine(options) {
 		try {
 			if (initBackend) backend = await initBackend()
 			await configureEngine(execute, options, chainId, forkHandled)
+			initializedOk = true
 		} catch (error) {
 			await shutdown().catch(() => {})
 			throw error
@@ -139,6 +147,7 @@ export function createZevmEngine(options) {
 	const rpc = createEngineRpc({
 		enqueue,
 		ready,
+		isReady,
 		isClosed,
 		nextId,
 		getBackend,

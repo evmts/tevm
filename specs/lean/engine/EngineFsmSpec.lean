@@ -439,7 +439,8 @@ def Cmd.method : Cmd → String
 /-- `CONSOLE_LOG_METHODS`: the methods that execute EVM code, after which the engine
 drains console logs. -/
 def consoleLogMethods : List String :=
-  ["eth_call", "eth_estimateGas", "eth_sendTransaction", "eth_sendRawTransaction"]
+  [ "eth_call", "eth_estimateGas", "eth_sendTransaction", "eth_sendRawTransaction",
+    "eth_simulateV1", "evm_mine", "anvil_mine", "hardhat_mine" ]
 
 /-- The engine drains console logs after this command. The decision reads the method
 name only: a request the backend rejects still drains. -/
@@ -671,25 +672,29 @@ theorem Engine.drain_cleared (cfg : Config) (e : Engine) (fire : Bool) (h : e.dr
 
 /-! ### Code-executing methods -/
 
-/-- A command drains exactly when its method is one of the four code-executing methods. -/
+/-- A command drains exactly when its method is one of the code-executing methods. -/
 theorem Cmd.executesCode_iff (c : Cmd) :
     c.executesCode = true ↔
       c.method = "eth_call" ∨ c.method = "eth_estimateGas" ∨
-      c.method = "eth_sendTransaction" ∨ c.method = "eth_sendRawTransaction" := by
+      c.method = "eth_sendTransaction" ∨ c.method = "eth_sendRawTransaction" ∨
+      c.method = "eth_simulateV1" ∨ c.method = "evm_mine" ∨
+      c.method = "anvil_mine" ∨ c.method = "hardhat_mine" := by
   simp [Cmd.executesCode, consoleLogMethods]
 
-/-- All four code-executing methods drain, including when the backend rejects the request. -/
-theorem Cmd.executesCode_all (a : Nat) :
+/-- All modeled code-executing commands drain, including when the backend rejects the request. -/
+theorem Cmd.executesCode_all (a count : Nat) :
     (Cmd.call a).executesCode = true ∧ Cmd.callInvalid.executesCode = true ∧
     (Cmd.estimateGas a).executesCode = true ∧ Cmd.estimateGasInvalid.executesCode = true ∧
     Cmd.sendTransactionInvalid.executesCode = true ∧
-    Cmd.sendRawTransactionInvalid.executesCode = true := by
+    Cmd.sendRawTransactionInvalid.executesCode = true ∧
+    (Cmd.mine count).executesCode = true := by
   simp [Cmd.executesCode, Cmd.method, consoleLogMethods]
 
 /-- No other modeled command drains. -/
 theorem Cmd.executesCode_only (c : Cmd) (h : c.executesCode = true) :
     (∃ a, c = .call a) ∨ c = .callInvalid ∨ (∃ a, c = .estimateGas a) ∨
-    c = .estimateGasInvalid ∨ c = .sendTransactionInvalid ∨ c = .sendRawTransactionInvalid := by
+    c = .estimateGasInvalid ∨ c = .sendTransactionInvalid ∨ c = .sendRawTransactionInvalid ∨
+    (∃ count, c = .mine count) := by
   cases c <;> simp [Cmd.executesCode, Cmd.method, consoleLogMethods] at h ⊢
 
 /-! ### Safety theorems for the engine lifecycle -/

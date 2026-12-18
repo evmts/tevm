@@ -1,11 +1,17 @@
 import { hexToBigInt } from 'viem'
-import { isExecutionRevert } from './isExecutionRevert.js'
+import { readExecutionRevert, readRpcErrorCode } from './readExecutionRevert.js'
 import { toRpcTransaction } from './toRpcTransaction.js'
+
+const HEX_BYTES_RE = /^0x(?:[\da-fA-F]{2})*$/
 
 /**
  * @typedef {{status: string; returnData?: import('viem').Hex; gasUsed: import('viem').Hex; logs?: import('./SimulateResult.js').SimulateLog[];
  *   error?: {code?: number; message: string; data?: import('viem').Hex}}} SimulatedCall
  */
+
+/** @param {unknown} value @returns {import('viem').Hex | undefined} */
+const validHex = (value) =>
+	typeof value === 'string' && HEX_BYTES_RE.test(value) ? /** @type {import('viem').Hex} */ (value) : undefined
 
 /**
  * Convert one `eth_simulateV1` call result to an outcome.
@@ -13,19 +19,19 @@ import { toRpcTransaction } from './toRpcTransaction.js'
  * @returns {import('./SimulateOutcome.js').SimulateOutcome}
  */
 function toOutcome(call) {
-	const { returnData = '0x', gasUsed, logs = [], error } = call
-	const halted =
-		error?.code === -32015 &&
-		/^(out of gas|invalid opcode|invalid jump|stack underflow|stack overflow)\b/i.test(error.message)
-	if (error?.code !== undefined && !halted && !isExecutionRevert(error))
-		throw Object.assign(new Error(error.message), error)
+	const { gasUsed, logs = [], error } = call
+	const returnData = validHex(call.returnData) ?? '0x'
+	const parsedError = error ? readExecutionRevert(error, { includeHalts: true }) : undefined
+	if (error?.code !== undefined && parsedError === undefined) throw Object.assign(new Error(error.message), error)
 	const success = call.status === '0x1'
+	const errorData = validHex(error?.data)
+	const resolvedData = errorData && errorData !== '0x' ? errorData : returnData
 	return {
 		success,
 		returnData,
 		gasUsed: hexToBigInt(gasUsed),
 		logs: logs.map(({ address, topics, data }) => ({ address, topics, data })),
-		...(!success && { error: { message: error?.message ?? 'execution reverted', data: error?.data ?? returnData } }),
+		...(!success && { error: { message: error?.message ?? 'execution reverted', data: resolvedData } }),
 		stateDiff: null,
 		callTrace: null,
 	}
@@ -51,7 +57,7 @@ export async function simulateWithSimulateV1(client, calls, blockTag, stateOverr
 			})
 		)
 	} catch (error) {
-		if (/** @type {{code?: unknown}} */ (error)?.code === -32601) return undefined
+		if (readRpcErrorCode(error) === -32601) return undefined
 		throw error
 	}
 	const results = blocks?.[0]?.calls

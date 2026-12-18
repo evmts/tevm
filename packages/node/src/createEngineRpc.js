@@ -2,19 +2,40 @@ import { CONSOLE_LOG_METHODS, executesConsoleLogMethod } from './createConsoleLo
 import { parseRpcResponse } from './parseRpcResponse.js'
 
 /**
- * Copy a JSON-RPC payload for an observer, so a listener that mutates it cannot change the
- * dispatched request or the caller's result. Falls back to a JSON round trip where
- * `structuredClone` is missing or rejects the value.
+ * Parse a cached JSON text into a fresh value for observers, isolating listeners from each other
+ * and from the caller's result.
+ * @template T
+ * @param {string} json
+ * @returns {T}
+ */
+const parseJson = (json) => JSON.parse(json)
+
+/**
+ * Copy a JSON-RPC value for an observer so listener mutations never leak to the caller or other
+ * observers. Falls back to JSON round-trip when `structuredClone` is missing or rejects the value.
  * @template T
  * @param {T} value
  * @returns {T}
  */
-const snapshot = (value) => {
+const cloneValue = (value) => {
 	try {
 		return structuredClone(value)
 	} catch {
-		return JSON.parse(JSON.stringify(value))
+		return parseJson(JSON.stringify(value))
 	}
+}
+
+/**
+ * Serialize a caller's EIP-1193 request once at call time (without `jsonrpc`/`id`) so later caller
+ * mutations cannot alter the dispatched payload, `toJSON()` is honored, and invalid values fail
+ * before entering the queue or consuming a request ID.
+ * @param {import('./ZevmEngine.js').EngineRequest} request
+ * @param {string} method
+ * @returns {string}
+ */
+const serializeSubmitted = (request, method) => {
+	const { jsonrpc: _jsonrpc, id: _id, ...rest } = /** @type {Record<string, unknown>} */ (request)
+	return JSON.stringify({ ...rest, method })
 }
 
 /**
@@ -23,6 +44,7 @@ const snapshot = (value) => {
  * @param {{
  *   enqueue: <T>(operation: () => Promise<T>) => Promise<T>
  *   ready: () => Promise<void>
+ *   isReady?: () => boolean
  *   isClosed: () => boolean
  *   nextId: () => number
  *   getBackend: () => import('./ZevmEngine.js').ZevmBackend
@@ -37,6 +59,7 @@ const snapshot = (value) => {
 export const createEngineRpc = ({
 	enqueue,
 	ready,
+	isReady,
 	isClosed,
 	nextId,
 	getBackend,
@@ -60,44 +83,58 @@ export const createEngineRpc = ({
 	return {
 		// Enqueue synchronously so calls run in the order they were issued, including
 		// relative to close(). Initialization is first in the queue and has settled by then.
-		request: async (request) => {
+		request: (request) => {
 			const method = request?.method
-			if (!request || typeof request !== 'object' || typeof method !== 'string')
-				throw new TypeError('invalid request: expected an object with a string `method`')
-			const submitted = snapshot({ ...request, method })
+			if (!request || typeof request !== 'object' || Array.isArray(request) || typeof method !== 'string')
+				return Promise.reject(new TypeError('invalid request: expected an object with a string `method`'))
+			/** @type {string} */
+			let submittedJson
+			try {
+				submittedJson = serializeSubmitted(request, method)
+			} catch (error) {
+				return Promise.reject(error)
+			}
+			const tail = submittedJson.slice(1)
 			return enqueue(async () => {
-				await ready()
+				if (!isReady?.()) await ready()
 				if (isClosed()) throw new Error('engine is closed')
 				// Serialize before any observer runs: a listener cannot change the dispatched request.
 				const requestId = nextId()
-				const json = JSON.stringify({ ...submitted, jsonrpc: '2.0', id: requestId })
-				if (events.listenerCount('request') > 0) notify(() => events.emit('request', snapshot(submitted)))
+				const json = `{"jsonrpc":"2.0","id":${requestId},${tail}`
+				if (events.listenerCount('request') > 0) notify(() => events.emit('request', parseJson(submittedJson)))
 				// Drain even when execution fails: Hardhat prints logs emitted before a revert.
 				// Observer work in `finally` never throws, so it cannot replace the result or mask the error.
 				try {
 					const response = await getBackend().rpc(json)
-					await blocks.poll()
+					if (events.listenerCount('block') > 0) await blocks.poll()
 					const result = parseRpcResponse(response, requestId)
 					// Listeners receive copies, so they cannot change the result returned to the caller.
 					if (events.listenerCount('response') > 0)
-						notify(() => events.emit('response', { request: submitted, result: snapshot(result) }))
+						notify(() =>
+							events.emit('response', {
+								request: parseJson(submittedJson),
+								result: cloneValue(result),
+							}),
+						)
 					return result
 				} finally {
-					if (CONSOLE_LOG_METHODS.has(method)) await observe(logs.drain)
+					if (logs.isSupported() && CONSOLE_LOG_METHODS.has(method)) await observe(logs.drain)
 				}
 			})
 		},
-		rpc: (json) =>
-			enqueue(async () => {
-				await ready()
+		rpc: (json) => {
+			if (typeof json !== 'string') return Promise.reject(new TypeError('rpc expects a JSON string'))
+			return enqueue(async () => {
+				if (!isReady?.()) await ready()
 				if (isClosed()) throw new Error('engine is closed')
 				try {
 					const response = await getBackend().rpc(json)
-					await blocks.poll()
+					if (events.listenerCount('block') > 0) await blocks.poll()
 					return response
 				} finally {
 					if (logs.isSupported() && executesConsoleLogMethod(json)) await observe(logs.drain)
 				}
-			}),
+			})
+		},
 	}
 }

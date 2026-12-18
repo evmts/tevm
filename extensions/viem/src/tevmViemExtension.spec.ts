@@ -88,6 +88,25 @@ describe('tevmViemExtension', () => {
 		}
 	})
 
+	it('works over a plain viem custom transport without transport.tevm, including simulated reverts', async () => {
+		const local = createMemoryClient()
+		const { createPublicClient, custom } = await import('viem')
+		const plain = createPublicClient({
+			transport: custom({
+				request: ({ method, params }) =>
+					local.transport.tevm.request({ method, ...(params !== undefined ? { params } : {}) } as never),
+			}),
+		}).extend(tevmViemExtension())
+		try {
+			await plain.tevm.setAccount({ address: CONTRACT_ADDRESS, deployedBytecode: '0x63deadbeef6000526004601cfd' })
+			const sim = await plain.tevm.simulate({ calls: [{ to: CONTRACT_ADDRESS }], trace: false })
+			expect(sim.success).toBe(false)
+			expect(sim.calls[0]?.error).toMatchObject({ data: '0xdeadbeef' })
+		} finally {
+			await local.tevmClose()
+		}
+	})
+
 	it('isolates state cleanly across independent extended memory clients', async () => {
 		const clientA = createMemoryClient().extend(tevmViemExtension())
 		const clientB = createMemoryClient().extend(tevmViemExtension())

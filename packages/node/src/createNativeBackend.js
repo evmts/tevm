@@ -1,10 +1,10 @@
 import { guardNulBytes } from './guardNulBytes.js'
 
-/** Config fields that `@evmts/zevm@0.1.0`'s `NativeNode` rejects. */
-const EXTENDED_FIELDS = [
-	'hardfork',
-	'enable_eip8141',
-	'enable_pq_precompiles',
+/** Execution-option fields that `@evmts/zevm@0.1.0`'s `NativeNode` rejects. */
+const EXECUTION_FIELDS = ['hardfork', 'enable_eip8141', 'enable_pq_precompiles']
+
+/** Full-client disk and engine-API fields introduced in `@evmts/zevm@0.2.0`. */
+const FULL_CLIENT_FIELDS = [
 	'datadir',
 	'storage_engine',
 	'cache_mb',
@@ -14,31 +14,51 @@ const EXTENDED_FIELDS = [
 	'allow_engine_methods',
 ]
 
+/** Error messages indicating a runtime path/IO/genesis startup error rather than an outdated addon. */
+const FULL_CLIENT_RUNTIME_ERROR_RE =
+	/\b(?:enoent|eacces|eperm|eexist|enotdir|eisdir|lock|permission|directory|genesis|era1|file|path|open|read|write|disk|storage)\b/i
+
 // Recognize released hardfork names only for the compatibility diagnostic. Successful native
 // construction remains authoritative for newer hardforks and runtime-specific aliases.
 const KNOWN_HARDFORKS = new Set([
 	'frontier',
 	'homestead',
+	'dao',
 	'tangerine_whistle',
+	'tangerinewhistle',
 	'spurious_dragon',
+	'spuriousdragon',
 	'byzantium',
 	'constantinople',
 	'petersburg',
 	'istanbul',
 	'muir_glacier',
+	'muirglacier',
 	'berlin',
 	'london',
 	'arrow_glacier',
+	'arrowglacier',
 	'gray_glacier',
+	'grayglacier',
+	'merge',
 	'paris',
 	'shanghai',
 	'cancun',
 	'prague',
 	'osaka',
 	'amsterdam',
+	'glamsterdam',
 	'bogota',
 	'hegota',
 ])
+
+/**
+ * Return whether an error came from an `@evmts/zevm` JS wrapper whose `.node` binary predates `nodeRpcAsync`.
+ * @param {unknown} error
+ * @returns {boolean}
+ */
+const isUnsupportedRpcAsyncError = (error) =>
+	error instanceof Error && error.message.includes('does not support rpcAsync')
 
 /**
  * Construct a `NativeNode`. If the addon rejects known execution options but accepts the same chain
@@ -51,10 +71,15 @@ const construct = (NativeNode, config) => {
 	try {
 		return new NativeNode(config)
 	} catch (cause) {
-		if (!EXTENDED_FIELDS.some((field) => field in config)) throw cause
+		const hasExecution = EXECUTION_FIELDS.some((field) => field in config)
+		const hasFullClient = FULL_CLIENT_FIELDS.some((field) => field in config)
+		if (!hasExecution && !hasFullClient) throw cause
 		if (config.hardfork !== undefined && !KNOWN_HARDFORKS.has(config.hardfork)) throw cause
 		for (const flag of [config.enable_eip8141, config.enable_pq_precompiles]) {
 			if (flag !== undefined && typeof flag !== 'boolean') throw cause
+		}
+		if (hasFullClient && !hasExecution && cause instanceof Error && FULL_CLIENT_RUNTIME_ERROR_RE.test(cause.message)) {
+			throw cause
 		}
 		/** @type {import('./NativeNode.js').NativeNode} */
 		let legacy
@@ -63,17 +88,22 @@ const construct = (NativeNode, config) => {
 		} catch {
 			throw cause
 		}
-		legacy.close()
-		throw new Error(
-			'The installed `@evmts/zevm` native addon rejected the requested `hardfork` or `postQuantum` configuration. If using a release that lacks these options, such as 0.1.0, upgrade `@evmts/zevm` to a release that supports them or omit the options.',
-			{ cause },
-		)
+		try {
+			legacy.close()
+		} catch {
+			// Preserve the original initialization error over a probe teardown failure.
+		}
+		const message = hasExecution
+			? 'The installed `@evmts/zevm` native addon rejected the requested `hardfork` or `postQuantum` configuration. If using a release that lacks these options, such as 0.1.0, upgrade `@evmts/zevm` to a release that supports them or omit the options.'
+			: 'The installed `@evmts/zevm` native addon rejected the requested full-client storage or Engine API configuration. Upgrade `@evmts/zevm` to >= 0.2.0 or verify the configured paths and options.'
+		throw new Error(message, { cause })
 	}
 }
 
 /**
  * Create a {@link import('./ZevmEngine.js').ZevmBackend} over one `@evmts/zevm` `NativeNode`.
- * Uses the non-blocking `rpcAsync` when the addon provides it, and the synchronous `rpc` otherwise.
+ * Uses the non-blocking `rpcAsync` when the addon provides it, and falls back to synchronous `rpc`
+ * if the compiled `.node` binary predates `nodeRpcAsync`.
  * @param {import('./NativeNode.js').NativeNodeConstructor} NativeNode The `NativeNode` class.
  * @param {import('./NativeNode.js').NativeNodeConfig} config Native node configuration.
  * @returns {import('./ZevmEngine.js').ZevmBackend}
@@ -87,11 +117,27 @@ const construct = (NativeNode, config) => {
  */
 export const createNativeBackend = (NativeNode, config) => {
 	const native = construct(NativeNode, config)
-	const rpcAsync = native.rpcAsync
+	let useAsync = typeof native.rpcAsync === 'function'
+	/** @param {string} json */
+	const dispatch = (json) => {
+		if (!useAsync || typeof native.rpcAsync !== 'function') return native.rpc(json)
+		/** @type {Promise<string | null>} */
+		let pending
+		try {
+			pending = native.rpcAsync(json)
+		} catch (error) {
+			if (!isUnsupportedRpcAsyncError(error)) throw error
+			useAsync = false
+			return native.rpc(json)
+		}
+		return Promise.resolve(pending).catch((error) => {
+			if (!isUnsupportedRpcAsyncError(error)) throw error
+			useAsync = false
+			return native.rpc(json)
+		})
+	}
 	return {
-		rpc: guardNulBytes(
-			typeof rpcAsync === 'function' ? (json) => rpcAsync.call(native, json) : (json) => native.rpc(json),
-		),
+		rpc: guardNulBytes(dispatch),
 		close: () => native.close(),
 	}
 }

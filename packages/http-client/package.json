@@ -63,10 +63,10 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@tevm/memory-client": "workspace:^",
 		"@tevm/viem": "workspace:^"
 	},
 	"devDependencies": {
+		"@tevm/memory-client": "workspace:^",
 		"@tevm/server": "workspace:^",
 		"@tevm/tsconfig": "workspace:^",
 		"@tevm/tsupconfig": "workspace:^"

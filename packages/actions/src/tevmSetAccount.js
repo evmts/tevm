@@ -23,5 +23,8 @@ export async function tevmSetAccount(client, params) {
 		requests.push({ method: 'anvil_setCode', params: [params.address, params.deployedBytecode] })
 	for (const [slot, value] of Object.entries(params.storage ?? {}))
 		requests.push({ method: 'anvil_setStorageAt', params: [params.address, storageWord(slot), storageWord(value)] })
-	for (const request of requests) await client.request(request)
+	for (const request of requests) {
+		if ((await client.request(request)) === false)
+			throw new Error(`${request.method} rejected update on ${params.address}`)
+	}
 }

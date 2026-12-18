@@ -4,8 +4,7 @@
 		"rootDir": "src",
 		"outDir": "types",
 		"skipLibCheck": true,
-		"types": ["bun-types"],
-		"noEmitOnError": false
+		"types": ["bun-types"]
 	},
 	"include": ["src", "src/**/*.json"],
 	"exclude": ["**/*.spec.ts", "**/*.test.ts"]

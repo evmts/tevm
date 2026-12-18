@@ -12,4 +12,5 @@ const PARSE_ERROR = '{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message"
  * const rpc = guardNulBytes((json) => backend.rpc(json))
  * rpc('{"jsonrpc":"2.0","id":1,"method":"eth_chainId\0"}') // parse error, backend not called
  */
-export const guardNulBytes = (rpc) => (json) => (json.includes('\0') ? PARSE_ERROR : rpc(json))
+export const guardNulBytes = (rpc) => (json) =>
+	typeof json !== 'string' || json.includes('\0') ? PARSE_ERROR : rpc(json)

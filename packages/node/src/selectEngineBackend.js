@@ -21,8 +21,10 @@ const DISK_CONFIG_KEYS = /** @type {const} */ ([
 	'datadir',
 	'storage_engine',
 	'cache_mb',
+	'history_retention',
 	'era1_dir',
 	'genesis_alloc_path',
+	'allow_engine_methods',
 ])
 
 /**

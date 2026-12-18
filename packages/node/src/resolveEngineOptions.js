@@ -40,6 +40,18 @@ const validateBackendOptions = (options) => {
 		throw new TypeError('wasm must be a boolean, ArrayBuffer, ArrayBufferView, or WebAssembly.Module')
 	if (options.fetch !== undefined && typeof options.fetch !== 'function')
 		throw new TypeError('fetch must be a function')
+	if (options.mining !== undefined) {
+		if (options.mining === null || typeof options.mining !== 'object' || Array.isArray(options.mining))
+			throw new TypeError('mining must be an options object')
+		if (options.mining.auto !== undefined && typeof options.mining.auto !== 'boolean')
+			throw new TypeError('mining.auto must be a boolean')
+	}
+	if (options.fork !== undefined) {
+		if (options.fork === null || typeof options.fork !== 'object' || Array.isArray(options.fork))
+			throw new TypeError('fork must be an options object')
+		if (typeof options.fork.url !== 'string' || options.fork.url.trim() === '')
+			throw new TypeError('fork.url must be a non-empty string')
+	}
 	const cacheDir = options.fork?.cacheDir
 	if (cacheDir !== undefined && (typeof cacheDir !== 'string' || cacheDir === ''))
 		throw new TypeError('fork.cacheDir must be a non-empty string')
@@ -88,8 +100,10 @@ const validateFullClientOptions = (options) => {
 		options.datadir !== undefined ||
 		options.storageEngine !== undefined ||
 		options.cacheMb !== undefined ||
+		options.historyRetention !== undefined ||
 		options.era1Dir !== undefined ||
-		options.genesisAllocPath !== undefined
+		options.genesisAllocPath !== undefined ||
+		options.allowEngineMethods !== undefined
 	if (hasDisk && options.wasm !== undefined && options.wasm !== false)
 		throw new TypeError('full-client disk storage options require the native backend and cannot be used with wasm')
 }
@@ -107,6 +121,8 @@ const validateFullClientOptions = (options) => {
  * resolveEngineOptions({ hardfork: 'bogota' }).nativeConfig // { hardfork: 'bogota', enable_eip8141: true, ... }
  */
 export const resolveEngineOptions = (options) => {
+	if (options === null || typeof options !== 'object' || Array.isArray(options))
+		throw new TypeError('engine options must be an object')
 	validateIntegers(options)
 	validateBackendOptions(options)
 	validateExecutionOptions(options)

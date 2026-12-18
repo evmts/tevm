@@ -27,6 +27,8 @@ export async function tevmCall(client, params) {
 	}
 	if (params.addToMempool || params.addToBlockchain) {
 		if (params.code !== undefined) throw new TypeError('Runtime code overrides require a simulated call')
+		if (params.stateOverride !== undefined) throw new TypeError('State overrides require a simulated call')
+		if (params.blockTag !== undefined) throw new TypeError('blockTag overrides require a simulated call')
 		if (transaction['from'] === undefined) {
 			const accounts = /** @type {string[]} */ (await client.request({ method: 'eth_accounts' }))
 			if (!accounts[0]) throw new Error('No accounts available. Supply a from address to submit a transaction.')
@@ -37,16 +39,18 @@ export async function tevmCall(client, params) {
 		)
 		if (!params.addToBlockchain) return { rawData: '0x', txHash }
 		let receipt = await client.request({ method: 'eth_getTransactionReceipt', params: [txHash] })
-		if (receipt === null) {
+		if (receipt == null) {
 			await client.request({ method: 'evm_mine' })
 			receipt = await client.request({ method: 'eth_getTransactionReceipt', params: [txHash] })
 		}
-		if (receipt === null) throw Object.assign(new Error(`Transaction ${txHash} was not mined`), { txHash })
+		if (receipt == null) throw Object.assign(new Error(`Transaction ${txHash} was not mined`), { txHash })
 		if (typeof receipt === 'object' && 'status' in receipt && receipt['status'] === '0x0')
 			throw Object.assign(new Error(`Transaction ${txHash} reverted`), { txHash, receipt })
 		return { rawData: '0x', txHash, receipt }
 	}
 	let overrides = params.stateOverride
+	if (overrides !== undefined && (overrides === null || typeof overrides !== 'object' || Array.isArray(overrides)))
+		throw new TypeError('Expected a stateOverride object')
 	if (params.code !== undefined) {
 		const to = params.to ?? zeroAddress
 		transaction['to'] = to

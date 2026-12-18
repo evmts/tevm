@@ -7,6 +7,9 @@ vi.mock('@evmts/zevm/browser', () => {
 		get createWasmBackend() {
 			return browser.module['createWasmBackend']
 		},
+		get createWasmLightClient() {
+			return browser.module['createWasmLightClient']
+		},
 		get wasmBackendCapabilities() {
 			return browser.module['wasmBackendCapabilities']
 		},
@@ -110,6 +113,34 @@ describe('createWasmBackend forwarding', () => {
 		})
 		await expect(createWasmBackend({ fork: { url: 'https://upstream' } })).rejects.toMatchObject({ code: -32601 })
 		expect(close).toHaveBeenCalledTimes(1)
+	})
+
+	it('supports @evmts/zevm >= 0.2.0 modules exporting createWasmLightClient without wasmBackendCapabilities', async () => {
+		const received: unknown[] = []
+		const inner = { rpc: vi.fn(() => '{"jsonrpc":"2.0","id":1,"result":"0x1"}'), close: vi.fn() }
+		withBrowserModule({
+			createWasmLightClient: async () => ({}),
+			createWasmBackend: async (options: unknown) => {
+				received.push(options)
+				return inner
+			},
+		})
+		const fetch = (() => {}) as unknown as typeof globalThis.fetch
+		const fork = { url: 'https://upstream', blockNumber: 12 }
+		await createWasmBackend({
+			chainId: 1,
+			fork,
+			fetch,
+			hardfork: 'bogota',
+			postQuantum: { enableEip8141: true },
+		})
+		expect(received).toEqual([{ chainId: 1, fork, fetch, hardfork: 'bogota', postQuantum: { enableEip8141: true } }])
+	})
+
+	it('rejects null or array options before loading WASM', async () => {
+		withBrowserModule({})
+		await expect(createWasmBackend(null as never)).rejects.toThrow('createWasmBackend requires an options object')
+		await expect(createWasmBackend([] as never)).rejects.toThrow('createWasmBackend requires an options object')
 	})
 
 	it('rejects a non-function fetch before loading WASM', async () => {

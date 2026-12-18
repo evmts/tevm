@@ -15,16 +15,18 @@ export function createFullClient(options) {
 	if (
 		options === null ||
 		typeof options !== 'object' ||
+		Array.isArray(options) ||
 		typeof options.datadir !== 'string' ||
-		options.datadir.trim() === ''
+		options.datadir.trim() === '' ||
+		options.datadir.includes('\0')
 	) {
-		throw new TypeError('createFullClient requires a non-empty datadir path')
+		throw new TypeError('createFullClient requires a non-empty datadir path without NUL bytes')
 	}
 	return createMemoryClient({
-		storageEngine: 'flat_lsm',
-		allowEngineMethods: true,
-		name: 'TEVM Full Client',
-		key: 'tevm-full',
 		...options,
+		storageEngine: options.storageEngine ?? 'flat_lsm',
+		allowEngineMethods: options.allowEngineMethods ?? true,
+		name: options.name ?? 'TEVM Full Client',
+		key: options.key ?? 'tevm-full',
 	})
 }

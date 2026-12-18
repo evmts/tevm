@@ -15,7 +15,8 @@ import {
 export function tevmViemExtension() {
 	/** @param {import('viem').Client} client */
 	return (client) => {
-		const rpc = /** @type {import('@tevm/actions').RpcClient} */ (client)
+		const transport = /** @type {{ tevm?: import('@tevm/actions').RpcClient } | undefined} */ (client.transport)
+		const rpc = /** @type {import('@tevm/actions').RpcClient} */ (transport?.tevm ?? client)
 		const tevm = {
 			/** @param {import('@tevm/actions').CallParams} params */
 			call: (params) => tevmCall(rpc, params),

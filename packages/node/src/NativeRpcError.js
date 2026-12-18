@@ -1,13 +1,20 @@
 import { BaseError } from '@tevm/errors'
 
-/** A native JSON-RPC failure, retaining the exact code and optional error data. */
+/**
+ * A native JSON-RPC failure, retaining the exact numeric code and optional error data.
+ * @example
+ * import { NativeRpcError } from '@tevm/node'
+ * const error = new NativeRpcError({ code: -32601, message: 'Method not found' })
+ */
 export class NativeRpcError extends BaseError {
 	/**
-	 * @param {{code: number; message: string; data?: import('./ZevmEngine.js').JsonValue}} error
+	 * @param {{code: number; message: string; data?: import('./ZevmEngine.js').JsonValue}} error JSON-RPC error object returned by the backend.
 	 */
 	constructor(error) {
 		super(error.message, {}, 'NativeRpcError', error.code)
-		/** @type {import('./ZevmEngine.js').JsonValue | undefined} */
-		this.data = error.data
+		if (error.data !== undefined) {
+			/** @type {import('./ZevmEngine.js').JsonValue | undefined} */
+			this.data = error.data
+		}
 	}
 }

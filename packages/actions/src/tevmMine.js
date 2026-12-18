@@ -6,6 +6,6 @@ import { toHex } from 'viem'
  * @param {import('./TevmActions.js').MineParams} [params]
  * @returns {Promise<import('@tevm/node').JsonValue>}
  */
-export function tevmMine(client, { blocks = 1, interval = 1 } = {}) {
+export async function tevmMine(client, { blocks = 1, interval = 1 } = {}) {
 	return client.request({ method: 'anvil_mine', params: [toHex(blocks), toHex(interval)] })
 }

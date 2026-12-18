@@ -17,7 +17,12 @@ export const configureFork = async (execute, fork) => {
 	try {
 		await execute({ method: 'anvil_reset', params: [{ forking }] })
 	} catch (cause) {
-		if (cacheDir !== undefined && cause instanceof NativeRpcError && cause.code === -32602)
+		if (
+			cacheDir !== undefined &&
+			cause instanceof NativeRpcError &&
+			cause.code === -32602 &&
+			!/\b(?:url|scheme|block|rpc)\b/i.test(cause.shortMessage ?? cause.message)
+		)
 			throw new Error('fork.cacheDir requires @evmts/zevm >= 0.2.0 with fork cache support.', { cause })
 		throw cause
 	}

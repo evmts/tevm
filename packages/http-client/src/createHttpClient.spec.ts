@@ -1,4 +1,5 @@
 import { once } from 'node:events'
+import { createServer as createRawHttpServer } from 'node:http'
 import { createMemoryClient } from '@tevm/memory-client'
 import { createServer } from '@tevm/server'
 import { parseAbi } from 'viem'
@@ -59,4 +60,31 @@ it('supports custom client name, raw calls, and contract deployment', async () =
 		await new Promise<void>((resolve) => server.close(() => resolve()))
 		await local.tevmClose()
 	}
+})
+
+it('surfaces HTTP 413, 503, non-JSON, and connection-refused transport failures', async () => {
+	let mode: '413' | '503' | 'text' = '413'
+	const rawServer = createRawHttpServer((_req, res) => {
+		if (mode === '413') return void res.writeHead(413, { Connection: 'close' }).end()
+		if (mode === '503')
+			return void res
+				.writeHead(503, { 'Content-Type': 'application/json' })
+				.end('{"jsonrpc":"2.0","id":null,"error":{"code":-32603,"message":"Native engine unavailable"}}')
+		res.writeHead(200, { 'Content-Type': 'text/plain' }).end('not-json')
+	})
+	rawServer.listen(0, '127.0.0.1')
+	await once(rawServer, 'listening')
+	const port = (rawServer.address() as { port: number }).port
+	const client = createHttpClient({ url: `http://127.0.0.1:${port}` })
+	try {
+		mode = '413'
+		await expect(client.getChainId()).rejects.toThrow(/413|HTTP/)
+		mode = '503'
+		await expect(client.getChainId()).rejects.toThrow(/503|Native engine unavailable|HTTP/)
+		mode = 'text'
+		await expect(client.getChainId()).rejects.toThrow()
+	} finally {
+		await new Promise<void>((resolve) => rawServer.close(() => resolve()))
+	}
+	await expect(client.getChainId()).rejects.toThrow()
 })
