@@ -9,6 +9,10 @@ Embed an isolated Ethereum node directly inside your TypeScript or JavaScript pr
 
 By the end of this tutorial, you will have run a local ETH transfer, deployed and called contract bytecode, caught a structured revert error, and forked an upstream network at a pinned block.
 
+## Check your version
+
+The examples use TEVM 2.x and ZEVM. The install commands below follow [npm’s latest tag](https://registry.npmjs.org/tevm/latest). Check the installed version with `npm ls tevm`. If it resolves to 1.x, use the [1.x starter](https://github.com/evmts/quick-start/tree/0a24fe51fef1b0a622fa05a5b65b5ee926c67f81) or [build 2.x from source](https://github.com/evmts/tevm/blob/main/CONTRIBUTING.md) before continuing with step 2.
+
 ## Prerequisites
 
 - **Node.js 22.12 or later** (Node.js 24 is tested in CI) for the native Node-API addon, or a modern browser/bundler for [WebAssembly execution](/start/browsers-and-wasm/).
