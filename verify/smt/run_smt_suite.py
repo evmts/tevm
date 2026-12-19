@@ -14,8 +14,10 @@ Replay one proof by hand:
 
 The suite fails closed:
   * Model drift. The source text of every modeled function is hashed and compared with
-    `verify/smt/model_pins.json`. An edited function fails until a human re-reviews the
-    model and runs `--update-pins`. A missing or stale pin file fails too.
+    `verify/smt/model_pins.json`. An edited function fails until its pin is refreshed.
+    Have an independent reviewer, including an AI reviewer such as Fable, check
+    the model against the changed source. Resolve findings before running
+    `--update-pins`. A missing or stale pin file fails too.
   * Constant drift. Numeric constants the models use are read from the source and
     compared with the model's literals.
   * Proof drift. The committed `.smt2` files must equal the generated text, and no
