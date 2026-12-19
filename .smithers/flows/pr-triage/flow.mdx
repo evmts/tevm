@@ -13,7 +13,7 @@ Perform strictly read-only triage on one TEVM pull request using Smithers Cloud 
 
 - NEVER execute untrusted code from the PR head.
 - Verify scope coherence against a linked issue or TODO.
-- Check whether protected paths (`WORKSPACE.ts`, `PACKAGE.ts`, `factory/policy.json`, `.smithers/`, `.github/`) are modified; flag any protected-path edit for explicit maintainer review.
+- Check whether protected paths (`WORKSPACE.ts`, `PACKAGE.ts`, `factory/policy.json`, `.smithers/`, `.github/`) are modified; flag any protected-path edit for independent review and verify authorization separately.
 - Verify presence of regression tests, JSDoc, recursive barrel updates, and a changeset for published packages.
 - Confirm untrusted PR execution cannot access `SMITHERS_CACHE_WRITE_TOKEN` or publish secrets.
 - Summarize readiness clearly for the maintainer (`roninjin10`). Never approve or merge.

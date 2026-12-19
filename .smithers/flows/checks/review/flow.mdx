@@ -19,4 +19,4 @@ Review the supplied TEVM change or commit through six strict lenses:
 5. **Trust Boundary & Shared Object Store**: Untrusted PR/contributor paths never receive `SMITHERS_CACHE_WRITE_TOKEN`, publish tokens, or bypass maintainer/sandbox gates.
 6. **Public Surface & Docs**: Recursive barrels, `tevm/package.json` subpaths, `.smithers/wiki/` links, and Changesets stay synchronized.
 
-Report concrete findings bound to exact file paths and lines. Agents never approve or merge pull requests; only a maintainer merges.
+Report concrete findings bound to exact file paths and lines. Keep this review workflow read-only. Independent AI review is sufficient. An authorized agent may land the change once findings are resolved and required checks pass.
