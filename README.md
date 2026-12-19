@@ -12,7 +12,7 @@ TEVM is a TypeScript/JavaScript Ethereum execution node and developer toolkit fo
 pnpm add tevm viem
 ```
 
-**From source.** The examples below target the [2.x workspace](tevm/package.json) and its ZEVM backend. If npm still resolves to 1.x, follow the [contributor setup](CONTRIBUTING.md) with the Node version in `.nvmrc` and the pinned native checkouts to try these examples.
+**From source.** The examples below target the [2.x workspace](tevm/package.json) and its ZEVM backend. If npm resolves to 1.x, follow the [contributor setup](CONTRIBUTING.md) and run `pnpm build:host` at the repository root. Save the example as `tevm/example.mjs` inside that checkout and run `node tevm/example.mjs` from the root. Node resolves `tevm` to the local package there. Your original project keeps its installed version.
 
 With `@evmts/zevm` installed, `createZevmEngine()` and `createMemoryClient()` load the native Node-API addon in Node.js, Bun, and Deno, and automatically load the compiled `zevm.wasm` reactor from `@evmts/zevm/browser` in browsers. Use a browser bundler that serves the WASM asset referenced by the ZEVM browser module.
 
@@ -103,7 +103,7 @@ try {
 ## Engine and events (`createZevmEngine`)
 
 ```js
-import { createZevmEngine } from '@tevm/node'
+import { createZevmEngine } from 'tevm'
 
 const engine = createZevmEngine({ mining: { auto: false } })
 engine.events.on('block', (block) => console.log(block.number))
@@ -123,11 +123,11 @@ try {
 pnpm native:server
 ```
 
-Starts HTTP and WebSocket JSON-RPC on `127.0.0.1:8545`. Embed servers programmatically with `@tevm/server`:
+Starts HTTP and WebSocket JSON-RPC on `127.0.0.1:8545`. The `tevm/server` entry point exports the server helpers for embedding in your own application.
 
 ```js
 import { createMemoryClient } from 'tevm'
-import { createServer, createIpcServer } from '@tevm/server'
+import { createServer, createIpcServer } from 'tevm/server'
 
 const client = createMemoryClient()
 await client.tevmReady()
