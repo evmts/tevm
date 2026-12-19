@@ -27,8 +27,8 @@ let cachedSolc
  */
 const loadSolc = () => {
 	if (!cachedSolc) {
-		const req = createRequire(import.meta.url)
-		cachedSolc = /** @type {SolcModule} */ (req('solc'))
+		const require = createRequire(import.meta.url)
+		cachedSolc = /** @type {SolcModule} */ (require('solc'))
 	}
 	return cachedSolc
 }
