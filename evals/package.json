@@ -15,7 +15,7 @@
 		"tevm": "workspace:^",
 		"tsx": "4.23.15",
 		"typescript": "5.9.3",
-		"viem": "2.58.10",
+		"viem": "2.58.14",
 		"vite": "^8.3.8",
 		"vitest": "4.1.12"
 	}
