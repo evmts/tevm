@@ -54,7 +54,7 @@
 		"@tevm/base-bundler": "^1.0.0-rc.151",
 		"@tevm/bundler-cache": "^1.0.0-rc.151",
 		"@tevm/config": "^1.0.0-rc.151",
-		"@types/react": "^19.3.3",
+		"@types/react": "^19.3.4",
 		"effect": "3.22.5",
 		"ink-testing-library": "^4.0.0",
 		"solc": "^0.8.39",
