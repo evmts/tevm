@@ -1,0 +1,55 @@
+.tevm-live {
+	margin: 0.5rem 0 1.5rem;
+	font-size: 0.875rem;
+}
+.tevm-live__bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+.tevm-live button {
+	min-width: 4rem;
+	min-height: 44px;
+	padding: 0.4rem 0.9rem;
+	border: 1px solid currentColor;
+	border-radius: 0.5rem;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-weight: 650;
+	cursor: pointer;
+}
+.tevm-live :is(button, textarea, summary):focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+.tevm-live__status {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+.tevm-live textarea {
+	box-sizing: border-box;
+	width: 100%;
+	margin-top: 0.5rem;
+	padding: 0.75rem;
+	border: 1px solid currentColor;
+	border-radius: 0.5rem;
+	background: transparent;
+	color: inherit;
+	font:
+		0.8125rem / 1.6 ui-monospace,
+		Menlo,
+		monospace;
+}
+.tevm-live textarea[hidden] {
+	display: none;
+}
+.tevm-live ol {
+	margin: 0.25rem 0;
+	padding-left: 1.5rem;
+	list-style: decimal;
+}
+.tevm-live li {
+	overflow-wrap: anywhere;
+}
