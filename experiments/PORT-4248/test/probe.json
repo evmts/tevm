@@ -1,0 +1,10 @@
+[
+	{
+		"id": "probe/lifecycle",
+		"code": "import assert from 'node:assert/strict'\nimport { createMemoryClient, PREFUNDED_ACCOUNTS } from 'tevm'\nimport { SimpleContract } from 'tevm/contract'\n\nconst client = createMemoryClient({ account: PREFUNDED_ACCOUNTS[0], mining: { auto: false } })\ntry {\n  const hash = await client.deployContract(SimpleContract.deploy(7n))\n  await client.mine({ blocks: 1 })\n  const receipt = await client.getTransactionReceipt({ hash })\n  const contract = SimpleContract.withAddress(receipt.contractAddress)\n  const set = await client.writeContract(contract.write.set(99n))\n  await client.mine({ blocks: 1 })\n  const written = await client.getTransactionReceipt({ hash: set })\n  assert.equal(written.gasUsed > 21000n, true)\n  console.log(hash, set, receipt.gasUsed, written.gasUsed, written.logs.map((log) => [log.topics, log.data]))\n  console.log(await client.readContract(contract.read.get()))\n  const code = await client.getCode({ address: receipt.contractAddress })\n  const trace = await client.transport.tevm.request({ method: 'debug_traceCall', params: [{ to: receipt.contractAddress, data: '0x6d4ce63c' }, 'latest', { enableMemory: true }] })\n  console.log(code.length, trace.gas, JSON.stringify(trace.structLogs))\n  const block = await client.getBlock({ blockNumber: 1n })\n  console.log(block.stateRoot, block.transactionsRoot, block.receiptsRoot, block.gasUsed)\n} finally {\n  await client.tevmClose()\n}\n"
+	},
+	{
+		"id": "probe/revert",
+		"code": "import assert from 'node:assert/strict'\nimport { createMemoryClient } from 'tevm'\n\nconst client = createMemoryClient()\ntry {\n  const to = '0x0000000000000000000000000000000000000123'\n  await client.tevmSetAccount({ address: to, deployedBytecode: '0x602a60005260206000fd' })\n  let caught\n  try {\n    await client.tevmCall({ to })\n  } catch (error) {\n    caught = error\n  }\n  assert.equal(caught.code, 3)\n  assert.equal(caught.data, '0x000000000000000000000000000000000000000000000000000000000000002a')\n  console.log(caught.message)\n} finally {\n  await client.tevmClose()\n}\n"
+	}
+]

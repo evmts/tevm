@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Cold fork: time to first answer</title>
+<style>body{font:1rem/1.5 system-ui;max-width:40rem;margin:2rem auto;padding:0 1rem}td,th{text-align:left;padding:.25rem 1rem .25rem 0}</style>
+<h1>What is this wallet worth?</h1>
+<p>One portfolio query over 40 upgradeable tokens on a cold fork, inside this tab.</p>
+<button type="button" id="go">Run both engines</button>
+<table><thead><tr><th scope="col">Engine</th><th scope="col">Wait</th><th scope="col">Answer</th></tr></thead><tbody id="rows" aria-live="polite"></tbody></table>
+<script type="module">
+import '/page.js'
+const up = await (await fetch('/up.json')).json()
+document.querySelector('#go').onclick = async () => {
+	for (const [name, candidate] of [['Original', false], ['Speculative', true]]) {
+		const { ms, result } = await ask(up, candidate)
+		const row = document.querySelector('#rows').insertRow()
+		for (const text of [name, `${ms} ms`, BigInt(result.slice(0, 66)).toString()]) row.insertCell().textContent = text
+	}
+}
+globalThis.ready = true
+</script>
+</html>

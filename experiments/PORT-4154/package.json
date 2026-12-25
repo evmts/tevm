@@ -1,0 +1,19 @@
+{
+	"name": "port-4154-live-reads",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"test": "node --test test/liveReads.test.mjs",
+		"bench": "node bench.mjs",
+		"demo": "node demo.mjs"
+	},
+	"dependencies": {
+		"@evmts/zevm": "0.2.0",
+		"@tevm/contract": "workspace:^",
+		"@tevm/memory-client": "workspace:^",
+		"viem": "^2.58.10"
+	},
+	"devDependencies": {
+		"solc": "0.8.30"
+	}
+}
