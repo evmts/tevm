@@ -1,0 +1,14 @@
+{
+	"name": "port-4194-predeploy-system-images",
+	"private": true,
+	"type": "module",
+	"scripts": { "test": "node --test test/*.test.mjs", "demo": "node demo.mjs", "bench": "node bench.mjs" },
+	"dependencies": {
+		"@evmts/zevm": "0.2.0",
+		"@noble/post-quantum": "0.7.1",
+		"abitype": "1.3.0",
+		"esbuild": "0.25.12",
+		"solc": "0.8.30",
+		"viem": "2.58.10"
+	}
+}
