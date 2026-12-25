@@ -40,6 +40,23 @@ it('executes native calls and account/state helpers through a real HTTP server',
 	}
 })
 
+it('reports the mined height immediately after an earlier height read', async () => {
+	const local = createMemoryClient()
+	const server = createServer(local)
+	server.listen(0, '127.0.0.1')
+	await once(server, 'listening')
+	const client = createHttpClient({ url: `http://127.0.0.1:${(server.address() as { port: number }).port}` })
+	try {
+		expect(await client.getBlockNumber()).toBe(0n)
+		await client.tevm.mine({ blocks: 2 })
+		expect(await client.request({ method: 'eth_blockNumber' })).toBe('0x2')
+		expect(await client.getBlockNumber()).toBe(2n)
+	} finally {
+		await new Promise<void>((resolve) => server.close(() => resolve()))
+		await local.tevmClose()
+	}
+})
+
 it('supports custom client name, raw calls, and contract deployment', async () => {
 	const local = createMemoryClient()
 	const server = createServer(local)
