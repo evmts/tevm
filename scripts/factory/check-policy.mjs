@@ -20,6 +20,15 @@ const issueWorkflow = await readFile(resolve(repositoryRoot, '.github/workflows/
 
 // Scheduled workflows invoke Nx directly without the Smithers targets' NX_NO_CLOUD environment.
 assert(nx.neverConnectToCloud === true && !('nxCloudAccessToken' in nx), 'Keep remote caching in Smithers and Nx local')
+// depcheck, biome and publint/attw read the whole project; a narrower key replays a stale pass.
+assert(
+	nx.namedInputs?.wholeProject?.includes('{projectRoot}/**/*') &&
+		['lint:deps', 'lint:check', 'lint:package'].every((target) =>
+			nx.targetDefaults?.[target]?.inputs?.includes('wholeProject'),
+		) &&
+		nx.targetDefaults['lint:check'].inputs.includes('{workspaceRoot}/biome.json'),
+	'Nx lint targets must key on every project file, and lint:check on the root biome.json its configs extend',
+)
 assert(policy.schemaVersion === 1, 'factory/policy.json must use schemaVersion 1')
 assert(/^[0-9a-f]{40}$/.test(policy.toolchain.flows.revision), 'Flows revision must be a full Git SHA')
 assert(policy.toolchain.zevm.localPath === '../zevm', 'ZEVM must resolve to the maintained sibling repository')

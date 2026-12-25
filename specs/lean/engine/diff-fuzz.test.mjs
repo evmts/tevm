@@ -804,6 +804,50 @@ test('directed trace: nested snapshots, id reuse, latch and close', async () => 
 	assert.deepEqual(await compareBoth(directed), [4 * ops.length, 4 * ops.length])
 })
 
+// Generated traces are too short to fill the snapshot store, so these traces reach its limit directly.
+test('directed trace: the snapshot store keeps 64 entries and evicts the oldest', async () => {
+	const a = q(ADDRS[0])
+	const snapshots = (count) => Array.from({ length: count }, () => ['snapshot'])
+	const setup = [['setBalance', a, '0x10'], ['snapshot'], ['setBalance', a, '0x20']] // snapshot 0x1 holds 0x10
+	const cases = {
+		// 63 later snapshots fill the store: the first one is still live.
+		full: [
+			[...setup, ...snapshots(63), ['revert', '0x1'], ['getBalance', a]],
+			['ok:true', 'ok:"0x10"'],
+		],
+		// The 64th evicts the first, and only the first.
+		evicted: [
+			[...setup, ...snapshots(64), ['revert', '0x1'], ['getBalance', a], ['revert', '0x2']],
+			['ok:false', 'ok:"0x20"', 'ok:true'],
+		],
+		// A revert to a later snapshot frees its slot, so the next snapshot evicts nothing.
+		freed: [
+			[...setup, ...snapshots(63), ['revert', '0x40'], ['snapshot'], ['revert', '0x1'], ['getBalance', a]],
+			['ok:true', 'ok:"0x41"', 'ok:true', 'ok:"0x10"'],
+		],
+	}
+	const directed = Object.entries(cases).map(([name, [ops]]) => ({
+		name,
+		consoleLog: false,
+		drain: 'unsupported',
+		init: 'none',
+		closeThrows: false,
+		ops,
+	}))
+	const steps = directed.reduce((sum, trace) => sum + trace.ops.length, 0)
+	assert.deepEqual(await compareBoth(directed), [steps, steps])
+	const want = runOracle(directed)
+	for (const [name, [, outcomes]] of Object.entries(cases))
+		assert.deepEqual(
+			want
+				.get(name)
+				.slice(-outcomes.length)
+				.map((line) => line.split('\t')[2]),
+			outcomes,
+			name,
+		)
+})
+
 test('directed trace: all four code-executing methods drain, through request and rpc', async () => {
 	const target = q(CALL_TARGETS[0])
 	const ops = [

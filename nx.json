@@ -3,16 +3,16 @@
 	"cacheDirectory": ".nx",
 	"targetDefaults": {
 		"lint:check": {
-			"inputs": ["default"],
+			"inputs": ["wholeProject", "{workspaceRoot}/biome.json"],
 			"cache": true
 		},
 		"lint:package": {
-			"inputs": ["default"],
+			"inputs": ["wholeProject"],
 			"dependsOn": ["build:dist", "build:types", "^build:dist", "^build:types"],
 			"cache": true
 		},
 		"lint:deps": {
-			"inputs": ["default"],
+			"inputs": ["wholeProject"],
 			"cache": true
 		},
 		"format:check": {
@@ -99,6 +99,7 @@
 			"{projectRoot}/src/**/*",
 			"sharedGlobals"
 		],
+		"wholeProject": ["{projectRoot}/**/*", "!{projectRoot}/**/*.md", "sharedGlobals"],
 		"testFiles": [
 			"sharedGlobals",
 			"{projectRoot}/package.json",
