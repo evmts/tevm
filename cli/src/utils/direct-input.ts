@@ -11,7 +11,7 @@ import { shouldRunDirectly } from './global-options.js'
  * // throws: Missing required option --bytecode
  * ```
  */
-export function directInput(options: CliActionOptions, key: string, placeholder: string | number): unknown {
+export function directInput(options: CliActionOptions, key: string, placeholder: unknown): unknown {
 	const value = options[key]
 	if (value !== undefined && value !== '') return value
 	if (!shouldRunDirectly(options)) return placeholder

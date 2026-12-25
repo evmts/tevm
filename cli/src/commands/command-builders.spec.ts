@@ -113,7 +113,36 @@ describe('CLI command Zod schemas and parameter builders', () => {
 		},
 	)
 
+	it.each([{ run: true }, { json: true }, { embedded: true }])(
+		'requires the queried target in a direct run %o',
+		(direct) => {
+			const address = '0x0000000000000000000000000000000000000001'
+			expect(() => buildEstimateGasParams({ ...direct, data: '0x00' })).toThrow('Missing required option --to')
+			expect(() => buildCreateAccessListParams({ ...direct, data: '0x00' })).toThrow('Missing required option --to')
+			expect(() => buildSimulateCallsParams({ ...direct, account: address })).toThrow('Missing required option --calls')
+			expect(() => buildEventFilterParams(direct)).toThrow('Missing required option --address')
+			expect(() => buildContractEventFilterParams(direct)).toThrow('Missing required option --address')
+
+			expect(buildEstimateGasParams({ ...direct, to: address })).toMatchObject({ to: address, data: '0x' })
+			expect(buildCreateAccessListParams({ ...direct, to: address })).toEqual({ to: address })
+			expect(buildSimulateCallsParams({ ...direct, calls: `[{"to":"${address}"}]` })['calls']).toEqual([
+				{ to: address },
+			])
+			expect(buildEventFilterParams({ ...direct, address })).toMatchObject({ address })
+			expect(buildContractEventFilterParams({ ...direct, address })).toMatchObject({ address })
+			// An explicit empty address still matches every contract.
+			expect(buildEventFilterParams({ ...direct, address: '' })).not.toHaveProperty('address')
+			expect(buildContractEventFilterParams({ ...direct, address: '' })).not.toHaveProperty('address')
+		},
+	)
+
 	it('still fills the interactive editor with placeholders', () => {
+		const zero = '0x0000000000000000000000000000000000000000'
+		expect(buildEstimateGasParams({})['to']).toBe(zero)
+		expect(buildEventFilterParams({})['address']).toBe(zero)
+		expect(buildContractEventFilterParams({})['address']).toBe(zero)
+		expect(buildCreateAccessListParams({})['to']).toBe('0x70997970c51812dc3a010c7d01b50e0d17dc79c8')
+		expect(buildSimulateCallsParams({})['calls']).toHaveLength(2)
 		expect(buildSetCodeParams({}).bytecode).toMatch(/^0x6080/)
 		expect(buildSetNonceParams({}).nonce).toBe(1)
 		expect(buildSendRawTransactionParams({}).serializedTransaction).toMatch(/^0x02/)

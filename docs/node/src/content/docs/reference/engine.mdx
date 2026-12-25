@@ -57,7 +57,7 @@ export type ZevmEngine = {
 | `hardfork` | `'osaka' \| 'amsterdam' \| 'bogota' \| string` | `'osaka'` | Execution hardfork selector (`'bogota'` / `'hegota'` enables EIP-8141 Frame Transactions by default). Forwarded to native/WASM only when explicitly set. |
 | `postQuantum` | `{ enableEip8141?: boolean; enablePqPrecompiles?: boolean }` | `undefined` | Post-quantum execution options for EIP-8141 and opt-in PQ precompiles (`0x0200`–`0x0204`). |
 | `mining` | `{ auto?: boolean; interval?: number }` | `{ auto: true }` | Automine flag and optional background interval in whole seconds (`0` disables timer). |
-| `fork` | `{ url: string; blockNumber?: number; cacheDir?: string }` | `undefined` | Fork upstream state into a local chain starting at block `0`. Native disk caching with `cacheDir` requires `@evmts/zevm >= 0.2.0`. |
+| `fork` | `{ url: string; blockNumber?: number; cacheDir?: string }` | `undefined` | Fork upstream state into a local chain that continues from the fork block. Native disk caching with `cacheDir` requires `@evmts/zevm >= 0.2.0`. |
 | `fetch` | `typeof fetch` | `globalThis.fetch` | Custom `fetch` forwarded to `@evmts/zevm/browser` for WASM loading and upstream requests. |
 | `backend` | `ZevmBackend` | `undefined` | Custom `{ rpc, close }` JSON-RPC backend. Mutually exclusive with `wasm`. |
 | `wasm` | `boolean \| ZevmWasmSource` | auto outside server runtimes | Built-in `@evmts/zevm/browser` WASM reactor control (`true`, `ArrayBuffer`, `ArrayBufferView`, `WebAssembly.Module`, or `false`). Mutually exclusive with `backend`. |

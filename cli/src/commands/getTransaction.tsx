@@ -2,6 +2,7 @@ import { z } from 'zod'
 import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
 import type { CliActionOptions } from '../utils/action-types.js'
+import { directInput } from '../utils/direct-input.js'
 import { createCommonOptions, strOpt } from '../utils/options.js'
 
 export const description =
@@ -21,7 +22,6 @@ export const options = z.object({
 type Props = { args: z.infer<typeof args>; options: z.infer<typeof options> }
 
 const defaultValues: CliActionOptions = {
-	hash: '0x0000000000000000000000000000000000000000000000000000000000000000',
 	rpc: 'http://localhost:8545',
 }
 
@@ -32,7 +32,7 @@ export default function GetTransaction({ options }: Props) {
 		defaultValues,
 		optionDescriptions,
 		createParams: (enhancedOptions: CliActionOptions) => ({
-			hash: enhancedOptions['hash'] || defaultValues['hash'],
+			hash: directInput(enhancedOptions, 'hash', '0x0000000000000000000000000000000000000000000000000000000000000000'),
 		}),
 		executeAction: async (client, params) => client.getTransaction(params),
 	})

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { privateKeyToAccount } from 'viem/accounts'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 const cliPath = fileURLToPath(new URL('../../dist/cli.js', import.meta.url))
 const packageDirectory = fileURLToPath(new URL('../../', import.meta.url))
@@ -49,6 +49,8 @@ const optimismRpc = process.env['TEVM_RPC_URLS_OPTIMISM']?.split(',')[0] ?? ''
 const mainnetRpc = process.env['TEVM_RPC_URLS_MAINNET']?.split(',')[0] ?? ''
 const testAddress = '0x00000000000000000000000000000000000000aa'
 const weth = '0x4200000000000000000000000000000000000006'
+const zeroAddress = '0x0000000000000000000000000000000000000000'
+const zeroHash = '0x0000000000000000000000000000000000000000000000000000000000000000'
 const answerAbi = JSON.stringify([
 	{
 		inputs: [],
@@ -632,6 +634,44 @@ describe('CLI integration', () => {
 		expect(account).toMatchObject({ nonce: '0', deployedBytecode: '0x' })
 		rmSync(scratch, { recursive: true, force: true })
 	}, 120_000)
+
+	it.each([
+		[['action', 'get-balance'], '--address', '0xA0Cf798816D4b9b9866b5330EEa46a18382f251e'],
+		[['get-bytecode'], '--address', zeroAddress],
+		[['get-storage-at', '--slot', '0x0'], '--address', zeroAddress],
+		[['get-storage-at', '--address', testAddress], '--slot', zeroHash],
+		[['get-transaction'], '--hash', zeroHash],
+		[['get-ens-address'], '--name', 'vitalik.eth'],
+		[['get-ens-name'], '--address', '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045'],
+		[['get-ens-text', '--key', 'avatar'], '--name', 'vitalik.eth'],
+		[['get-ens-text', '--name', 'tevm.eth'], '--key', 'url'],
+		[['estimate-gas'], '--to', zeroAddress],
+		[['action', 'create-access-list'], '--to', '0x70997970c51812dc3a010c7d01b50e0d17dc79c8'],
+		[['action', 'simulate-calls'], '--calls', '0xcb98643b8786950F0461f3B0edf99D88F274574D'],
+		[['create-event-filter'], '--address', zeroAddress],
+		[['create-contract-event-filter'], '--address', zeroAddress],
+	])(
+		'%j needs %s in a direct run and offers a placeholder in the editor',
+		(args, missing, placeholder) => {
+			const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-read-inputs-'))
+			for (const name of ['ADDRESS', 'SLOT', 'HASH', 'NAME', 'KEY', 'TO', 'CALLS', 'RUN', 'LOCAL']) {
+				vi.stubEnv(`TEVM_${name}`, undefined)
+			}
+			// Print the generated script, then fail so the CLI does not execute it.
+			vi.stubEnv('EDITOR', `sh -c 'cat "$1"; exit 1' sh`)
+			try {
+				expect(runCli([...args, '--local', '--json'], packageDirectory, scratch)).toMatchObject({
+					ok: false,
+					error: { message: `Missing required option ${missing}` },
+				})
+				expect(runCliProcess(args, packageDirectory, scratch).stdout).toContain(placeholder)
+			} finally {
+				vi.unstubAllEnvs()
+				rmSync(scratch, { recursive: true, force: true })
+			}
+		},
+		60_000,
+	)
 
 	it('selects the call tracer from TEVM_TRACER unless --tracer is passed', ({ onTestFinished }) => {
 		const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-tracer-'))

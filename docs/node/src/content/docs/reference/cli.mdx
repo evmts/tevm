@@ -43,6 +43,8 @@ A named session persists local state between CLI invocations so you can chain de
 | `--run`, `-r` | `TEVM_RUN` | Execute immediately without opening the interactive parameter editor. |
 | `--rpc <url>` | `TEVM_RPC` | Fork or query the given upstream JSON-RPC URL. |
 
+A direct run (`--run` or `--json`) fails when a required option is missing, for example with `Missing required option --address`. Without those flags, the command opens the interactive editor with a placeholder for you to replace.
+
 ## Node, session & server commands
 
 | Command | Description |
@@ -64,8 +66,8 @@ A named session persists local state between CLI invocations so you can chain de
 | `tevm multicall` | Batch multiple read-only contract calls in one request. |
 | `tevm compile` | Compile Solidity source files into ABI and bytecode. |
 | `tevm action send-raw-transaction` | Broadcast a signed RLP-encoded transaction (`eth_sendRawTransaction`). |
-| `tevm action simulate-calls` | Simulate a sequence of calls against current state. |
-| `tevm action create-access-list` | Generate an EIP-2930 access list (`eth_createAccessList`). |
+| `tevm action simulate-calls` | Simulate a sequence of calls against current state (requires `--calls`). |
+| `tevm action create-access-list` | Generate an EIP-2930 access list (`eth_createAccessList`, requires `--to`). |
 
 ## Account & state cheatcodes
 
@@ -84,19 +86,19 @@ A named session persists local state between CLI invocations so you can chain de
 | `tevm get-chain-id` | Query `eth_chainId`. |
 | `tevm get-block-number` | Query the latest block height (`eth_blockNumber`). |
 | `tevm get-block` | Fetch a block by number, hash, or tag. |
-| `tevm get-transaction` | Fetch a transaction by hash. |
-| `tevm action get-balance` | Query an account's ETH balance (`eth_getBalance`). |
-| `tevm get-bytecode` | Query deployed runtime bytecode at an address (`eth_getCode`). |
-| `tevm get-storage-at` | Read a storage slot at an address (`eth_getStorageAt`). |
+| `tevm get-transaction` | Fetch a transaction by hash (requires `--hash`). |
+| `tevm action get-balance` | Query an account's ETH balance (`eth_getBalance`, requires `--address`). |
+| `tevm get-bytecode` | Query deployed runtime bytecode at an address (`eth_getCode`, requires `--address`). |
+| `tevm get-storage-at` | Read a storage slot at an address (`eth_getStorageAt`, requires `--address` and `--slot`). |
 | `tevm get-gas-price` | Query current gas price (`eth_gasPrice`). |
-| `tevm estimate-gas` | Estimate gas required for a call or transaction (`eth_estimateGas`). |
+| `tevm estimate-gas` | Estimate gas required for a call or transaction (`eth_estimateGas`, requires `--to`). |
 | `tevm estimate-fees-per-gas` | Estimate EIP-1559 `maxFeePerGas` and `maxPriorityFeePerGas`. |
 | `tevm create-block-filter` | Create a new block filter (`eth_newBlockFilter`). |
-| `tevm create-event-filter` | Create a log filter (`eth_newFilter`). |
-| `tevm create-contract-event-filter` | Create a typed contract event filter. |
-| `tevm get-ens-address` | Resolve an ENS name to an address. |
-| `tevm get-ens-name` | Reverse-resolve an address to an ENS name. |
-| `tevm get-ens-text` | Read an ENS text record. |
+| `tevm create-event-filter` | Create a log filter (`eth_newFilter`, requires `--address`). |
+| `tevm create-contract-event-filter` | Create a typed contract event filter (requires `--address`). |
+| `tevm get-ens-address` | Resolve an ENS name to an address (requires `--name`). |
+| `tevm get-ens-name` | Reverse-resolve an address to an ENS name (requires `--address`). |
+| `tevm get-ens-text` | Read an ENS text record (requires `--name` and `--key`). |
 
 ## Non-interactive script example
 

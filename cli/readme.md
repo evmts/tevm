@@ -10,7 +10,7 @@ node cli/dist/cli.js call --to 0x0000000000000000000000000000000000000123 --trac
 node cli/dist/cli.js serve --host 127.0.0.1 --port 8545 --json
 ```
 
-`--json` runs commands directly and prints a stable result envelope. Interactive commands open an editable script linked to the current CLI installation; they do not install another execution engine.
+`--json` runs commands directly and prints a stable result envelope. Direct runs fail when a required option is missing. Interactive commands open an editable script linked to the current CLI installation; they do not install another execution engine.
 
 `contract` accepts `--abi`, `--function-name`, and JSON `--args`. `call` and `contract` simulate by default; `--submit` mines a transaction and `--queue` defers mining. `deploy` accepts creation bytecode and mines unless queued. `mine --block-count 2` advances a session. Signed raw transactions use `send-raw-transaction`.
 

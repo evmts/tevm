@@ -3,6 +3,7 @@ import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
 import type { CliActionOptions } from '../utils/action-types.js'
 import { parseOptionalBigInt } from '../utils/cli-parsers.js'
+import { directInput } from '../utils/direct-input.js'
 import { createBlockOptions, createCommonOptions, strOpt } from '../utils/options.js'
 
 export const description =
@@ -29,8 +30,6 @@ export const options = z.object({
 type Props = { args: z.infer<typeof args>; options: z.infer<typeof options> }
 
 const defaultValues: CliActionOptions = {
-	name: 'vitalik.eth',
-	key: 'url',
 	blockTag: 'latest',
 	rpc: 'http://localhost:8545',
 }
@@ -43,8 +42,8 @@ export default function GetEnsText({ options }: Props) {
 		optionDescriptions,
 		createParams: (enhancedOptions: CliActionOptions) => {
 			const params: Record<string, unknown> = {
-				name: enhancedOptions['name'] || defaultValues['name'],
-				key: enhancedOptions['key'] || defaultValues['key'],
+				name: directInput(enhancedOptions, 'name', 'vitalik.eth'),
+				key: directInput(enhancedOptions, 'key', 'url'),
 			}
 			const blockNumber = parseOptionalBigInt(enhancedOptions['blockNumber'], 'blockNumber')
 			if (blockNumber !== undefined) params['blockNumber'] = blockNumber
