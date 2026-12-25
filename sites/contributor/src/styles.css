@@ -1,3 +1,7 @@
+/*
+ * @smthrs/ui injects its stylesheet after this file, so a rule that restyles a
+ * .sui-* element needs a higher specificity than one class (.tevm-shell .x).
+ */
 * {
 	box-sizing: border-box;
 }
@@ -31,9 +35,45 @@ code {
 }
 
 .tevm-shell {
+	--gutter: 52px;
+	--content-max: 1320px;
 	display: grid;
 	grid-template-columns: 236px minmax(0, 1fr);
 	min-height: 100vh;
+}
+
+.tevm-shell .sui-tab-count {
+	font-size: 11px;
+}
+
+/* Text-sized pink uses the strong brand tone; the bright tone stays decorative. */
+.tevm-shell .sui-badge-default,
+.tevm-shell .sui-tabs-trigger[data-state="active"] .sui-tab-count {
+	color: var(--brand-strong);
+}
+
+.tevm-shell .sui-button-solid {
+	border-color: var(--brand-strong);
+	background: var(--brand-strong);
+}
+
+.tevm-shell .sui-button-solid:hover {
+	background: color-mix(in srgb, var(--brand-strong) 88%, var(--text));
+}
+
+.tevm-shell .sui-button-solid:active {
+	background: color-mix(in srgb, var(--brand-strong) 76%, var(--text));
+}
+
+.tevm-shell .sui-tabs-content:focus-visible {
+	outline: 3px solid var(--ring);
+	outline-offset: 3px;
+}
+
+.tevm-sidebar,
+.tevm-shell .sui-codeblock {
+	--ring: var(--brand-on-dark);
+	--ring-border: var(--brand-on-dark);
 }
 
 .tevm-sidebar {
@@ -71,16 +111,18 @@ code {
 .tevm-wordmark img {
 	display: block;
 	width: 104px;
-	height: auto;
+	aspect-ratio: 500 / 216;
+	object-fit: cover;
+	mix-blend-mode: lighten;
 }
 
 .tevm-wordmark span {
 	padding: 3px 6px;
 	border: 1px solid rgb(255 255 255 / 0.15);
-	color: rgb(255 250 245 / 0.58);
+	color: rgb(255 250 245 / 0.72);
 	font-family: var(--font-mono, monospace);
-	font-size: 8px;
-	letter-spacing: 0.12em;
+	font-size: 11px;
+	letter-spacing: 0.06em;
 	text-transform: uppercase;
 }
 
@@ -93,8 +135,8 @@ code {
 
 .tevm-sidebar nav > p {
 	margin: 0 0 10px 11px;
-	color: rgb(255 250 245 / 0.38);
-	font-size: 10px;
+	color: rgb(255 250 245 / 0.6);
+	font-size: 11px;
 	font-weight: 700;
 	letter-spacing: 0.14em;
 	text-transform: uppercase;
@@ -121,13 +163,22 @@ code {
 .tevm-sidebar :where(nav > a) span {
 	color: #ee3f98;
 	font-family: var(--font-mono, monospace);
-	font-size: 9px;
+	font-size: 11px;
+}
+
+/* Inset because the compact navigation is a horizontal scroller. */
+.tevm-sidebar nav > a:focus-visible {
+	outline-offset: -3px;
 }
 
 .tevm-sidebar nav > a:hover {
 	border-color: rgb(238 63 152 / 0.25);
 	background: rgb(238 63 152 / 0.08);
 	color: #fffaf5;
+}
+
+.tevm-sidebar nav > a:active {
+	background: rgb(238 63 152 / 0.16);
 }
 
 .tevm-sidebar__foot {
@@ -147,7 +198,7 @@ code {
 
 .tevm-sidebar .tevm-sidebar__foot p {
 	margin: 0;
-	color: rgb(255 250 245 / 0.48);
+	color: rgb(255 250 245 / 0.62);
 	font-size: 11px;
 	line-height: 1.5;
 }
@@ -176,9 +227,10 @@ code {
 	align-items: center;
 	gap: 9px;
 	font-family: var(--font-mono, monospace);
-	font-size: 10px;
+	font-size: 11px;
 	font-weight: 650;
-	letter-spacing: 0.08em;
+	letter-spacing: 0.06em;
+	white-space: nowrap;
 	text-transform: uppercase;
 }
 
@@ -201,13 +253,23 @@ code {
 }
 
 .tevm-text-link {
-	display: inline-flex;
-	align-items: center;
-	gap: 5px;
-	color: var(--brand);
+	color: var(--brand-strong);
 	font-size: 12px;
 	font-weight: 650;
+	overflow-wrap: anywhere;
 	text-decoration: none;
+}
+
+.tevm-sidebar__foot .tevm-text-link,
+.tevm-footer__links .tevm-text-link,
+.tevm-target-detail__note .tevm-text-link,
+.sui-section-header-actions .tevm-text-link {
+	display: inline-block;
+	padding-block: 4px;
+}
+
+.tevm-text-link > span {
+	margin-left: 5px;
 }
 
 .tevm-text-link:hover {
@@ -216,17 +278,17 @@ code {
 }
 
 .tevm-sidebar__foot .tevm-text-link {
-	color: #f08abb;
+	color: var(--brand-on-dark);
 }
 
 .tevm-hero {
 	position: relative;
 	display: grid;
-	grid-template-columns: minmax(0, 1.04fr) minmax(420px, 0.96fr);
+	grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
 	gap: 52px;
-	max-width: 1320px;
+	max-width: var(--content-max);
 	margin: 0 auto;
-	padding: 92px 52px 86px;
+	padding: 92px var(--gutter) 86px;
 	overflow: hidden;
 }
 
@@ -265,7 +327,8 @@ code {
 .tevm-hero__status {
 	display: flex;
 	align-items: center;
-	gap: 12px;
+	flex-wrap: wrap;
+	gap: 8px 12px;
 	margin-bottom: 24px;
 }
 
@@ -276,7 +339,8 @@ code {
 .tevm-hero h1 {
 	margin: 0;
 	font-family: var(--font-display, Georgia, serif);
-	font-size: clamp(3.7rem, 6.4vw, 7rem);
+	/* Tracks the copy column so the second line never reaches the panel. */
+	font-size: clamp(3.7rem, min(8.7vw - 34px, 6.4vw), 6.4rem);
 	font-weight: 500;
 	line-height: 0.89;
 	letter-spacing: -0.065em;
@@ -317,7 +381,7 @@ code {
 
 .tevm-hero__meta .sui-badge {
 	background: rgb(255 253 248 / 0.52);
-	font-size: 9px;
+	font-size: 11px;
 }
 
 .tevm-hero__panel {
@@ -360,6 +424,7 @@ code {
 
 .tevm-live-dot {
 	position: relative;
+	flex-shrink: 0;
 	width: 10px;
 	height: 10px;
 	margin: 5px;
@@ -385,7 +450,7 @@ code {
 .tevm-hero__panel-note {
 	margin: 18px 2px 22px;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: 12px;
 	line-height: 1.58;
 }
 
@@ -408,9 +473,9 @@ code {
 }
 
 .tevm-section {
-	max-width: 1320px;
+	max-width: var(--content-max);
 	margin: 0 auto;
-	padding: 82px 52px;
+	padding: 82px var(--gutter);
 	border-top: 1px solid var(--border);
 }
 
@@ -449,15 +514,24 @@ code {
 	gap: 12px;
 }
 
-.tevm-issue-card {
+.tevm-shell .tevm-issue-card {
 	--issue-color: var(--brand);
 	position: relative;
-	min-height: 168px;
+	grid-template-rows: auto 1fr;
+	align-content: stretch;
 	overflow: hidden;
-	border-top: 3px solid var(--issue-color);
 	transition:
 		transform 150ms ease,
 		box-shadow 150ms ease;
+}
+
+/* Drawn inside the card so the shared 1px border and radius stay intact. */
+.tevm-issue-card::before {
+	position: absolute;
+	inset: 0 0 auto;
+	height: 3px;
+	background: var(--issue-color);
+	content: "";
 }
 
 .tevm-issue-card:hover {
@@ -465,23 +539,23 @@ code {
 	transform: translateY(-2px);
 }
 
-.tevm-issue-card[data-issue="bug"] {
+.tevm-shell .tevm-issue-card[data-issue="bug"] {
 	--issue-color: #c94356;
 }
 
-.tevm-issue-card[data-issue="feature"] {
+.tevm-shell .tevm-issue-card[data-issue="feature"] {
 	--issue-color: #ee3f98;
 }
 
-.tevm-issue-card[data-issue="docs"] {
+.tevm-shell .tevm-issue-card[data-issue="docs"] {
 	--issue-color: #456eb1;
 }
 
-.tevm-issue-card[data-issue="conformance"] {
+.tevm-shell .tevm-issue-card[data-issue="conformance"] {
 	--issue-color: #267963;
 }
 
-.tevm-issue-card[data-issue="maintenance"] {
+.tevm-shell .tevm-issue-card[data-issue="maintenance"] {
 	--issue-color: #a36a0c;
 	grid-column: 1 / -1;
 }
@@ -519,9 +593,8 @@ code {
 }
 
 .tevm-issue-card .sui-card-content {
-	display: flex;
-	justify-content: flex-end;
-	margin-top: auto;
+	align-content: end;
+	justify-items: end;
 }
 
 .tevm-security-alert {
@@ -538,7 +611,7 @@ code {
 
 .tevm-start__grid {
 	display: grid;
-	grid-template-columns: minmax(320px, 0.78fr) minmax(460px, 1.22fr);
+	grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
 	gap: 14px;
 	align-items: start;
 }
@@ -594,10 +667,16 @@ code {
 	justify-content: center;
 }
 
+/* The tab list scrolls, which would clip an outer focus ring. */
+.tevm-shell .sui-tabs-trigger:focus-visible {
+	box-shadow: inset 0 0 0 2px var(--ring);
+}
+
 .tevm-target-browser {
 	display: grid;
-	grid-template-columns: minmax(280px, 0.76fr) minmax(420px, 1.24fr);
+	grid-template-columns: minmax(0, 0.76fr) minmax(0, 1.24fr);
 	gap: 14px;
+	align-items: start;
 	padding-top: 16px;
 }
 
@@ -628,11 +707,9 @@ code {
 }
 
 .tevm-target-row__copy code {
-	overflow: hidden;
 	color: var(--text-faint);
-	font-size: 9px;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	font-size: 11px;
+	overflow-wrap: anywhere;
 }
 
 .tevm-target-row__badges {
@@ -640,13 +717,12 @@ code {
 }
 
 .tevm-target-row__badges .sui-badge {
-	font-size: 8px;
+	font-size: 11px;
 }
 
 .tevm-target-detail {
 	position: sticky;
 	top: 78px;
-	min-height: 270px;
 }
 
 .tevm-target-detail .sui-card-header {
@@ -666,12 +742,12 @@ code {
 .tevm-target-detail__note {
 	margin: 14px 2px 0;
 	color: var(--text-muted);
-	font-size: 11px;
+	font-size: 12px;
 	line-height: 1.55;
 }
 
 .tevm-target-detail__note code {
-	color: var(--brand);
+	color: var(--brand-strong);
 }
 
 .tevm-guided {
@@ -697,8 +773,8 @@ code {
 .tevm-guided-card__label {
 	display: block;
 	margin-bottom: 10px;
-	color: var(--brand);
-	font-size: 9px;
+	color: var(--brand-strong);
+	font-size: 11px;
 	line-height: 1.4;
 	word-break: break-all;
 }
@@ -708,9 +784,9 @@ code {
 	align-items: center;
 	justify-content: space-between;
 	gap: 24px;
-	max-width: 1320px;
+	max-width: var(--content-max);
 	margin: 0 auto;
-	padding: 34px 52px 50px;
+	padding: 34px var(--gutter) 50px;
 	border-top: 1px solid var(--border);
 }
 
@@ -727,12 +803,12 @@ code {
 
 .tevm-footer span {
 	color: var(--text-muted);
-	font-size: 10px;
+	font-size: 12px;
 }
 
 @media (max-width: 1120px) {
 	.tevm-shell {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.tevm-sidebar {
@@ -752,9 +828,11 @@ code {
 
 	.tevm-sidebar nav {
 		flex-direction: row;
-		justify-content: flex-end;
+		min-width: 0;
 		margin: 0;
 		overflow-x: auto;
+		scrollbar-color: rgb(255 250 245 / 0.3) transparent;
+		scrollbar-width: thin;
 	}
 
 	.tevm-sidebar nav > a {
@@ -763,43 +841,76 @@ code {
 		padding: 0 9px;
 	}
 
+	/* An auto margin right-aligns without making overflowed links unreachable. */
+	.tevm-sidebar nav > a:first-of-type {
+		margin-left: auto;
+	}
+
 	.tevm-sidebar :where(nav > a) span {
 		display: none;
 	}
 
-	.tevm-topbar {
-		top: 66px;
+	.tevm-hero {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 56px;
 	}
 
-	.tevm-hero {
-		grid-template-columns: 1fr;
-		gap: 56px;
+	.tevm-hero h1 {
+		font-size: clamp(3.7rem, 6.4vw, 7rem);
 	}
 
 	.tevm-hero__copy {
 		max-width: 850px;
 	}
+}
+
+@media (max-width: 900px) {
+	.tevm-shell {
+		--gutter: 32px;
+	}
+
+	/* The fade marks the hidden links; the padding clears it at the scroll end. */
+	.tevm-sidebar nav {
+		padding-right: 28px;
+		scroll-padding-inline: 28px;
+		mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent);
+	}
+
+	.tevm-topbar {
+		padding: 0 20px;
+	}
+
+	.tevm-topbar__title {
+		display: none;
+	}
+
+	.tevm-start__grid,
+	.tevm-target-browser {
+		grid-template-columns: minmax(0, 1fr);
+	}
 
 	.tevm-start__plan,
 	.tevm-target-detail {
-		top: 140px;
+		position: relative;
+		top: auto;
 	}
 }
 
 @media (max-width: 760px) {
+	.tevm-shell {
+		--gutter: 20px;
+	}
+
 	html {
 		scroll-padding-top: 20px;
 	}
 
 	.tevm-sidebar {
 		display: flex;
-		align-items: flex-start;
+		flex-direction: column;
+		align-items: stretch;
 		gap: 8px;
-	}
-
-	.tevm-sidebar nav {
-		width: 100%;
-		justify-content: flex-start;
+		padding-bottom: 6px;
 	}
 
 	.tevm-wordmark {
@@ -809,23 +920,16 @@ code {
 	.tevm-topbar {
 		position: relative;
 		top: auto;
+		flex-wrap: wrap;
+		gap: 8px 14px;
 		height: auto;
 		min-height: 58px;
-		padding: 10px 18px;
-	}
-
-	.tevm-topbar__title {
-		display: none;
-	}
-
-	.tevm-topbar__actions {
-		width: 100%;
-		justify-content: flex-end;
+		padding: 10px 20px;
 	}
 
 	.tevm-hero,
 	.tevm-section {
-		padding: 58px 20px;
+		padding: 58px var(--gutter);
 	}
 
 	.tevm-hero {
@@ -833,7 +937,7 @@ code {
 	}
 
 	.tevm-hero h1 {
-		font-size: clamp(3.2rem, 17vw, 5rem);
+		font-size: clamp(2.6rem, 14.4vw, 5rem);
 	}
 
 	.tevm-hero__panel {
@@ -843,20 +947,20 @@ code {
 
 	.tevm-kpis,
 	.tevm-issue-grid,
-	.tevm-start__grid,
-	.tevm-target-browser,
 	.tevm-guided__grid {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 	}
 
-	.tevm-issue-card[data-issue="maintenance"] {
+	.tevm-shell .tevm-issue-card[data-issue="maintenance"] {
 		grid-column: auto;
 	}
 
-	.tevm-start__plan,
-	.tevm-target-detail {
-		position: relative;
-		top: auto;
+	.tevm-issue-card .sui-card-header {
+		grid-template-columns: auto minmax(0, 1fr);
+	}
+
+	.tevm-issue-card .sui-card-action {
+		grid-column: 2;
 	}
 
 	.tevm-factory-tabs > .sui-tabs-list {
@@ -864,10 +968,12 @@ code {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
-	.tevm-target-detail .sui-card-header,
-	.tevm-start__commands .sui-card-header,
-	.tevm-guided-card .sui-card-header {
-		flex-direction: column;
+	.tevm-factory-tabs .sui-tabs-trigger {
+		padding-inline: 4px;
+	}
+
+	.tevm-section .sui-section-header {
+		flex-wrap: wrap;
 	}
 
 	.tevm-target-detail__status {
@@ -877,7 +983,7 @@ code {
 	.tevm-footer {
 		align-items: flex-start;
 		flex-direction: column;
-		padding: 30px 20px 42px;
+		padding: 30px var(--gutter) 42px;
 	}
 }
 
@@ -892,6 +998,24 @@ code {
 		scroll-behavior: auto;
 		transition-duration: 0.01ms;
 	}
+
+	.tevm-issue-card:hover {
+		transform: none;
+	}
+}
+
+@media (pointer: coarse) {
+	.tevm-sidebar nav > a,
+	.tevm-shell .sui-button,
+	.tevm-shell .sui-tabs-trigger,
+	.tevm-shell .tevm-role-pill {
+		min-height: 44px;
+	}
+
+	.tevm-shell .sui-codeblock-action,
+	.tevm-shell .sui-plan-step-toggle {
+		min-height: 36px;
+	}
 }
 
 /* Personalized Role Switcher & Control Plane Banners */
@@ -904,6 +1028,11 @@ code {
 .tevm-shell .sui-card-header > div {
 	flex: 1 1 220px;
 	min-width: 0;
+}
+
+/* Repository paths and identifiers wrap instead of widening their card. */
+.tevm-shell :where(.sui-card-description, .tevm-trust-list, .tevm-wiki-links, .lh-opportunities) {
+	overflow-wrap: anywhere;
 }
 
 .tevm-shell .sui-card-header .sui-badge,
@@ -925,9 +1054,11 @@ code {
 .tevm-role-pill {
 	border: 0;
 	border-radius: 999px;
+	min-height: 28px;
 	padding: 5px 12px;
 	background: transparent;
 	color: rgb(23 19 22 / 0.72);
+	font: inherit;
 	font-size: 12px;
 	font-weight: 600;
 	cursor: pointer;
@@ -937,6 +1068,7 @@ code {
 }
 
 .tevm-role-pill:hover {
+	background: var(--hover);
 	color: #171316;
 }
 
@@ -945,22 +1077,28 @@ code {
 	color: #fffaf5;
 }
 
-.tevm-role-banner {
-	margin: 24px clamp(20px, 4vw, 48px) 0;
+.tevm-role-pill:active {
+	background: var(--brand-strong);
+	color: #fffaf5;
 }
 
-.tevm-role-banner--maintainer {
+.tevm-role-banner {
+	width: calc(min(100%, var(--content-max)) - 2 * var(--gutter));
+	margin: 24px auto 0;
+}
+
+.tevm-shell .tevm-role-banner--maintainer {
 	border-color: rgb(238 63 152 / 0.45);
 }
 
-.tevm-role-banner--contributor {
+.tevm-shell .tevm-role-banner--contributor {
 	border-color: rgb(0 168 107 / 0.45);
 }
 
 /* Lighthouse-Style Backpressure Audit Gauges */
 .lh-gauges {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
 	gap: 20px;
 	padding: 12px 0 20px;
 }
@@ -1018,7 +1156,7 @@ code {
 }
 
 .lh-gauge--good .lh-gauge__score {
-	color: #008844;
+	color: var(--score-good);
 }
 
 .lh-gauge--average .lh-gauge__track {
@@ -1030,7 +1168,7 @@ code {
 }
 
 .lh-gauge--average .lh-gauge__score {
-	color: #b85c00;
+	color: var(--score-average);
 }
 
 .lh-gauge--poor .lh-gauge__track {
@@ -1042,7 +1180,7 @@ code {
 }
 
 .lh-gauge--poor .lh-gauge__score {
-	color: #c20000;
+	color: var(--score-poor);
 }
 
 .lh-gauge__label {
@@ -1051,8 +1189,8 @@ code {
 }
 
 .lh-gauge__sub {
+	color: var(--text-muted);
 	font-size: 12px;
-	opacity: 0.65;
 }
 
 .lh-scale {
@@ -1063,8 +1201,8 @@ code {
 	padding: 10px 0 18px;
 	margin-bottom: 16px;
 	border-bottom: 1px solid rgb(23 19 22 / 0.1);
+	color: var(--text-muted);
 	font-size: 12px;
-	opacity: 0.8;
 }
 
 .lh-scale__item {
@@ -1095,8 +1233,8 @@ code {
 
 .lh-category-desc {
 	margin: 0 0 14px;
+	color: var(--text-muted);
 	font-size: 14px;
-	opacity: 0.8;
 }
 
 .lh-metrics-list {
@@ -1123,12 +1261,13 @@ code {
 	align-items: flex-start;
 	gap: 12px;
 	flex: 1 1 320px;
+	min-width: 0;
 }
 
 .lh-metric-row__desc {
 	margin: 3px 0 0;
+	color: var(--text-muted);
 	font-size: 13px;
-	opacity: 0.75;
 }
 
 .lh-metric-row__meta {
@@ -1151,17 +1290,17 @@ code {
 
 .lh-chip--good {
 	background: rgb(0 204 102 / 0.16);
-	color: #008844;
+	color: var(--score-good);
 }
 
 .lh-chip--average {
 	background: rgb(255 170 51 / 0.18);
-	color: #b85c00;
+	color: var(--score-average);
 }
 
 .lh-chip--poor {
 	background: rgb(255 51 51 / 0.18);
-	color: #c20000;
+	color: var(--score-poor);
 }
 
 .lh-opportunities {
@@ -1172,10 +1311,10 @@ code {
 
 .lh-opportunities__title {
 	margin: 0 0 10px;
+	color: var(--text-muted);
 	font-size: 14px;
 	text-transform: uppercase;
 	letter-spacing: 0.08em;
-	opacity: 0.7;
 }
 
 .lh-opportunities ul {
@@ -1200,7 +1339,7 @@ code {
 	padding: 2px 8px;
 	border-radius: 999px;
 	background: rgb(0 204 102 / 0.16);
-	color: #008844;
+	color: var(--score-good);
 }
 
 .lh-run-box {
@@ -1212,7 +1351,7 @@ code {
 /* Trust Boundary, MCP, Wiki & Mythical History */
 .tevm-trust-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
 	gap: 18px;
 	margin-bottom: 18px;
 }
@@ -1229,6 +1368,7 @@ code {
 .tevm-wiki-links {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: center;
 	gap: 6px;
 	margin-top: 8px;
 }
@@ -1255,14 +1395,14 @@ code {
 
 .tevm-mythical-chapters__desc {
 	margin: 4px 0 6px;
+	color: var(--text-muted);
 	font-size: 13px;
-	opacity: 0.8;
 }
 
 .tevm-mythical-notes {
 	margin-top: 14px;
 	padding-top: 10px;
 	border-top: 1px dashed rgb(23 19 22 / 0.16);
+	color: var(--text-muted);
 	font-size: 12.5px;
-	opacity: 0.8;
 }

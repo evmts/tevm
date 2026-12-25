@@ -54,7 +54,22 @@
 [data-has-hero] .hero img {
 	max-width: 220px;
 	height: auto;
-	filter: drop-shadow(0 12px 32px rgba(0, 133, 255, 0.22));
+}
+
+/*
+ * The logo files are opaque squares; blending drops the square into the page.
+ * Starlight isolates .main-pane, so the hero paints the backdrop to blend with.
+ */
+[data-has-hero] .hero {
+	background: var(--sl-color-bg);
+}
+
+:root[data-theme='light'] :is(.hero img, .site-title img) {
+	mix-blend-mode: multiply;
+}
+
+:root[data-theme='dark'] :is(.hero img, .site-title img) {
+	mix-blend-mode: lighten;
 }
 
 /* Crisp tables */
@@ -65,6 +80,11 @@
 
 .sl-markdown-content th {
 	white-space: nowrap;
+}
+
+/* Aside titles are a flex row, so inline code in a title needs to wrap. */
+.sl-markdown-content .starlight-aside__title {
+	flex-wrap: wrap;
 }
 
 /* Compact landing snippet wrapper */
@@ -87,6 +107,7 @@
 }
 
 .tevm-ecosystem-bar a {
+	padding-block: 0.25rem;
 	color: var(--sl-color-text-accent);
 	text-decoration: none;
 	font-weight: 500;
@@ -106,9 +127,21 @@
 	overflow-x: auto;
 }
 
+.tevm-diagram:focus-visible {
+	outline: 2px solid var(--sl-color-text-accent);
+	outline-offset: 2px;
+}
+
 .tevm-diagram svg {
 	display: block;
 	width: 100%;
 	height: auto;
 	min-width: 580px;
+}
+
+/* The diagram already scrolls here, so keep its smallest labels readable. */
+@media (max-width: 40rem) {
+	.tevm-diagram svg {
+		min-width: 760px;
+	}
 }

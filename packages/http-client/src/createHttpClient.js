@@ -3,6 +3,8 @@ import { createPublicClient, http } from 'viem'
 
 /**
  * Create a remote client for a native TEVM HTTP JSON-RPC server.
+ * `cacheTime` is `0`, as in `createMemoryClient`, because `tevm.mine()` advances the remote height faster
+ * than viem's default block-number cache expires.
  * @param {{url: string; name?: string}} options Connection options with the target HTTP endpoint URL.
  * @returns {ReturnType<typeof createPublicClient> & ReturnType<ReturnType<typeof tevmViemExtension>>}
  * @example
@@ -14,5 +16,5 @@ import { createPublicClient, http } from 'viem'
  * ```
  */
 export function createHttpClient({ url, name = 'TEVM HTTP' }) {
-	return createPublicClient({ name, transport: http(url, { retryCount: 0 }) }).extend(tevmViemExtension())
+	return createPublicClient({ name, cacheTime: 0, transport: http(url, { retryCount: 0 }) }).extend(tevmViemExtension())
 }
