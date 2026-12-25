@@ -121,6 +121,27 @@ describe.each([
 		])
 		expect(await readErc20Balance(engine, token, outsider)).toBe(0n)
 	})
+
+	it('keeps results and transfers when a call returns no data for its declared outputs', async () => {
+		// `transfer(address,uint256)` that emits Transfer and returns nothing, like USDT on mainnet.
+		const transferTopic = 'ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
+		const noReturnToken = getAddress('0x00000000000000000000000000000000000da7a0')
+		const stateOverride = { [noReturnToken]: { code: `0x6024355f52600435337f${transferTopic}60205fa300` } }
+		const result = await tevmSimulate(client(), {
+			calls: [
+				{ from: owner, to: noReturnToken, abi, functionName: 'transfer', args: [recipient, 5n] },
+				{ from: owner, to: token, abi, functionName: 'transfer', args: [recipient, 7n] },
+			],
+			stateOverride,
+		})
+		expect(result.success).toBe(true)
+		expect(result.calls[0]).toMatchObject({ success: true, returnData: '0x' })
+		expect(result.calls.map((call) => call.result)).toEqual([undefined, true])
+		expect(result.assetChanges).toEqual([
+			{ type: 'erc20', token: noReturnToken, from: owner, to: recipient, amount: 5n },
+			{ type: 'erc20', token, from: owner, to: recipient, amount: 7n },
+		])
+	})
 })
 
 describe('tevmSimulate tracing', () => {

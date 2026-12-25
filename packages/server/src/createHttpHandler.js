@@ -25,7 +25,7 @@ const sendOversized = (req, res) => {
 
 /**
  * Read the request body under an explicit total deadline so byte-trickling (Slowloris) cannot
- * hold connections open past `requestTimeout`, and clear the timer before RPC execution runs.
+ * hold connections open past `requestTimeout`, and clear both timers before RPC execution runs.
  * @param {import('node:http').IncomingMessage} req
  * @param {number} maxBodySize
  * @param {number} requestTimeout
@@ -33,6 +33,8 @@ const sendOversized = (req, res) => {
 const readBoundedBody = async (req, maxBodySize, requestTimeout) => {
 	/** @type {ReturnType<typeof setTimeout> | undefined} */
 	let timer
+	const socket = req.socket
+	const socketTimeout = socket?.timeout ?? 0
 	if (Number.isFinite(requestTimeout)) {
 		if (typeof req.setTimeout === 'function') req.setTimeout(requestTimeout, () => req.destroy())
 		if (typeof req.destroy === 'function') {
@@ -44,6 +46,9 @@ const readBoundedBody = async (req, maxBodySize, requestTimeout) => {
 		return await getRequestBody(req, { maxBodySize })
 	} finally {
 		if (timer !== undefined) clearTimeout(timer)
+		// `req.setTimeout` arms the socket's idle timer. Left armed, it drops the connection when the
+		// engine takes longer than `requestTimeout` to answer a request that was already received.
+		if (Number.isFinite(requestTimeout)) socket?.setTimeout?.(socketTimeout)
 	}
 }
 

@@ -1,3 +1,6 @@
+import { once } from 'node:events'
+import { createServer } from 'node:http'
+import type { AddressInfo, Socket } from 'node:net'
 import { PassThrough } from 'node:stream'
 import { expect, it } from 'vitest'
 import type { Client } from './Client.js'
@@ -62,3 +65,40 @@ it('answers 500 instead of hanging when the request stream was already consumed'
 	await createHttpHandler(client)(req as never, res as never)
 	expect(res.status).toBe(500)
 })
+
+it.each([0, 5_000])(
+	'answers a request that executes longer than requestTimeout (server.timeout %i)',
+	async (timeout) => {
+		const sockets: Socket[] = []
+		const timeouts: (number | undefined)[] = []
+		const slow = {
+			transport: {
+				tevm: {
+					rpc: async () => {
+						timeouts.push(sockets[0]?.timeout)
+						await new Promise((resolve) => setTimeout(resolve, 200))
+						return '{"jsonrpc":"2.0","id":1,"result":"0x1"}'
+					},
+				},
+			},
+		} as unknown as Client
+		const server = createServer(createHttpHandler(slow, { requestTimeout: 40 }))
+		server.timeout = timeout
+		server.on('connection', (socket) => sockets.push(socket))
+		server.listen(0, '127.0.0.1')
+		await once(server, 'listening')
+		try {
+			const result = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}`, {
+				method: 'POST',
+				body: '{"jsonrpc":"2.0","id":1,"method":"evm_mine"}',
+			})
+			expect(result.status).toBe(200)
+			expect(await result.json()).toEqual({ jsonrpc: '2.0', id: 1, result: '0x1' })
+			// The server's own idle timeout is back in force while the engine runs.
+			expect(timeouts).toEqual([timeout])
+		} finally {
+			server.closeAllConnections()
+			server.close()
+		}
+	},
+)

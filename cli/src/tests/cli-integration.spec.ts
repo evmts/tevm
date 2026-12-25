@@ -613,6 +613,42 @@ describe('CLI integration', () => {
 		expect(hash).toMatch(/^0x[0-9a-f]{64}$/)
 	}, 120_000)
 
+	it('refuses to write placeholder values when a direct run omits a required option', () => {
+		const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-required-'))
+		const sessions = path.join(scratch, 'sessions')
+		expect(runCli(['session', 'required', '--local', '--json'], packageDirectory, sessions).ok).toBe(true)
+		for (const [args, missing] of [
+			[['set-code', '--address', testAddress], '--bytecode'],
+			[['set-nonce', '--address', testAddress], '--nonce'],
+			[['action', 'send-raw-transaction'], '--serialized-transaction'],
+		] as const) {
+			const output = runCli([...args, '--session', 'required', '--json'], packageDirectory, sessions)
+			expect(output).toMatchObject({ ok: false, error: { message: `Missing required option ${missing}` } })
+		}
+		const account = expectOk<{ nonce: string; deployedBytecode: string }>(
+			runCli(['get-account', '--address', testAddress, '--session', 'required', '--json'], packageDirectory, sessions),
+			'get-account',
+		)
+		expect(account).toMatchObject({ nonce: '0', deployedBytecode: '0x' })
+		rmSync(scratch, { recursive: true, force: true })
+	}, 120_000)
+
+	it('selects the call tracer from TEVM_TRACER unless --tracer is passed', ({ onTestFinished }) => {
+		const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-tracer-'))
+		const previous = process.env['TEVM_TRACER']
+		process.env['TEVM_TRACER'] = 'opcode'
+		onTestFinished(() => {
+			if (previous === undefined) delete process.env['TEVM_TRACER']
+			else process.env['TEVM_TRACER'] = previous
+			rmSync(scratch, { recursive: true, force: true })
+		})
+		const call = ['call', '--to', testAddress, '--trace', '--local', '--json']
+		expect(expectOk(runCli(call, packageDirectory, scratch), 'call')).toHaveProperty('structLogs')
+		expect(expectOk(runCli([...call, '--tracer', 'callTracer'], packageDirectory, scratch), 'call')).toMatchObject({
+			type: 'CALL',
+		})
+	}, 60_000)
+
 	it('serves a working JSON-RPC endpoint', async () => {
 		const port = await freePort()
 		const child = spawn(

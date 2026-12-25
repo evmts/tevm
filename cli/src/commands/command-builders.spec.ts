@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildCreateAccessListParams, options as createAccessListOptions } from './action/createAccessList.js'
+import { buildSendRawTransactionParams } from './action/sendRawTransaction.js'
 import { buildSimulateCallsParams, options as simulateCallsOptions } from './action/simulateCalls.js'
 import {
 	buildContractEventFilterParams,
@@ -11,6 +12,8 @@ import { buildEstimateGasParams, options as estimateGasOptions } from './estimat
 import { buildMineParams, options as mineOptions } from './mine.js'
 import { buildMulticallParams, options as multicallOptions } from './multicall.js'
 import { buildSetAccountParams, options as setAccountOptions } from './setAccount.js'
+import { buildSetCodeParams } from './setCode.js'
+import { buildSetNonceParams } from './setNonce.js'
 
 describe('CLI command Zod schemas and parameter builders', () => {
 	it('accepts CLI string quantities in estimateGas and maps from -> account without default gas cap (CLI-02)', () => {
@@ -90,6 +93,30 @@ describe('CLI command Zod schemas and parameter builders', () => {
 		expect('bytecode' in shape).toBe(true)
 		expect('to' in shape).toBe(false)
 		expect('data' in shape).toBe(false)
+	})
+
+	it.each([{ run: true }, { json: true }, { embedded: true }])(
+		'requires every written value in a direct run %o',
+		(direct) => {
+			const address = '0x0000000000000000000000000000000000000001'
+			expect(() => buildSetCodeParams({ ...direct, address })).toThrow('Missing required option --bytecode')
+			expect(() => buildSetCodeParams({ ...direct, bytecode: '0x00' })).toThrow('Missing required option --address')
+			expect(() => buildSetNonceParams({ ...direct, address })).toThrow('Missing required option --nonce')
+			expect(() => buildSetNonceParams({ ...direct, nonce: 0 })).toThrow('Missing required option --address')
+			expect(() => buildSendRawTransactionParams(direct)).toThrow('Missing required option --serialized-transaction')
+
+			expect(buildSetCodeParams({ ...direct, address, bytecode: '0x' })).toEqual({ address, bytecode: '0x' })
+			expect(buildSetNonceParams({ ...direct, address, nonce: 0 })).toEqual({ address, nonce: 0 })
+			expect(buildSendRawTransactionParams({ ...direct, serializedTransaction: '0x02' })).toEqual({
+				serializedTransaction: '0x02',
+			})
+		},
+	)
+
+	it('still fills the interactive editor with placeholders', () => {
+		expect(buildSetCodeParams({}).bytecode).toMatch(/^0x6080/)
+		expect(buildSetNonceParams({}).nonce).toBe(1)
+		expect(buildSendRawTransactionParams({}).serializedTransaction).toMatch(/^0x02/)
 	})
 
 	it('defaults simulateCalls traceAssetChanges to true and validates numeric values strictly', () => {

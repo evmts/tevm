@@ -25,7 +25,7 @@ Example JSON output:
 	"ok": true,
 	"command": "session",
 	"result": {
-		"version": 1,
+		"version": 2,
 		"name": "dev"
 	},
 	"session": "dev"
@@ -47,9 +47,9 @@ A named session persists local state between CLI invocations so you can chain de
 
 | Command | Description |
 | --- | --- |
-| `tevm session <name>` | Create or inspect a persistent local or forked session (`--local`, `--rpc <url>`). |
+| `tevm session <name>` | Create or inspect a persistent local or forked session (`--local`, `--fork <url>`). |
 | `tevm serve` | Start a local HTTP/WebSocket JSON-RPC server backed by ZEVM. |
-| `tevm mine` | Mine one or more blocks (`--blocks`, `--interval`). |
+| `tevm mine` | Mine one or more blocks (`--block-count`, `--interval`). |
 | `tevm dump-state` | Export the current session's serialized ZEVM state blob. |
 | `tevm load-state` | Hydrate a session from a serialized ZEVM state blob. |
 
@@ -57,7 +57,7 @@ A named session persists local state between CLI invocations so you can chain de
 
 | Command | Description |
 | --- | --- |
-| `tevm call` | Simulate or submit a low-level call (`--to`, `--from`, `--data`, `--value`, `--code`). |
+| `tevm call` | Simulate or submit a low-level call (`--to`, `--from`, `--data`, `--value`, `--trace`). |
 | `tevm contract` | Call an ABI-encoded contract function with typed arguments. |
 | `tevm read-contract` | Execute a read-only (`view` / `pure`) contract call. |
 | `tevm deploy` | Deploy creation bytecode (with optional ABI and constructor arguments). |
@@ -106,7 +106,7 @@ npx tevm session ci-demo --local --json
 npx tevm set-account --session ci-demo --run --json \
 	--address 0x1111111111111111111111111111111111111111 \
 	--balance 1000000000000000000
-npx tevm mine --session ci-demo --run --json --blocks 1
+npx tevm mine --session ci-demo --run --json --block-count 1
 npx tevm get-account --session ci-demo --run --json \
 	--address 0x1111111111111111111111111111111111111111
 ```

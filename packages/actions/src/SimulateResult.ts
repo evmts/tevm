@@ -30,7 +30,7 @@ export type AssetChange = {
 export type SimulateCallResult = {
 	success: boolean
 	returnData: Hex
-	/** Decoded return value when the call supplied `abi` and `functionName`. */
+	/** Decoded return value when the call supplied `abi` and `functionName`. Absent when `returnData` is `0x`. */
 	result?: unknown
 	gasUsed: bigint
 	logs: SimulateLog[]

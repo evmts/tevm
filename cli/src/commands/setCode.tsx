@@ -2,6 +2,7 @@ import { z } from 'zod'
 import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
 import type { CliActionOptions } from '../utils/action-types.js'
+import { directInput } from '../utils/direct-input.js'
 import { createCommonOptions, strOpt } from '../utils/options.js'
 
 export const description =
@@ -23,10 +24,19 @@ export const options = z.object({
 type Props = { args: z.infer<typeof args>; options: z.infer<typeof options> }
 
 const defaultValues: CliActionOptions = {
-	address: '0x0000000000000000000000000000000000000000',
-	bytecode:
-		'0x608060405260043610610057576000357c0100000000000000000000000000000000000000000000000000000000900463ffffffff16806318160ddd1461005c57',
 	rpc: 'http://localhost:8545',
+}
+
+/** Build `setCode` parameters. Direct runs must supply both inputs. */
+export function buildSetCodeParams(enhancedOptions: CliActionOptions) {
+	return {
+		address: directInput(enhancedOptions, 'address', '0x0000000000000000000000000000000000000000'),
+		bytecode: directInput(
+			enhancedOptions,
+			'bytecode',
+			'0x608060405260043610610057576000357c0100000000000000000000000000000000000000000000000000000000900463ffffffff16806318160ddd1461005c57',
+		),
+	}
 }
 
 export default function SetCode({ options }: Props) {
@@ -35,10 +45,7 @@ export default function SetCode({ options }: Props) {
 		options,
 		defaultValues,
 		optionDescriptions,
-		createParams: (enhancedOptions: CliActionOptions) => ({
-			address: enhancedOptions['address'] || defaultValues['address'],
-			bytecode: enhancedOptions['bytecode'] || defaultValues['bytecode'],
-		}),
+		createParams: buildSetCodeParams,
 		executeAction: async (client, params) => {
 			if (!client.setCode) {
 				throw new Error(

@@ -4,7 +4,7 @@ Native ZEVM commands, persistent local sessions, and a JSON-RPC server. Build th
 
 ```sh
 node cli/dist/cli.js session demo --local --json
-node cli/dist/cli.js set-code --address 0x0000000000000000000000000000000000000123 --code 0x602a60005260206000f3 --session demo --json
+node cli/dist/cli.js set-code --address 0x0000000000000000000000000000000000000123 --bytecode 0x602a60005260206000f3 --session demo --json
 node cli/dist/cli.js call --to 0x0000000000000000000000000000000000000123 --session demo --json
 node cli/dist/cli.js call --to 0x0000000000000000000000000000000000000123 --trace --session demo --json
 node cli/dist/cli.js serve --host 127.0.0.1 --port 8545 --json

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import CliAction from '../../components/CliAction.js'
 import { useAction } from '../../hooks/useAction.js'
 import type { CliActionOptions } from '../../utils/action-types.js'
+import { directInput } from '../../utils/direct-input.js'
 import { createCommonOptions, strOpt } from '../../utils/options.js'
 
 export const description =
@@ -21,9 +22,18 @@ export const options = z.object({
 type Props = { args: z.infer<typeof args>; options: z.infer<typeof options> }
 
 const defaultValues: CliActionOptions = {
-	serializedTransaction:
-		'0x02f850018203118080825208808080c080a04012522854168b27e5dc3d5839bab5e6b39e1a0ffd343901ce1622e3d64b48f1a04e00902ae0502c4728cbf12156290df99c3ed7de85b1dbfe20b5c36931733a33',
 	rpc: 'http://localhost:8545',
+}
+
+/** Build `sendRawTransaction` parameters. Direct runs must supply the signed transaction. */
+export function buildSendRawTransactionParams(enhancedOptions: CliActionOptions) {
+	return {
+		serializedTransaction: directInput(
+			enhancedOptions,
+			'serializedTransaction',
+			'0x02f850018203118080825208808080c080a04012522854168b27e5dc3d5839bab5e6b39e1a0ffd343901ce1622e3d64b48f1a04e00902ae0502c4728cbf12156290df99c3ed7de85b1dbfe20b5c36931733a33',
+		),
+	}
 }
 
 export default function SendRawTransaction({ options }: Props) {
@@ -32,9 +42,7 @@ export default function SendRawTransaction({ options }: Props) {
 		options,
 		defaultValues,
 		optionDescriptions,
-		createParams: (enhancedOptions: CliActionOptions) => ({
-			serializedTransaction: enhancedOptions['serializedTransaction'] || defaultValues['serializedTransaction'],
-		}),
+		createParams: buildSendRawTransactionParams,
 		executeAction: async (client, params) => client.sendRawTransaction(params),
 	})
 

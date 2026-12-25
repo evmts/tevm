@@ -37,14 +37,15 @@ function prepareCall({ to, from, data, value, gas, abi, functionName, args }, de
 }
 
 /**
- * Decode an outcome with the call's ABI.
+ * Decode an outcome with the call's ABI. A successful call can return no data even when its ABI declares
+ * outputs (a token whose `transfer` returns nothing, or an address without code), so it has no `result`.
  * @param {import('./SimulateParams.js').SimulateCall} call
  * @param {import('./SimulateOutcome.js').SimulateOutcome} outcome
  * @returns {import('./SimulateResult.js').SimulateCallResult}
  */
 function toCallResult({ abi, functionName, args }, { error, ...outcome }) {
 	if (error !== undefined) return { ...outcome, error: decodeSimulateRevert(error.message, error.data, abi) }
-	if (abi === undefined || functionName === undefined) return outcome
+	if (abi === undefined || functionName === undefined || outcome.returnData === '0x') return outcome
 	const parameters = { abi, functionName, args, data: outcome.returnData }
 	return {
 		...outcome,
