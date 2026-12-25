@@ -57,6 +57,20 @@ interface EvmReal {
 	fundedSender: Address
 }
 
+const MAX_U256 = (1n << 256n) - 1n
+
+const createModel = (): EvmModel => ({
+	blockNumber: 0n,
+	automine: true,
+	pendingTxCount: 0,
+	accounts: new Map(),
+	snapshots: [],
+	storageBoxAddress: undefined,
+	storageBoxValue: toHex(0n, { size: 32 }),
+	logEmitterAddress: undefined,
+	emittedLogTopics: [],
+})
+
 const cloneAccount = (acc: AccountSnapshot): AccountSnapshot => ({
 	balance: acc.balance,
 	nonce: acc.nonce,
@@ -168,7 +182,11 @@ class TransferEthCmd implements fc.AsyncCommand<EvmModel, EvmReal> {
 		readonly to: Address,
 		readonly value: bigint,
 	) {}
-	check = (m: Readonly<EvmModel>) => m.automine && getOrInitAccount(m as EvmModel, this.to).code === '0x'
+	check = (m: Readonly<EvmModel>) => {
+		const recipient = getOrInitAccount(m as EvmModel, this.to)
+		// A credit past 2^256 - 1 is rejected, so it is not a successful transfer to model.
+		return m.automine && recipient.code === '0x' && recipient.balance + this.value <= MAX_U256
+	}
 	async run(m: EvmModel, r: EvmReal) {
 		const beforeTo = (await tevmGetAccount(r.engine, { address: this.to })).balance
 		const beforeSenderNonce = BigInt(
@@ -339,17 +357,7 @@ describe('Native ZEVM stateful model-based EVM fuzzing', () => {
 					await engine.ready()
 					const [fundedSender] = (await engine.request({ method: 'eth_accounts' })) as Address[]
 					expect(fundedSender).toBeDefined()
-					const model: EvmModel = {
-						blockNumber: 0n,
-						automine: true,
-						pendingTxCount: 0,
-						accounts: new Map(),
-						snapshots: [],
-						storageBoxAddress: undefined,
-						storageBoxValue: toHex(0n, { size: 32 }),
-						logEmitterAddress: undefined,
-						emittedLogTopics: [],
-					}
+					const model = createModel()
 					await fc.asyncModelRun(() => ({ model, real: { engine, fundedSender: fundedSender! } }), cmds)
 				} finally {
 					await engine.close()
@@ -357,6 +365,54 @@ describe('Native ZEVM stateful model-based EVM fuzzing', () => {
 			}),
 			fcParams('model'),
 		)
+	})
+
+	it('rejects a transfer that would overflow the recipient balance and leaves state unchanged', async () => {
+		const engine = createZevmEngine()
+		try {
+			await engine.ready()
+			const [sender] = (await engine.request({ method: 'eth_accounts' })) as Address[]
+			const to = modelAddressPool[0]!
+			const transfer = () => tevmCall(engine, { from: sender!, to, value: 1n, gas: 21_000n, addToBlockchain: true })
+			const observe = async () => ({
+				blockNumber: await engine.request({ method: 'eth_blockNumber' }),
+				sender: await tevmGetAccount(engine, { address: sender! }),
+				recipient: await tevmGetAccount(engine, { address: to }),
+			})
+
+			await tevmDeal(engine, { address: to, amount: MAX_U256 })
+			const before = await observe()
+			await expect(transfer()).rejects.toThrow()
+			expect(await observe()).toEqual(before)
+
+			// One wei lower, the same transfer lands exactly on the maximum.
+			await tevmDeal(engine, { address: to, amount: MAX_U256 - 1n })
+			expect((await transfer()).receipt).toMatchObject({ status: '0x1' })
+			expect((await tevmGetAccount(engine, { address: to })).balance).toBe(MAX_U256)
+		} finally {
+			await engine.close()
+		}
+	})
+
+	it('model skips transfers that would overflow the recipient balance', async () => {
+		const engine = createZevmEngine()
+		try {
+			await engine.ready()
+			const [fundedSender] = (await engine.request({ method: 'eth_accounts' })) as Address[]
+			const to = modelAddressPool[0]!
+			await fc.asyncModelRun(
+				() => ({ model: createModel(), real: { engine, fundedSender: fundedSender! } }),
+				[
+					new SetBalanceCmd(to, MAX_U256),
+					new TransferEthCmd(to, 1n),
+					new SetBalanceCmd(to, MAX_U256 - 1n),
+					new TransferEthCmd(to, 1n),
+				],
+			)
+			expect((await tevmGetAccount(engine, { address: to })).balance).toBe(MAX_U256)
+		} finally {
+			await engine.close()
+		}
 	})
 
 	it('fuzz: log emission, eth_newFilter, eth_getFilterChanges, and eth_getLogs agree across fuzzed topics and payloads', async () => {
