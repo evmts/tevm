@@ -78,3 +78,23 @@ describe('viem re-exports', () => {
 		expect(ether).toBe('1')
 	})
 })
+
+describe('formatAbi', () => {
+	it('should expand structs to inline tuples and preserve mutability, indexed args and errors', () => {
+		const abi = parseAbi([
+			'struct Payment { address to; uint256 amount; }',
+			'function pay(Payment[] payments) payable returns (bool)',
+			'function balanceOf(address owner) view returns (uint256)',
+			'event Transfer(address indexed from, address indexed to, uint256 value)',
+			'error InsufficientBalance(uint256 available, uint256 required)',
+		])
+		const formatted = formatAbi(abi)
+
+		expect(formatted).toEqual([
+			'function pay((address to, uint256 amount)[] payments) payable returns (bool)',
+			'function balanceOf(address owner) view returns (uint256)',
+			'event Transfer(address indexed from, address indexed to, uint256 value)',
+			'error InsufficientBalance(uint256 available, uint256 required)',
+		])
+	})
+})

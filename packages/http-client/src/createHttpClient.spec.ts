@@ -88,3 +88,7 @@ it('surfaces HTTP 413, 503, non-JSON, and connection-refused transport failures'
 	}
 	await expect(client.getChainId()).rejects.toThrow()
 })
+
+it('uses the default client name when none is supplied', () => {
+	expect(createHttpClient({ url: 'http://127.0.0.1:8545' }).name).toBe('TEVM HTTP')
+})

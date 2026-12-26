@@ -50,3 +50,8 @@ it('closes established and in-flight sessions at shutdown', async () => {
 	const next = await sessions.createLocal()
 	await sessions.close(next.handle)
 })
+
+it('rejects fractional and unsafe session limits', () => {
+	expect(() => createSessionManager({ maximumSessions: 1.5 })).toThrow(RangeError)
+	expect(() => createSessionManager({ maximumSessions: Number.MAX_SAFE_INTEGER + 1 })).toThrow(RangeError)
+})

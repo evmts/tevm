@@ -120,3 +120,28 @@ describe('tevmViemExtension', () => {
 		}
 	})
 })
+
+describe('tevmViemExtension reuse', () => {
+	it('binds each client separately when one extension is reused and transfers state only via snapshots', async () => {
+		const extension = tevmViemExtension()
+		const sourceClient = createMemoryClient()
+		const destinationClient = createMemoryClient()
+		const source = sourceClient.extend(extension)
+		const destination = destinationClient.extend(extension)
+		try {
+			await source.tevm.deal({ address: CONTRACT_ADDRESS, amount: 777n })
+			expect((await source.tevm.getAccount({ address: CONTRACT_ADDRESS })).balance).toBe(777n)
+			expect((await destination.tevm.getAccount({ address: CONTRACT_ADDRESS })).balance).toBe(0n)
+
+			await destination.tevm.loadState(await source.tevm.dumpState())
+			expect((await destination.tevm.getAccount({ address: CONTRACT_ADDRESS })).balance).toBe(777n)
+
+			await destination.tevm.deal({ address: CONTRACT_ADDRESS, amount: 5n })
+			expect((await destination.tevm.getAccount({ address: CONTRACT_ADDRESS })).balance).toBe(5n)
+			expect((await source.tevm.getAccount({ address: CONTRACT_ADDRESS })).balance).toBe(777n)
+		} finally {
+			await sourceClient.tevmClose()
+			await destinationClient.tevmClose()
+		}
+	})
+})
