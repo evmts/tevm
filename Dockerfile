@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
-FROM node:24-slim AS base
+FROM node:26.15.1-slim AS base
 
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+RUN npm install -g pnpm@12.30.1
 
 RUN apt-get update && apt-get install -y \
     curl \

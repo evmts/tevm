@@ -736,8 +736,7 @@ const createWasmBridge = (seed: number, bug?: BridgeBug) => {
 // ---------------------------------------------------------------------------------------
 
 type Settled =
-	| { ok: true; value: JsonValue }
-	| { ok: false; error: { name: string; code: unknown; message: string; data: unknown } }
+	{ ok: true; value: JsonValue } | { ok: false; error: { name: string; code: unknown; message: string; data: unknown } }
 type Plan = {
 	via: Via
 	call?: Call

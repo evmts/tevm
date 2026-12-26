@@ -4,8 +4,8 @@ import RawOutput from './RawOutput.js'
 import Spinner from './Spinner.js'
 
 export interface CliActionProps {
-	formattedResult?: string
-	formattedError?: string
+	formattedResult?: string | undefined
+	formattedError?: string | undefined
 	isInteractiveLoading?: boolean
 	isActionLoading?: boolean
 	isInstallingDeps?: boolean

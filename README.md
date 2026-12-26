@@ -6,7 +6,7 @@ TEVM (`tevm@2.0.0`) is a TypeScript/JavaScript Ethereum execution node and devel
 
 ## Install
 
-Requires Node.js `^24.0.0` (pinned in `.nvmrc` and `package.json`; published packages also support modern Node `>=22.12.0` and any modern browser/edge runtime for WebAssembly).
+Use Node.js 26.15.1 for development and CI, as pinned in `.nvmrc`. The `tevm` and `@tevm/cli` packages accept `^24.24.0 || ^26.15.1`. Browser and edge runtimes use WebAssembly.
 
 ```sh
 pnpm add tevm viem

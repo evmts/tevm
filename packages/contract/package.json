@@ -72,7 +72,7 @@
 	"devDependencies": {
 		"@tevm/tsconfig": "workspace:^",
 		"@tevm/tsupconfig": "workspace:^",
-		"fast-check": "^4.11.0",
+		"fast-check": "^5.0.1",
 		"zod": "^4.6.7"
 	},
 	"publishConfig": {

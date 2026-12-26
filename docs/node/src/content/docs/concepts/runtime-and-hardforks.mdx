@@ -18,7 +18,7 @@ TEVM runs on a single codebase across Node.js, browsers, Web Workers, Cloudflare
 
 | Environment | Default backend | Requirements |
 | --- | --- | --- |
-| **Node.js `>= 22.12`** *(CI tests Node 24)* | Native Node-API (`@evmts/zevm`) | Platform native binary installed (optional dependency); supports `flat_lsm` full client |
+| **Node.js `>= 22.12`** *(CI tests Node 26)* | Native Node-API (`@evmts/zevm`) | Platform native binary installed (optional dependency); supports `flat_lsm` full client |
 | **Bun / Deno** | Native Node-API (`@evmts/zevm`) or explicit `wasm` / `backend` | Native addon loaded via `createRequire` or async ESM import; explicit `wasm` bytes/module also supported |
 | **Browsers (Vite, Rollup, Webpack, etc.)** | WebAssembly (`@evmts/zevm/browser`) | Bundler serving `./zevm.wasm` (or `./zevm-light.wasm` for light client) or explicit `wasm` bytes |
 | **Web Workers / Cloudflare Workers** | WebAssembly (`@evmts/zevm/browser`) | Explicit `wasm` module/bytes or module-relative asset URL |

@@ -3,7 +3,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { BaseError } from '@tevm/errors'
 import { type JsonValue, NativeRpcError } from '@tevm/node'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { custom } from 'viem'
 import { expect, expectTypeOf, it } from 'vitest'
 import { createJsonRpcFetcher } from './createJsonRpcFetcher.js'
@@ -145,8 +145,8 @@ class TestError extends BaseError {
 	}
 }
 
-it('serializes bigint and circular diagnostics while retaining ordinary fields and shared siblings', () => {
-	fc.assert(
+it('serializes bigint and circular diagnostics while retaining ordinary fields and shared siblings', async () => {
+	await fc.assert(
 		fc.property(rpcError, fc.bigInt(), fc.boolean(), (envelope, amount, inArray) => {
 			const shared = { amount, nested: envelope.data ?? null }
 			const graph: Record<string, unknown> = { left: shared, right: shared }

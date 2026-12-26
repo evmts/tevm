@@ -40,13 +40,13 @@
 		"@tevm/tsconfig": "workspace:*",
 		"@tevm/utils": "workspace:*",
 		"@tevm/viem": "workspace:*",
-		"@types/node": "^24.19.4",
-		"effect": "4.1.1",
-		"fast-check": "^4.11.0",
+		"@types/node": "^26.6.12",
+		"effect": "4.2.1",
+		"fast-check": "^5.0.1",
 		"tevm": "workspace:*",
 		"typescript": "^6.0.3",
-		"viem": "^2.58.10",
+		"viem": "^2.58.14",
 		"vitest": "^4.1.12",
-		"ws": "^8.23.1"
+		"ws": "^8.23.4"
 	}
 }

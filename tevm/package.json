@@ -192,10 +192,10 @@
 		"@tevm/tsupconfig": "workspace:^"
 	},
 	"peerDependencies": {
-		"viem": "^2.58.10"
+		"viem": "^2.58.14"
 	},
 	"engines": {
-		"node": "^24.0.0"
+		"node": "^24.24.0 || ^26.15.1"
 	},
 	"publishConfig": {
 		"access": "public"

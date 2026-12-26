@@ -15,12 +15,12 @@
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
 		"tevm": "workspace:*",
-		"viem": "^2.58.10",
+		"viem": "^2.58.14",
 		"vocs": "^2.14.1",
-		"waku": "^1.0.0-rc.5"
+		"waku": "1.0.0-rc.5"
 	},
 	"devDependencies": {
-		"@types/react": "^19.3.3",
+		"@types/react": "^19.3.4",
 		"@types/react-dom": "^19.3.0",
 		"typescript": "^6.0.3"
 	}
