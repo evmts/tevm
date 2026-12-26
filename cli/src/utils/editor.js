@@ -62,9 +62,8 @@ function parseEditorCommand(editor) {
  */
 export async function createEditorProject(actionName, options, createParams) {
 	const safeAction = actionName.replace(/[^a-zA-Z0-9_-]+/g, '-') || 'action'
-	const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), `tevm-${safeAction}-`))
-
 	const templates = generateTemplates(actionName, options, await createParams(options))
+	const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), `tevm-${safeAction}-`))
 
 	const filesToWrite = {
 		'package.json': templates.packageJson,
