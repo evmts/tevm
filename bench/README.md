@@ -11,7 +11,7 @@
 
 ## Parity gate
 
-Each workload returns one canonical result per round. All four paths must return the same value in every round, warm and cold. One mismatch exits with status 1. The gate has no tolerance: results are compared as strings.
+Every read contributes to the ordered result digest after timing. Each workload returns one canonical result per round. All four paths must return the same value in every round, warm and cold. One mismatch exits with status 1. The gate has no tolerance: results are compared as strings.
 
 The `local` path makes the gate a correctness check, not only a consistency check. The native engine's balances, storage reads, `eth_call` return data, snapshot reverts, transfer receipts, and Keccak-256 digests must equal the values a reference model and viem compute independently.
 
@@ -28,9 +28,9 @@ The `local` path makes the gate a correctness check, not only a consistency chec
 pnpm build:dist
 node bench/run.mjs --json artifacts/bench-parity.json
 node bench/run.mjs --quick            # 6 warm and 3 cold rounds
-node --test bench/stats.test.mjs      # the statistics helpers
+node --test bench/*.test.mjs          # statistics, parity, and CLI helpers
 ```
 
-Options: `--rounds N` (default 40), `--cold-rounds N` (default 15), `--ops N` (default 200 operations per warm sample).
+Options: `--rounds N` (default 40), `--cold-rounds N` (default 15), `--ops N` (default 200 operations per warm sample). Use positive integers for operations and non-negative integers for rounds. At least one mode must have a measured round. The JSON writer creates missing parent directories.
 
 Compare medians from the same machine only. The existing Vitest benchmarks (`pnpm bench`) track per-package regressions against `benchmarks/baseline.json`; this suite checks cross-path parity and reports tail latency.

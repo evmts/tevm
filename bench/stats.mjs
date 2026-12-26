@@ -20,6 +20,9 @@ export const quantile = (sorted, p) => {
  * @returns {{n: number, min: number, median: number, p95: number, p99: number, max: number, iqr: number}}
  */
 export const summarize = (samples) => {
+	if (samples.some((value) => !Number.isFinite(value) || value < 0)) {
+		throw new RangeError('Expected finite non-negative timings')
+	}
 	const sorted = [...samples].sort((a, b) => a - b)
 	return {
 		n: sorted.length,

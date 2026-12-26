@@ -20,29 +20,18 @@
 //
 // Usage: node bench/run.mjs [--rounds N] [--cold-rounds N] [--ops N] [--json FILE] [--quick]
 // Requires the workspace packages to be built (`pnpm build:dist`) and the native addon.
-import { writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { arch, cpus, platform } from 'node:os'
 import { pathToFileURL } from 'node:url'
+import { checkParity, parseOptions, readWorkloads, writeReport } from './runner.mjs'
 import { summarize } from './stats.mjs'
 
+const { rounds: ROUNDS, coldRounds: COLD_ROUNDS, ops: OPS, jsonFile } = parseOptions(process.argv.slice(2))
 const root = new URL('..', import.meta.url)
 const { createZevmEngine } = await import(new URL('packages/node/src/index.js', root).href)
 const { createMemoryClient } = await import(new URL('packages/memory-client/src/index.js', root).href)
 const require = createRequire(new URL('packages/memory-client/package.json', root))
 const { keccak256, toHex } = await import(pathToFileURL(require.resolve('viem')).href)
-
-const args = process.argv.slice(2)
-const option = (name, fallback) => {
-	const index = args.indexOf(`--${name}`)
-	return index === -1 ? fallback : Number(args[index + 1])
-}
-const quick = args.includes('--quick')
-const ROUNDS = option('rounds', quick ? 6 : 40)
-const COLD_ROUNDS = option('cold-rounds', quick ? 3 : 15)
-const OPS = option('ops', quick ? 20 : 200)
-const jsonIndex = args.indexOf('--json')
-const jsonFile = jsonIndex === -1 ? undefined : args[jsonIndex + 1]
 
 const SENDER = '0x70997970c51812dc3a010c7d01b50e0d17dc79c8'
 const RECIPIENT = `0x${'00'.repeat(19)}a1`
@@ -174,17 +163,7 @@ const setup = async ({ request }) => {
  * @type {Record<string, (path: {request: Function}, round: number, ops: number) => Promise<string | string[]>>}
  */
 const WORKLOADS = {
-	eth_getBalance: async ({ request }, _round, ops) => {
-		let last
-		for (let i = 0; i < ops; i++) last = await request({ method: 'eth_getBalance', params: [SENDER, 'latest'] })
-		return last
-	},
-	eth_call_sload: async ({ request }, _round, ops) => {
-		let last
-		for (let i = 0; i < ops; i++)
-			last = await request({ method: 'eth_call', params: [{ to: CONTRACT, data: `0x${word(7n)}` }, 'latest'] })
-		return last
-	},
+	...readWorkloads(SENDER, CONTRACT, `0x${word(7n)}`),
 	storage_write_read: async ({ request }, round, ops) => {
 		const results = []
 		for (let i = 0; i < ops; i++) {
@@ -240,15 +219,6 @@ const opsOf = (workload, ops) =>
 const samples = {}
 const record = (mode, workload, path, nanosPerOp) => (samples[`${mode}|${workload}|${path}`] ??= []).push(nanosPerOp)
 const parity = { checks: 0, mismatches: /** @type {string[]} */ ([]) }
-const checkParity = (mode, workload, round, results) => {
-	parity.checks++
-	const reference = results[PATH_NAMES[0]]
-	for (const path of PATH_NAMES)
-		if (results[path] !== reference)
-			parity.mismatches.push(
-				`${mode} ${workload} round ${round}: ${path}=${results[path]} ${PATH_NAMES[0]}=${reference}`,
-			)
-}
 const rotate = (items, by) => items.map((_, index) => items[(index + by) % items.length])
 
 // Warm: one engine per path for the whole run.
@@ -262,7 +232,7 @@ try {
 	for (const workload of WORKLOAD_NAMES) {
 		const results = {}
 		for (const path of PATH_NAMES) results[path] = digestResult(await WORKLOADS[workload](warm[path], 0, OPS))
-		checkParity('warmup', workload, 0, results)
+		checkParity(parity, PATH_NAMES, 'warmup', workload, 0, results)
 	}
 	for (let round = 1; round <= ROUNDS; round++) {
 		for (const workload of WORKLOAD_NAMES) {
@@ -273,7 +243,7 @@ try {
 				record('warm', workload, path, Number(process.hrtime.bigint() - started) / opsOf(workload, OPS))
 				results[path] = digestResult(raw)
 			}
-			checkParity('warm', workload, round, results)
+			checkParity(parity, PATH_NAMES, 'warm', workload, round, results)
 		}
 	}
 } finally {
@@ -297,7 +267,7 @@ for (let round = 1; round <= COLD_ROUNDS; round++) {
 				if (instance) await instance.close().catch(() => {})
 			}
 		}
-		checkParity('cold', workload, round, results)
+		checkParity(parity, PATH_NAMES, 'cold', workload, round, results)
 	}
 }
 
@@ -318,7 +288,7 @@ const report = {
 	parity: { checks: parity.checks, mismatches: parity.mismatches.length, paths: PATH_NAMES, workloads: WORKLOAD_NAMES },
 	results: rows,
 }
-if (jsonFile) writeFileSync(jsonFile, `${JSON.stringify(report, null, 2)}\n`)
+if (jsonFile) writeReport(jsonFile, report)
 
 const micros = (nanos) => (nanos / 1000).toFixed(1).padStart(10)
 console.log(
