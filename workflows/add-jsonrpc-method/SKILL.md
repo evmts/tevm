@@ -35,8 +35,7 @@ type, the result type, the handler, the JSON-RPC procedure, the spec).
    client methods, `tevm/memory-client/index.ts`.
 7. Regenerate the committed tevm emit (`//tevm:dist --write`,
    `//tevm:types --write`).
-8. Docs. Add the method to the JSON-RPC reference page under
-   `docs/node/pages` with one example.
+8. Docs. Add the method to `docs/node/src/content/docs/reference/json-rpc.mdx` with one example.
 9. Changeset. `minor` for the packages touched, one sentence naming the
    method.
 10. Add a wire-contract test through the public JSON-RPC procedure or transport.

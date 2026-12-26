@@ -2,6 +2,7 @@
 const S = Smithers
 
 import { Package as cli } from './cli/PACKAGE.js'
+import { Package as tsupconfig } from './configs/tsupconfig/PACKAGE.js'
 import { Package as viem } from './extensions/viem/PACKAGE.js'
 import { Package as factory } from './factory/PACKAGE.js'
 import { Package as actions } from './packages/actions/PACKAGE.js'
@@ -42,6 +43,30 @@ const rootFiles = S.Filegroup({
 
 const changesets = S.Filegroup({
 	srcs: S.glob(['.changeset/**']),
+})
+
+// A workspace-anchored glob still stays inside the declaring package.
+// Own these cross-package inputs here so the workflow receives their bytes.
+const facadeEntries = S.Filegroup({
+	srcs: S.glob(['tevm/**/index.{ts,js,cjs,js.map,cjs.map,d.ts,d.cts}', '!tevm/docs/**']),
+})
+
+const publicSurface = S.Filegroup({
+	srcs: [
+		facadeEntries,
+		...S.glob([
+			'packages/**/src/**/index.{js,ts}',
+			'extensions/**/src/**/index.{js,ts}',
+			'cli/src/**/index.{js,ts}',
+			'tevm/jsr.json',
+			'docs/node/src/content/docs/**',
+			'sites/core/pages/**',
+			'**/typedoc.json',
+			'**/package.json',
+			'!vendor/**',
+			'!.smthrs/**',
+		]),
+	],
 })
 
 // The whole tree as one group, for the targets that walk it (sort-package-json,
@@ -148,9 +173,20 @@ const depsLint = S.Shell.Test({
 // more granular package targets remain runnable one at a time. Each command is
 // content-keyed on the repository inputs and can be replaced by a native query
 // without changing any consumer when that authoring primitive lands.
-// Postinstall stages the native addon. Keep its explicit rebuild target uncached;
-// release pins invalidate aggregate verdicts when any native dependency changes.
-const aggregateData = [tree, packageJson, lockfile, workspaceConfig, S.file('//factory/native-dependencies.json')]
+const aggregateData = [
+	tree,
+	packageJson,
+	lockfile,
+	workspaceConfig,
+	S.file('//factory/native-dependencies.json'),
+	S.file('//.nxignore'),
+	S.file('//sites/contributor/index.html'),
+	S.file('//docs/node/public/tevm-logo-dark.png'),
+	S.Filegroup({ srcs: S.glob(['sites/contributor/public/**']) }),
+]
+// Postinstall and build:native write this stamp after copying both addon files.
+// Name it explicitly because the source tree glob omits ignored .sha256 files.
+const nativeTestData = [...aggregateData, S.file('//factory/native-addon.sha256')]
 
 // Flows is the outer content-addressed runner. Nx stays as the compatibility
 // fan-out inside these aggregate targets, but its workspace daemon and remote
@@ -203,7 +239,7 @@ const allHermeticTests = S.Shell.Test({
 		'--parallel=2',
 		'--skip-nx-cache',
 	],
-	data: aggregateData,
+	data: nativeTestData,
 	env: nxEnvironment,
 	sandbox: { network: 'loopback' },
 })
@@ -229,7 +265,7 @@ const integrationSecrets = [
 const allCoverage = S.Shell.Test({
 	bin: S.PackageManager.bin,
 	args: ['run', 'test:coverage'],
-	data: [...aggregateData, allTypechecks],
+	data: [...nativeTestData, allTypechecks],
 	env: nxEnvironment,
 	secrets: integrationSecrets,
 	sandbox: { network: true },
@@ -263,17 +299,38 @@ const allPackageLints = S.Shell.Test({
 	env: nxEnvironment,
 })
 
-// Individual //<package>:apiCompat targets remain available. Until target
-// queries can be embedded, the aggregate release guard uses the publish-shape
-// suite that exercises every packed package.
-const allApiCompat = S.Alias(allPackageLints)
+// Until Flows can compare ignored build outputs and in-place Generate
+// artifacts, read the actual Nx emits. Publication bypasses cached verdicts
+// so the builds materialize and the registry baseline is fetched afresh.
+const allApiCompat = S.Shell.Test({
+	bin: S.Runtime.bin,
+	args: [
+		'factory/api-compat.mjs',
+		'packages/actions',
+		'packages/common',
+		'packages/contract',
+		'packages/errors',
+		'packages/http-client',
+		'packages/jsonrpc',
+		'packages/memory-client',
+		'packages/node',
+		'packages/predeploys',
+		'packages/server',
+		'packages/utils',
+		'extensions/viem',
+		'configs/tsupconfig',
+		'tevm',
+	],
+	data: [...aggregateData, allTypes, facadeEntries],
+	sandbox: { network: true },
+})
 
 // CI's "Fixtures" step (`pnpm -r dev:run`): every package that runs its
 // fixtures as a check.
 const allFixtures = S.Shell.Test({
 	bin: S.PackageManager.bin,
 	args: ['exec', 'nx', 'run-many', '--target=dev:run'],
-	data: [...aggregateData, allPackageLints],
+	data: [...nativeTestData, allPackageLints],
 	env: nxEnvironment,
 	secrets: integrationSecrets,
 	sandbox: { network: true },
@@ -305,6 +362,31 @@ const changesetCandidateCheck = S.Shell.Test({
 	bin: S.Runtime.bin,
 	args: ['scripts/factory/changeset-candidate.mjs'],
 	data: [changesets, changesetConfig, workspaceConfig, tree],
+})
+
+// The pinned Agent.Diff executor cannot run Generate on an overlay. Compare
+// both emits in a fresh directory before any gate can rebuild the candidate.
+const facadeCandidateCheck = S.Shell.Test({
+	bin: S.Runtime.bin,
+	args: ['factory/facade-candidate.mjs'],
+	data: [
+		...aggregateData,
+		facadeEntries,
+		tsupconfig.build,
+		// Materialize the same declaration dependencies as //tevm:types.
+		actions.types,
+		common.types,
+		contract.types,
+		errors.types,
+		httpClient.types,
+		jsonrpc.types,
+		memoryClient.types,
+		nodePkg.types,
+		predeploys.types,
+		server.types,
+		utils.types,
+		viem.types,
+	],
 })
 
 // Agentic lints over the diff. Each enforces a CLAUDE.md rule that prose
@@ -486,7 +568,7 @@ const preCommit = S.Suite({
 const mechanicalPrePush = S.Shell.Test({
 	bin: S.Runtime.bin,
 	args: ['scripts/factory/mechanical-pre-push.mjs'],
-	data: aggregateData,
+	data: nativeTestData,
 	env: nxEnvironment,
 	sandbox: { network: 'loopback' },
 })
@@ -506,6 +588,66 @@ const postCommit = S.Suite({
 	tests: [retainCommit],
 })
 
+// Run the same renderer as //.github:github in check mode. Importing the
+// .github package here would create a cycle through its root.prePush gate.
+const githubCheck = S.Shell.Test({
+	bin: S.Runtime.bin,
+	args: ['scripts/factory/render-github.mjs', '--check'],
+	data: [
+		packageJson,
+		lockfile,
+		S.file('//.nvmrc'),
+		S.file('//mise.toml'),
+		workspaceConfig,
+		S.file('//.gitmodules'),
+		S.file('//WORKSPACE.ts'),
+		S.file('//PACKAGE.ts'),
+		S.file('//factory/scoped-shell.ts'),
+		S.file('//factory/bench.ts'),
+		S.file('//.github/PACKAGE.ts'),
+		S.file('//scripts/factory/render-github.mjs'),
+		S.Filegroup({
+			srcs: S.glob([
+				'**/PACKAGE.ts',
+				'!**/node_modules/**',
+				'!vendor/**',
+				'.github/workflows/**',
+				'.github/actions/setup/**',
+			]),
+		}),
+	],
+})
+
+// Dependency-free regression coverage for the root tools. The live Hive
+// integration fixture runs separately with its loopback-capable target.
+const rootRegression = S.Shell.Test({
+	bin: S.Runtime.bin,
+	args: [
+		'--test',
+		'bench/runner.test.mjs',
+		'bench/stats.test.mjs',
+		'factory/cache-inputs.test.mjs',
+		'factory/facade-exports.test.mjs',
+		'factory/root-gates.test.mjs',
+		'test/eip3155/trace-tools.test.mjs',
+		'test/hive/smoke.test.mjs',
+		'verify/fuzz/run-campaign.test.mjs',
+	],
+	data: [
+		tree,
+		S.file('//.agents/uphill/metrics/architecture.ts'),
+		S.file('//.gitignore'),
+		S.file('//.nxignore'),
+		S.file('//.nvmrc'),
+		S.file('//Dockerfile'),
+		S.file('//docker-compose.yml'),
+		S.file('//.github/workflows/ci.yml'),
+		S.file('//.github/workflows/release.yml'),
+		S.file('//.github/workflows/prerelease.yml'),
+		S.file('//test/hive/examples/tevm-hive-smoke.log'),
+	],
+})
+
 // ci.yml's steps as one suite, in its order: build dist, build types, tests,
 // fixtures, typecheck, lint, lint deps, lint packages, docs. An unaffected
 // target is a cache hit, so the whole suite is cheap on a small PR. The Rust
@@ -514,6 +656,8 @@ const postCommit = S.Suite({
 // workspace.
 const ci = S.Suite({
 	tests: [
+		githubCheck,
+		rootRegression,
 		allBuilds,
 		allTypes,
 		allDeclarations,
@@ -538,8 +682,8 @@ const ci = S.Suite({
 // `pnpm install --lockfile-only` for the lockfile). publish builds everything,
 // runs scripts/prepare-changeset-publish.mjs, and pushes each bumped package to
 // npm with provenance through the scripts/pnpm-publish-wrapper PATH shim
-// (release:publish). The per-package apiCompat gates prove the chosen bumps
-// cover the real API deltas before anything is public.
+// (release:publish). The compatibility gate rejects declaration changes
+// at the published version before anything is public.
 const versionPackages = S.Changesets.Version({
 	config: changesetConfig,
 	data: [changesets],
@@ -732,8 +876,10 @@ export const Package = S.Package({
 		depsLint,
 		docsParityLint,
 		externalIntegrationTests,
+		facadeCandidateCheck,
 		format,
 		fuzz,
+		githubCheck,
 		jsdocLint,
 		leanSpecs: S.Suite({ tests: [lean.check] }),
 		lint,
@@ -747,9 +893,11 @@ export const Package = S.Package({
 		prerelease,
 		prereleaseEnter,
 		prereleaseExit,
+		publicSurface,
 		publish,
 		regressionProofLint,
 		retainCommit,
+		rootRegression,
 		rpcContractLint,
 		scopeCoherenceLint,
 		snapshot,

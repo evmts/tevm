@@ -14,9 +14,6 @@ services:
       # Mount build cache to persist between runs
       - pnpm-store:/pnpm/store
       - zig-cache:/root/.cache/zig
-      # Mount dist and build outputs if needed
-      - ./dist:/app/dist
-      - ./packages:/app/packages
     working_dir: /app
     # Run the full build command including Zig
     command: ["bun", "allz"]

@@ -1,6 +1,7 @@
 /// <reference path="../../smithers.d.ts" />
 const S = Smithers
 
+import { Package as root } from '../../PACKAGE.js'
 import { Package as actions } from '../../packages/actions/PACKAGE.js'
 import { Package as memoryClient } from '../../packages/memory-client/PACKAGE.js'
 import { Package as tevm } from '../../tevm/PACKAGE.js'
@@ -29,10 +30,16 @@ const addJsonrpcMethod = S.Agent.Diff({
 		'packages/decorators/src/**',
 		'packages/procedures/src/**',
 		'tevm/**/index.ts',
-		'docs/node/pages/**',
+		'tevm/**/index.js',
+		'tevm/**/index.cjs',
+		'tevm/**/index.js.map',
+		'tevm/**/index.cjs.map',
+		'tevm/**/index.d.ts',
+		'tevm/**/index.d.cts',
+		'docs/node/src/content/docs/**',
 		'.changeset/**',
 	],
-	gates: [actions.typecheck, actions.test, memoryClient.typecheck, memoryClient.test, tevm.dist, tevm.types],
+	gates: [actions.typecheck, actions.test, memoryClient.typecheck, memoryClient.test, root.facadeCandidateCheck],
 	sandbox: { network: true },
 	maxRounds: 3,
 })

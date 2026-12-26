@@ -8,19 +8,17 @@ import { Package as root } from '../PACKAGE.js'
 // as targets. The workspace packages under test/* (fuzz, the
 // integration suites) have their own PACKAGE.ts files.
 
-// Fixture locations are supplied through the runner's documented environment
-// variables. The local runner trees are declared here; fetching multi-gigabyte
-// upstream corpora is an operator bootstrap step, not a hidden test side
-// effect. The factory preflight reports missing fixture variables explicitly.
-// Materializes the pinned upstream corpora (factory/policy.json `corpus`)
-// under //.cache/conformance-corpus so the conformance runners find real
-// vectors on both executors. Each extracted corpus has a stamp for its pin
-// to skip repeat downloads. The corpus stays outside Filegroup globs because
-// it is too large for content-addressed capture.
+// The multi-gigabyte corpus lives outside the artifact store. Run the
+// materializer even on a warm executor so it verifies each pinned stamp
+// and restores missing fixtures before any offline consumer starts.
 const conformanceCorpus = S.Shell.Test({
 	bin: S.Runtime.bin,
 	args: ['scripts/factory/fetch-conformance-corpus.mjs'],
-	data: [S.file('//scripts/factory/fetch-conformance-corpus.mjs'), S.file('//factory/policy.json')],
+	data: [
+		S.file('//scripts/factory/fetch-conformance-corpus.mjs'),
+		S.file('//scripts/factory/lib.mjs'),
+		S.file('//factory/policy.json'),
+	],
 	sandbox: { network: true },
 })
 
@@ -46,7 +44,7 @@ const traceTools = S.Filegroup({
 })
 
 const hive = S.Filegroup({
-	srcs: S.glob(['hive/**', '!hive/artifacts/**']),
+	srcs: S.glob(['hive/**', '!hive/artifacts/**', '!hive/examples/**']),
 })
 
 // The shared vitest matchers packages/actions and others load as a setup
@@ -59,6 +57,7 @@ const vitestMatchers = S.Filegroup({
 // so //:allBuilds (the Nx build:dist fan-out) is the data edge every runner
 // target takes, and the source and dist trees are their content key.
 const workspaceBuild = root.allBuilds
+const nativeAddon = S.file('//factory/native-addon.sha256')
 
 const built = S.Filegroup({
 	srcs: S.glob(['//packages/*/src/**', '//packages/*/dist/**']),
@@ -134,7 +133,7 @@ const conformanceAll = nativeConformance(['specs', 'specs-blockchain'])
 
 const hiveSmokeRegression = S.Shell.Test({
 	bin: S.Runtime.bin,
-	args: ['--test', 'test/hive/run-hive.test.mjs'],
+	args: ['--test', 'test/hive/run-hive.test.mjs', 'test/hive/smoke.test.mjs'],
 	data: [hive],
 	sandbox: 'none',
 })
@@ -147,14 +146,14 @@ const hiveSmokeRegression = S.Shell.Test({
 const hiveSmoke = S.Shell.Test({
 	script: S.file('hive/run-hive.sh'),
 	env: { HIVE_SUITE: 'smoke', HIVE_ARTIFACT_DIR: 'artifacts/hive' },
-	data: [hive, built, workspaceBuild, hiveSmokeRegression],
+	data: [hive, built, nativeAddon, workspaceBuild, hiveSmokeRegression],
 	sandbox: 'none',
 })
 
 const hiveRpcCompat = S.Shell.Test({
 	script: S.file('hive/run-hive.sh'),
 	env: { HIVE_SUITE: 'rpc-compat', HIVE_ARTIFACT_DIR: 'artifacts/hive' },
-	data: [hive, built, workspaceBuild],
+	data: [hive, built, nativeAddon, workspaceBuild],
 	sandbox: 'none',
 })
 
@@ -171,6 +170,8 @@ const parityFast = S.Shell.Test({
 		S.file('//scripts/parity/run-suite.sh'),
 		...nativeInputs,
 		runners,
+		hive,
+		nativeAddon,
 		built,
 		workspaceBuild,
 		ethereumTests,
@@ -190,6 +191,7 @@ const parityFull = S.Shell.Test({
 		...nativeInputs,
 		runners,
 		hive,
+		nativeAddon,
 		built,
 		workspaceBuild,
 		ethereumTests,
