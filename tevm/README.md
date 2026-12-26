@@ -11,6 +11,8 @@ Thin Ethereum development toolkit wrapping [ZEVM](https://github.com/evmts/zevm)
 
 ## Installation
 
+This guide targets TEVM 2.x. The command installs the [latest npm release](https://registry.npmjs.org/tevm/latest). Check `pnpm list tevm` after installation. If it shows 1.x, use the [1.x starter](https://github.com/evmts/quick-start/tree/0a24fe51fef1b0a622fa05a5b65b5ee926c67f81) or [build 2.x from source](https://github.com/evmts/tevm/blob/main/CONTRIBUTING.md) to follow the examples below. For the source path, run `pnpm build:host` at the checkout root, save the example as `tevm/example.mjs` inside the checkout and run `node tevm/example.mjs` from the root. This uses the 2.x workspace package and leaves your existing project unchanged.
+
 ```bash
 pnpm add tevm viem
 ```

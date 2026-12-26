@@ -162,24 +162,15 @@ importers:
       '@tevm/common':
         specifier: workspace:^
         version: link:../packages/common
-      '@tevm/contract':
-        specifier: workspace:^
-        version: link:../packages/contract
       '@tevm/memory-client':
         specifier: workspace:^
         version: link:../packages/memory-client
       '@tevm/server':
         specifier: workspace:^
         version: link:../packages/server
-      '@tevm/utils':
-        specifier: workspace:^
-        version: link:../packages/utils
       ink:
         specifier: ^7.1.1
         version: 7.1.1(@types/react@19.3.3)(react@19.3.1)
-      json-bigint:
-        specifier: ^1.0.0
-        version: 1.0.0
       pastel:
         specifier: ^4.0.1
         version: 4.0.1(ink@7.1.1(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(zod@4.6.7)
@@ -208,30 +199,15 @@ importers:
       '@tevm/config':
         specifier: ^1.0.0-rc.151
         version: 1.0.0-rc.151
-      '@types/json-bigint':
-        specifier: ^1.0.4
-        version: 1.0.4
       '@types/react':
         specifier: ^19.3.3
         version: 19.3.3
-      '@vdemedes/prettier-config':
-        specifier: ^2.0.1
-        version: 2.0.1
-      ava:
-        specifier: ^8.4.0
-        version: 8.4.0(rollup@4.68.8)
-      chalk:
-        specifier: ^5.6.2
-        version: 5.6.2
       effect:
         specifier: 3.22.5
         version: 3.22.5
       ink-testing-library:
         specifier: ^4.0.0
         version: 4.0.0(@types/react@19.3.3)
-      prettier:
-        specifier: ^3.10.1
-        version: 3.10.1
       solc:
         specifier: ^0.8.39
         version: 0.8.39
@@ -241,21 +217,17 @@ importers:
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
-      xo:
-        specifier: ^2.0.2
-        version: 2.0.2(@types/eslint@9.6.1)(@typescript-eslint/utils@8.74.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(jiti@2.7.0)(webpack@5.113.0(esbuild@0.28.2)(postcss@8.5.34))
 
   configs/tsconfig: {}
 
   configs/tsupconfig:
-    dependencies:
-      '@types/node':
-        specifier: ^25.9.12
-        version: 25.9.12
     devDependencies:
       '@tevm/tsconfig':
         specifier: workspace:^
         version: link:../tsconfig
+      '@types/node':
+        specifier: 24.19.4
+        version: 24.19.4
 
   docs/node:
     dependencies:
@@ -375,15 +347,6 @@ importers:
         specifier: workspace:^
         version: link:../utils
     devDependencies:
-      '@evmts/core':
-        specifier: 1.0.0-next.12
-        version: 1.0.0-next.12(viem@2.58.10(typescript@6.0.3)(zod@4.6.7))
-      '@evmts/ts-plugin':
-        specifier: 1.0.0-next.18
-        version: 1.0.0-next.18(fast-check@4.11.0)(typescript@6.0.3)
-      '@evmts/vite-plugin':
-        specifier: 1.0.0-next.19
-        version: 1.0.0-next.19(esbuild@0.28.2)(fast-check@4.11.0)(typescript@6.0.3)(zod@4.6.7)
       '@tevm/tsconfig':
         specifier: workspace:^
         version: link:../../configs/tsconfig
