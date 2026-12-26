@@ -32,7 +32,7 @@ const publishRelease = (channel: string, dryRun: boolean) =>
 				name: 'execute-release-train',
 				run: dryRun
 					? `echo "Dry-run release check complete (channel=${channel})"`
-					: `if [ -n "$NPM_TOKEN" ]; then NPM_CONFIG_PROVENANCE=true pnpm release:publish; else echo "NPM_TOKEN absent (untrusted or unconfigured); skipping publish"; fi`,
+					: `if [ "$GITHUB_ACTIONS" = true ] && [ -n "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then NPM_CONFIG_PROVENANCE=true pnpm release:publish; else echo "GitHub Actions OIDC unavailable. Publishing is restricted to the trusted release workflow."; fi`,
 			},
 		],
 	})

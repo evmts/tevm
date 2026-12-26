@@ -166,7 +166,7 @@ export default function Serve({ options }: Props) {
 					{TAB_NAMES.map((name, index) => (
 						<Box key={name} marginRight={2}>
 							<Text
-								backgroundColor={activeTab === index ? 'blue' : undefined}
+								{...(activeTab === index && { backgroundColor: 'blue' })}
 								color={activeTab === index ? 'white' : 'gray'}
 								bold={activeTab === index}
 							>

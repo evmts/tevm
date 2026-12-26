@@ -51,9 +51,9 @@
 		]
 	},
 	"toolchain": {
-		"node": "24.22.3",
-		"pnpm": "10.33.4",
-		"codexCli": "0.169.1",
+		"node": "26.15.1",
+		"pnpm": "12.30.1",
+		"codexCli": "0.179.0",
 		"models": {
 			"implementation": "gpt-6.2-sol",
 			"review": "gpt-6.2-astra"
@@ -61,7 +61,7 @@
 		"flows": {
 			"localPath": "vendor/flows",
 			"repository": "https://github.com/smithersai/flows-proto.git",
-			"revision": "9a0b718b891faf0f95c807934a7687d284602afc"
+			"revision": "67e52446e85bbf52f425d815b082dcdc096b5125"
 		},
 		"zevm": {
 			"localPath": "../zevm",

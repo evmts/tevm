@@ -51,9 +51,7 @@ type Props = {
 }
 
 type SessionCommandState =
-	| { status: 'loading' }
-	| { status: 'done'; session: CliSession; path?: string }
-	| { status: 'error'; error: Error }
+	{ status: 'loading' } | { status: 'done'; session: CliSession; path?: string } | { status: 'error'; error: Error }
 
 async function resolveSession(name: string, opts: Props['options']): Promise<{ session: CliSession; path?: string }> {
 	if (opts.fork && opts.local) {

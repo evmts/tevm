@@ -19,7 +19,7 @@
 	"readme": "./JSR.md",
 	"exclude": ["**/*.spec.ts", "**/*.test.ts", "**/node_modules", "**/dist", "**/coverage", "tsup.config.js"],
 	"imports": {
-		"viem": "npm:viem@^2.58.10",
+		"viem": "npm:viem@^2.58.14",
 		"@tevm/actions": "npm:@tevm/actions@^2.0.0",
 		"@tevm/cli": "npm:@tevm/cli@^2.0.0",
 		"@tevm/common": "npm:@tevm/common@^2.0.0",

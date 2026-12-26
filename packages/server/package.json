@@ -67,7 +67,7 @@
 	"dependencies": {
 		"@tevm/errors": "workspace:^",
 		"@tevm/node": "workspace:^",
-		"ws": "^8.23.1"
+		"ws": "^8.23.4"
 	},
 	"devDependencies": {
 		"@tevm/memory-client": "workspace:^",
@@ -76,9 +76,9 @@
 		"@types/express": "^5.0.6",
 		"@types/ws": "^8.18.2",
 		"express": "^5.3.0",
-		"fast-check": "^4.11.0",
-		"next": "^16.5.0",
-		"viem": "^2.58.10"
+		"fast-check": "^5.0.1",
+		"next": "^16.5.3",
+		"viem": "^2.58.14"
 	},
 	"publishConfig": {
 		"access": "public"

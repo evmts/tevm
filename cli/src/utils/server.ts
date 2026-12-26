@@ -45,7 +45,7 @@ export async function initializeServer({
 	port: number
 	host: string
 	chainId: string
-	fork?: string
+	fork?: string | undefined
 	forkBlockNumber: string
 	loggingLevel: string
 	verbose: boolean

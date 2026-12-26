@@ -42,4 +42,4 @@ Conformance commands emit skipped artifacts with `coverage: "none"` unless `TEVM
 
 ## Runtime baseline
 
-Node 24. Authoritative version is `.nvmrc`; root `engines.node` is restricted to Node 24.
+Node 26. Authoritative version is `.nvmrc`; root `engines.node` is restricted to Node 26.

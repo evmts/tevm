@@ -820,9 +820,9 @@
 		}
 	],
 	"toolchain": {
-		"node": "24.22.3",
-		"pnpm": "10.33.4",
-		"flowsRevision": "9a0b718b891faf0f95c807934a7687d284602afc"
+		"node": "26.15.1",
+		"pnpm": "12.30.1",
+		"flowsRevision": "67e52446e85bbf52f425d815b082dcdc096b5125"
 	},
 	"approvalLabel": "factory:ready",
 	"issueTypes": [
@@ -1128,6 +1128,6 @@
 		"mcpClaude": "claude mcp add tevm --transport http https://smithers.sh/evmts/tevm/mcp",
 		"mcpCodex": "codex mcp add tevm --url https://smithers.sh/evmts/tevm/mcp",
 		"mcpAntigravity": "agy mcp add tevm --transport http https://smithers.sh/evmts/tevm/mcp",
-		"clone": "git clone https://github.com/<your-handle>/tevm.git\ncd tevm\ncorepack enable\npnpm factory:bootstrap"
+		"clone": "git clone https://github.com/<your-handle>/tevm.git\ncd tevm\nnpm install -g pnpm@12.30.1\npnpm factory:bootstrap"
 	}
 }

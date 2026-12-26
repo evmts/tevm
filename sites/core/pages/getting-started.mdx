@@ -13,14 +13,14 @@ complete the [workspace setup](https://github.com/evmts/tevm/blob/main/CONTRIBUT
 including the native ZEVM addon. The commands below create a consumer under
 `packages/` and update the workspace lockfile.
 
-Requires **Node.js 24 or later**. Install `tevm` alongside `viem`:
+The package supports Node.js 24.x from 24.24.0 and 26.x from 26.15.1. Use the version pinned in `.nvmrc` for workspace development.
 
 ```bash
 # From the repository root
 mkdir packages/tevm-example
 cd packages/tevm-example
 pnpm init
-pnpm add 'tevm@workspace:^' 'viem@^2.58.10'
+pnpm add 'tevm@workspace:^' 'viem@^2.58.14'
 pnpm --filter 'tevm^...' build:dist
 ```
 

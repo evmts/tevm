@@ -6,6 +6,7 @@ ignores: [
   "@vitest/coverage-v8",
   "@vitest/ui",
   "bun-types",
+  "corepack",
   "dotenv",
   "gitmoji-cli",
   "publint",

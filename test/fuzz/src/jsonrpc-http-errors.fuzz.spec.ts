@@ -6,7 +6,7 @@ import { createJsonRpcFetcher } from '@tevm/jsonrpc'
 import { createMemoryClient } from '@tevm/memory-client'
 import { createServer } from '@tevm/server'
 import { bytesToHex, hexToBytes, invariant, numberToHex, PREFUNDED_ACCOUNTS, PREFUNDED_PUBLIC_KEYS } from '@tevm/utils'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { getAddress, isAddress } from 'viem'
 import { describe, expect, it } from 'vitest'
 import { addressArb, jsonRpcIdArb, u256Arb } from './arbitraries.js'
@@ -103,8 +103,8 @@ describe('@tevm/jsonrpc, @tevm/http-client, @tevm/errors, @tevm/utils, and @tevm
 		}
 	})
 
-	it('fuzz: @tevm/errors BaseError hierarchy preserves message, code, cause, and never throws during formatting', () => {
-		fc.assert(
+	it('fuzz: @tevm/errors BaseError hierarchy preserves message, code, cause, and never throws during formatting', async () => {
+		await fc.assert(
 			fc.property(
 				fc.string({ maxLength: 128 }),
 				fc.option(fc.string({ maxLength: 64 }), { nil: undefined }),
@@ -139,8 +139,8 @@ describe('@tevm/jsonrpc, @tevm/http-client, @tevm/errors, @tevm/utils, and @tevm
 		}
 	})
 
-	it('fuzz: @tevm/utils hex/bytes round-trip, invariant, prefundedAccounts, and @tevm/common', () => {
-		fc.assert(
+	it('fuzz: @tevm/utils hex/bytes round-trip, invariant, prefundedAccounts, and @tevm/common', async () => {
+		await fc.assert(
 			fc.property(fc.uint8Array({ minLength: 0, maxLength: 128 }), (bytes) => {
 				const hex = bytesToHex(bytes)
 				expect(hex).toMatch(/^0x([0-9a-f]{2})*$/)
@@ -150,7 +150,7 @@ describe('@tevm/jsonrpc, @tevm/http-client, @tevm/errors, @tevm/utils, and @tevm
 			fcParams('pure', { numRuns: 300 }),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(u256Arb, (n) => {
 				const hex = numberToHex(n)
 				expect(hex).toMatch(/^0x(0|[1-9a-f][0-9a-f]*)$/)
@@ -159,7 +159,7 @@ describe('@tevm/jsonrpc, @tevm/http-client, @tevm/errors, @tevm/utils, and @tevm
 			fcParams('pure', { numRuns: 300 }),
 		)
 
-		fc.assert(
+		await fc.assert(
 			fc.property(fc.boolean(), fc.string({ maxLength: 64 }), (cond, msg) => {
 				if (cond) {
 					expect(() => invariant(cond, new Error(msg))).not.toThrow()

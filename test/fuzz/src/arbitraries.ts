@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { type Address, getAddress, type Hex, toHex } from 'viem'
 
 const HEX_CHARS = '0123456789abcdef'

@@ -5,8 +5,7 @@
 1. Install the Node and pnpm versions pinned by the repository
 
 ```bash
-corepack enable
-corepack prepare pnpm@10.33.4 --activate
+npm install -g pnpm@12.30.1
 pnpm --version
 ```
 
@@ -141,7 +140,7 @@ Sometimes you may notice nx slowing down single tasks taking a very long time co
 Tevm is a monorepo using
 
 - [nx](https://nx.dev/concepts/mental-model) for caching and task management
-- [pnpm](https://pnpm.io/) (`pnpm@10.33.4`, pinned in `packageManager`) for workspace `node_modules` and script execution
+- [pnpm](https://pnpm.io/) (`pnpm@12.30.1`, pinned in `packageManager`) for workspace `node_modules` and script execution
 - [changesets](./.changeset/) for package versioning
 - the local [Flows coding factory](./factory/README.md) for governed target execution and issue processing
 

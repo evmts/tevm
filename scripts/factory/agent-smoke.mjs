@@ -84,7 +84,7 @@ const packageJson = S.file('//package.json')
 export const Workspace = S.Workspace('factory-smoke', {
   repository: 'git+https://example.invalid/factory-smoke.git',
   cache: S.Cache({ directory: '.flows' }),
-  runtime: S.Runtime.Node({ version: '24' }),
+  runtime: S.Runtime.Node({ version: '26' }),
   packageManager: S.PackageManager.Yarn({ manifest: packageJson, lockfile: S.file('//yarn.lock') }),
   nodeModules: S.Npm.NodeModules({ packageJson }),
   agents: S.Agents({ default: S.Agent.Codex({ model: 'fake' }) }),

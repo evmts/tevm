@@ -1,6 +1,8 @@
 /// <reference path="../smithers.d.ts" />
 const S = Smithers
 
+import { Package as pkg_errors } from '../packages/errors/PACKAGE.js'
+
 const policy = S.Filegroup({
 	srcs: S.glob(['policy.json', 'policy.schema.json', 'schemas/**']),
 })
@@ -257,6 +259,12 @@ const devxToolsTest = S.Shell.Test({
 	bin: S.Runtime.bin,
 	args: ['--test', 'scripts/devx-tools.test.mjs'],
 	data: [
+		// The three hot-path probes import NativeRpcError, which loads @tevm/errors from dist.
+		pkg_errors.build,
+		S.file('//packages/node/src/NativeRpcError.js'),
+		S.file('//packages/node/src/parseRpcResponse.js'),
+		S.file('//packages/server/src/internal/extractJsonRpcFrames.js'),
+		S.file('//packages/utils/src/decodeHardhatConsoleLog.js'),
 		S.file('//scripts/devx-tools.test.mjs'),
 		S.file('//scripts/microarch-bench.mjs'),
 		S.file('//scripts/agent-env.sh'),

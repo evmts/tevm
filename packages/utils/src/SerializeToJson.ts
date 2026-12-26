@@ -5,14 +5,7 @@ import type { Hex } from './abitype.js'
  * A type that represents a JSON-serializable value.
  */
 export type JsonSerializable =
-	| bigint
-	| string
-	| number
-	| boolean
-	| null
-	| JsonSerializableArray
-	| JsonSerializableObject
-	| JsonSerializableSet
+	bigint | string | number | boolean | null | JsonSerializableArray | JsonSerializableObject | JsonSerializableSet
 
 /**
  * A type that represents a JSON-serializable array.

@@ -5,8 +5,7 @@
 1. Install the Node and pnpm versions pinned by the repository
 
 ```bash
-corepack enable
-corepack prepare pnpm@10.33.4 --activate
+npm install -g pnpm@12.30.1
 pnpm --version
 ```
 

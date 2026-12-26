@@ -193,7 +193,14 @@ function checkLeaks(cases) {
 			write(join(root, 'package/package.json'), JSON.stringify(pkg))
 			const proc = spawnSync(wrapper, ['publish'], {
 				cwd: root,
-				env: { ...process.env, TMPDIR: root, TEVM_REAL_PNPM: pack, PATH: `${root}/bin:${process.env.PATH}` },
+				env: {
+					...process.env,
+					TMPDIR: root,
+					TEVM_REAL_PNPM: pack,
+					PATH: `${root}/bin:${process.env.PATH}`,
+					ACTIONS_ID_TOKEN_REQUEST_URL: 'https://token.actions.githubusercontent.com/test',
+					ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'fixture',
+				},
 				encoding: 'utf8',
 			})
 			assert.ifError(proc.error)

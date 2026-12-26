@@ -2,7 +2,7 @@ import { createContract } from '@tevm/contract'
 import { createMemoryClient } from '@tevm/memory-client'
 import { definePredeploy } from '@tevm/predeploys'
 import { tevmViemExtension } from '@tevm/viem'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { createClient, custom, getAddress, type Hex, parseAbi, toHex } from 'viem'
 import { foundry } from 'viem/chains'
 import { describe, expect, it } from 'vitest'
@@ -96,9 +96,9 @@ describe('@tevm/memory-client, @tevm/contract, @tevm/predeploys, and viem/ethers
 		}
 	})
 
-	it('fuzz: createContract from JSON ABI vs humanReadableAbi produces equivalent contracts and actions', () => {
+	it('fuzz: createContract from JSON ABI vs humanReadableAbi produces equivalent contracts and actions', async () => {
 		const parsedAbi = parseAbi(echoHumanAbi)
-		fc.assert(
+		await fc.assert(
 			fc.property(
 				addressArb,
 				hexBytesArb(2, 32),

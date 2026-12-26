@@ -20,11 +20,11 @@ import { createContract } from '@tevm/contract'
 import { definePredeploy } from '@tevm/predeploys'
 
 const contract = createContract({
-  name: 'Answer',
-  humanReadableAbi: ['function answer() pure returns (uint256)'],
-  address: '0x0000000000000000000000000000000000000123',
-  bytecode: '0x600a600c600039600a6000f3602a60005260206000f3',
-  deployedBytecode: '0x602a60005260206000f3',
+	name: 'Answer',
+	humanReadableAbi: ['function answer() pure returns (uint256)'],
+	address: '0x0000000000000000000000000000000000000123',
+	bytecode: '0x600a600c600039600a6000f3602a60005260206000f3',
+	deployedBytecode: '0x602a60005260206000f3',
 })
 const definition = definePredeploy(contract)
 console.log(definition.predeploy().address) // 0x0000000000000000000000000000000000000123

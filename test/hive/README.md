@@ -4,7 +4,7 @@ This harness lets Tevm run in a Hive-style execution client flow and saves artif
 
 ## Dependencies
 
-- Node.js 24 is required by CI, Hive container tests, and local harness runs.
+- Node.js 26 is required by CI, Hive container tests, and local harness runs.
 - `curl` and `jq`.
 - Optional: `hive` binary in PATH for simulator-backed runs.
 

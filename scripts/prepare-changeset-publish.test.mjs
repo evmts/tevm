@@ -511,7 +511,13 @@ describe('pnpm-publish-wrapper tarball guard', () => {
 			chmodSync(fakeNpm, 0o755)
 
 			const wrapper = resolve(REPO_ROOT, 'scripts', 'pnpm-publish-wrapper', 'pnpm')
-			const env = { ...process.env, TEVM_REAL_PNPM: fakePnpm, PATH: `${fakeBin}:${process.env.PATH}` }
+			const env = {
+				...process.env,
+				TEVM_REAL_PNPM: fakePnpm,
+				PATH: `${fakeBin}:${process.env.PATH}`,
+				ACTIONS_ID_TOKEN_REQUEST_URL: 'https://token.actions.githubusercontent.com/test',
+				ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'fixture',
+			}
 
 			// 1. Leaked workspace:* must be rejected before npm publish runs
 			writeJson(join(pkgDir, 'package.json'), {
@@ -538,7 +544,7 @@ describe('pnpm-publish-wrapper tarball guard', () => {
 		}
 	})
 
-	it('prefers OIDC Trusted Publishing over stale NPM_TOKEN in GitHub Actions and falls back on OIDC failure', () => {
+	it('publishes only with GitHub OIDC and never retries with an npm token', () => {
 		const sandbox = mkdtempSync(join(tmpdir(), 'tevm-wrapper-oidc-'))
 		try {
 			const pkgDir = join(sandbox, 'pkg')
@@ -589,6 +595,7 @@ exit 0
 				TEVM_REAL_PNPM: fakePnpm,
 				PATH: `${fakeBin}:${process.env.PATH}`,
 				ACTIONS_ID_TOKEN_REQUEST_URL: 'https://token.actions.githubusercontent.com/test',
+				ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'fixture',
 				NPM_TOKEN: 'stale-token',
 				NODE_AUTH_TOKEN: 'stale-token',
 			}
@@ -599,14 +606,20 @@ exit 0
 			assert.equal(lines1.length, 1)
 			assert.equal(lines1[0], 'userconfig=/dev/null token=unset node_auth=unset')
 
-			// 2. When OIDC fails and explicit token exists, wrapper falls back to token auth
+			// A failed exchange must stop publication even when a legacy token exists.
 			writeFileSync(join(sandbox, 'fail-oidc'), '1')
 			writeFileSync(npmLog, '')
-			execFileSync(wrapper, ['publish', '--tag', 'rc', '--access', 'public'], { env: baseEnv, stdio: 'pipe' })
-			const lines2 = readFileSync(npmLog, 'utf8').trim().split('\n')
-			assert.equal(lines2.length, 2)
-			assert.equal(lines2[0], 'userconfig=/dev/null token=unset node_auth=unset')
-			assert.match(lines2[1], /token=stale-token node_auth=stale-token/)
+			const failed = spawnSync(wrapper, ['publish'], { env: baseEnv })
+			assert.equal(failed.status, 1)
+			assert.equal(readFileSync(npmLog, 'utf8'), 'userconfig=/dev/null token=unset node_auth=unset\n')
+
+			for (const key of ['ACTIONS_ID_TOKEN_REQUEST_URL', 'ACTIONS_ID_TOKEN_REQUEST_TOKEN']) {
+				writeFileSync(npmLog, '')
+				const missing = spawnSync(wrapper, ['publish'], { env: { ...baseEnv, [key]: '' }, encoding: 'utf8' })
+				assert.equal(missing.status, 1)
+				assert.match(missing.stderr, /requires GitHub Actions OIDC/)
+				assert.equal(readFileSync(npmLog, 'utf8'), '')
+			}
 		} finally {
 			rmSync(sandbox, { recursive: true, force: true })
 		}
@@ -706,6 +719,8 @@ describe('pnpm-publish-wrapper tested archives', () => {
 			...process.env,
 			TEVM_REAL_PNPM: fakePnpm,
 			PATH: `${fakeBin}:${process.env.PATH}`,
+			ACTIONS_ID_TOKEN_REQUEST_URL: 'https://token.actions.githubusercontent.com/test',
+			ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'fixture',
 			TEVM_PUBLISH_ARCHIVE_DIR: tested.dir,
 			TEVM_PUBLISH_MANIFEST_SHA256: tested.digest,
 		}

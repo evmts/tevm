@@ -13,31 +13,26 @@ packages:
   - test/*
   - ../zevm/npm/zevm
   - ../zevm/npm/platforms/*
-# The vendored @evmts/zevm declares one optional platform package per target.
-# Record every one of them, so the lockfile is the same bytes on a macOS
-# developer host and a Linux runner and --frozen-lockfile agrees on both.
-# The platform packages are optionalDependencies on a plain version, not the
-# workspace: protocol, so they must link to the vendored workspace members
-# rather than resolve from the registry.
+# pnpm 12 locks all ZEVM workspace platforms independent of the host.
+# Link the plain-version optional dependencies to the pinned sibling packages
+# without installing every platform's third-party tool binaries on each host.
 linkWorkspacePackages: true
-supportedArchitectures:
-  os: [current, darwin, linux, freebsd, win32]
-  cpu: [current, x64, arm64, ia32]
-  libc: [current, glibc, musl]
-onlyBuiltDependencies:
-  - "@biomejs/biome"
-  - "@jazzer.js/fuzzer"
-  - "@swc/core"
-  - bufferutil
-  - bun
-  - esbuild
-  - fsevents
-  - keccak
-  - nx
-  - secp256k1
-  - sharp
-  - utf-8-validate
-  - wasm-pack
+allowBuilds:
+  "@biomejs/biome": true
+  "@jazzer.js/fuzzer": true
+  "@swc/core": true
+  bufferutil: true
+  bun: true
+  es5-ext: false
+  esbuild: true
+  fsevents: true
+  keccak: true
+  nx: true
+  secp256k1: true
+  sharp: true
+  utf-8-validate: true
+  vue-demi: false
+  wasm-pack: true
 # Security overrides for transitive dependencies that the direct dependents
 # have not yet raised. Each range matches only vulnerable versions, so a
 # dependent that already resolves a patched release is unaffected.
@@ -58,11 +53,11 @@ overrides:
   # follow-redirects, brace-expansion 5.x, smol-toml, effect 3.x).
   brace-expansion@>=5.0.0 <5.0.11: ^5.1.0
   cross-spawn@>=7.0.0 <7.1.1: ^7.1.1
-  effect@>=3.0.0 <3.22.1: ^3.22.5
+  effect@>=3.0.0 <3.22.1: ^3.22.6
   follow-redirects@>=1.16.0 <1.16.2: ^1.16.3
   smol-toml@<=1.7.0: ^1.9.1
   tmp@<0.2.7: ^0.2.7
-  ws@>=8.0.0 <8.23.0: ^8.23.1
+  ws@>=8.0.0 <8.23.0: ^8.23.4
   # Keep any transitive `bun` peer on the Bun that mise.toml pins, so an
   # auto-installed copy never lands ahead of the mise toolchain on PATH.
   bun: 1.4.5
@@ -74,3 +69,6 @@ packageExtensions:
   "@smthrs/ui@0.35.0":
     dependencies:
       "@types/d3-force": "^3.0.10"
+minimumReleaseAgeExclude:
+  - sort-package-json@4.2.0
+  - ws@8.23.4
