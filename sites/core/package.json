@@ -20,7 +20,7 @@
 		"waku": "^1.0.0-rc.5"
 	},
 	"devDependencies": {
-		"@types/react": "^19.3.3",
+		"@types/react": "^19.3.4",
 		"@types/react-dom": "^19.3.0",
 		"typescript": "^6.0.3"
 	}
