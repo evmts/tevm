@@ -1,6 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { cleanupProject, createEditorProject, executeTsFile } from './editor.js'
 
 it('runs editor projects against the installed native host without installing a registry engine', async () => {
@@ -19,3 +20,25 @@ it('runs editor projects against the installed native host without installing a 
 		cleanupProject(directory)
 	}
 }, 30000)
+
+it.each(['parameters', 'templates'] as const)('leaves no editor project when %s fail', async (stage) => {
+	const root = mkdtempSync(join(tmpdir(), 'tevm-editor-'))
+	try {
+		vi.stubEnv('TMPDIR', root)
+		vi.stubEnv('TEMP', root)
+		const error = new Error(stage)
+		const createParams = async () => {
+			if (stage === 'parameters') throw error
+			return {
+				get value(): never {
+					throw error
+				},
+			}
+		}
+		await expect(createEditorProject('call', {}, createParams)).rejects.toBe(error)
+		expect(readdirSync(root)).toEqual([])
+	} finally {
+		vi.unstubAllEnvs()
+		rmSync(root, { recursive: true, force: true })
+	}
+})
