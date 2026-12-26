@@ -60,3 +60,35 @@ describe(eventsFactory.name, () => {
 		expect(Object.keys(events)).toEqual(['exampleEvent'])
 	})
 })
+
+describe('eventsFactory overload grouping', () => {
+	it('should group non-adjacent overloads in ABI order without absorbing the event between them', () => {
+		const movedTo = {
+			type: 'event',
+			name: 'Moved',
+			inputs: [{ name: 'to', type: 'address', indexed: true }],
+		} as const
+		const stopped = {
+			type: 'event',
+			name: 'Stopped',
+			inputs: [],
+		} as const
+		const movedAmount = {
+			type: 'event',
+			name: 'Moved',
+			inputs: [{ name: 'amount', type: 'uint256', indexed: false }],
+		} as const
+
+		const events = eventsFactory({ events: [movedTo, stopped, movedAmount] })
+		const { Moved: movedCreator, Stopped: stoppedCreator } = events
+
+		expect(Object.keys(events)).toEqual(['Moved', 'Stopped'])
+		expect(movedCreator).toHaveProperty('abi', [movedTo, movedAmount])
+		expect(movedCreator).toHaveProperty('humanReadableAbi', [
+			'event Moved(address indexed to)',
+			'event Moved(uint256 amount)',
+		])
+		expect(stoppedCreator).toHaveProperty('abi', [stopped])
+		expect(stoppedCreator).toHaveProperty('humanReadableAbi', ['event Stopped()'])
+	})
+})

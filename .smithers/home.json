@@ -85,8 +85,8 @@
               "text": "Every PR is audited by Uphill across Footprint, Quality, Architecture, and Factory Health plus regression proof and RPC wire contract checks."
             },
             {
-              "title": "4. Maintainer merge ships automatically",
-              "text": "Only a maintainer approves and merges. Merging to main on Smithers Cloud mirrors to GitHub and triggers releases, docs publishing, and wiki refresh."
+              "title": "4. Reviewed changes ship on merge",
+              "text": "An independent AI reviewer such as Fable can complete the review before an authorized merge. Merging to main on Smithers Cloud mirrors to GitHub and triggers releases, docs publishing, and wiki refresh."
             }
           ]
         },

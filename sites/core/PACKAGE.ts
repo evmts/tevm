@@ -7,8 +7,7 @@ import { Package as shared } from '../shared/PACKAGE.js'
 const Shell = scopedShell('sites/core')
 
 // The tevm.sh docs site (vocs). It depends on @tevm/docs-shared for its
-// config, site links, and styles, and its samples are verified against the
-// published tevm package rather than the workspace one.
+// config, site links, and styles. The examples use the local tevm facade.
 const packageJson = S.file('package.json')
 const vocsConfig = S.file('vocs.config.ts')
 
@@ -41,11 +40,9 @@ const preview = Shell.Serve({
 	readiness: { port: 4173 },
 })
 
-// verify:samples. scripts/verify-samples.mjs extracts the fenced samples from
-// pages/ and runs each one against the tevm package resolved from this site's
-// node_modules, asserting it is the published 1.0.0-rc.151 and not the
-// workspace link, so the docs are proven against what a reader installs. The
-// pin lives in the script; bumping it is part of a release.
+// verify:samples runs the TypeScript fences in pages/ against the site's
+// workspace:* dependency. The runner checks the resolved path so a registry
+// copy with the same version cannot stand in for the local facade.
 const verifySamples = Shell.Test({
 	bin: S.Runtime.bin,
 	args: ['scripts/verify-samples.mjs'],

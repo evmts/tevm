@@ -115,7 +115,7 @@ export const createDocsConfig = ({ siteId, description, sidebar, topNav }: Creat
 		iconUrl:
 			'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%235b5bd6%22/%3E%3Cpath d=%22M15 20h34v8H36v22h-8V28H15z%22 fill=%22white%22/%3E%3C/svg%3E',
 		banner: {
-			content: 'Versioned for `tevm@1.0.0-rc.151`.',
+			content: 'Examples use the local TEVM workspace. Published npm versions may differ.',
 			dismissable: true,
 			backgroundColor: '#ececff',
 		},

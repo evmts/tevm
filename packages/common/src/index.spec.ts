@@ -26,3 +26,19 @@ describe('@tevm/common', () => {
 		}
 	})
 })
+
+describe('@tevm/common export surface', () => {
+	it('adds only the documented tevm runtime exports on top of viem/chains', () => {
+		const viemKeys = new Set(Object.keys(viemChains))
+		const tevmOnlyKeys = Object.keys(commonExports)
+			.filter((key) => !viemKeys.has(key))
+			.sort()
+		expect(tevmOnlyKeys).toEqual([
+			'POST_QUANTUM_HARDFORKS',
+			'POST_QUANTUM_PRECOMPILES',
+			'chainsById',
+			'getCommonByChainId',
+			'tevmDefault',
+		])
+	})
+})

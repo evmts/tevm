@@ -2,8 +2,28 @@
 
 Viem public, wallet, test, and TEVM convenience actions over an isolated native ZEVM engine.
 
+## Mine two blocks
+
+Follow the [workspace setup](../../CONTRIBUTING.md#quick-start) to prepare
+the native ZEVM addon. From a consuming package in the TEVM workspace,
+install the local client and its viem peer, then build the JavaScript entry points.
+
+For a disposable example, use a fresh directory under `packages/` in a
+scratch checkout. Run `pnpm init` there first so the workspace recognizes
+it as a package. The following commands update its manifest and the
+workspace lockfile.
+
+```sh
+pnpm add '@tevm/memory-client@workspace:^' 'viem@^2.58.10'
+pnpm --filter '@tevm/memory-client...' build:dist
+```
+
+Run this ES module with Node.js. A fresh client starts at block `0n` and
+reaches `2n` after mining. No separate RPC server is needed.
+
 ```js
 import { createMemoryClient } from '@tevm/memory-client'
+
 const client = createMemoryClient()
 try {
 	console.log(await client.getBlockNumber())

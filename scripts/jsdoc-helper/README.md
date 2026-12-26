@@ -1,88 +1,36 @@
-# JSDoc Helper Scripts
+# JSDoc helper scripts
 
-These scripts help you find and add JSDoc comments to JavaScript and TypeScript files in the Tevm monorepo.
+Run these scripts from the TEVM repository root. The root
+[`package.json`](../../package.json) defines all three commands.
 
-## Scripts
+## Preview missing comments
 
-### 1. `find-missing-jsdoc.js`
-
-Scans files for exported symbols without JSDoc comments and suggests appropriate documentation.
-
-**Usage:**
-```
-npm run find-missing-jsdoc [directory]
+```sh
+pnpm run find-missing-jsdoc packages/common/src
 ```
 
-**Example:**
-```
-npm run find-missing-jsdoc packages/state
-```
+The scanner prints matching JavaScript and TypeScript exports with suggested
+comments. It leaves the files untouched. It uses line patterns and checks up
+to five preceding lines for a comment terminator, so review the matches.
 
-### 2. `add-jsdoc.js`
+## Try both writers in a temporary directory
 
-Adds JSDoc comments to a specific file.
+`jsdoc:add` edits one file in place. `jsdoc:batch` edits matching files under
+a directory. Always pass a directory to the batch command because it defaults
+to the current working directory.
 
-**Usage:**
-```
-npm run jsdoc:add [file-path]
-```
-
-**Example:**
-```
-npm run jsdoc:add packages/state/src/state-types/ForkOptions.ts
-```
-
-### 3. `batch-add-jsdoc.js`
-
-Automatically adds JSDoc comments to all files with missing documentation in a directory.
-
-**Usage:**
-```
-npm run jsdoc:batch [directory]
+```sh
+scratch=$(mktemp -d)
+printf '%s\n' 'export const answer = 42' > "$scratch/answer.ts"
+printf '%s\n' 'export const greeting = "Hello"' > "$scratch/greeting.js"
+pnpm run jsdoc:add "$scratch/answer.ts"
+pnpm run jsdoc:batch "$scratch"
+pnpm run find-missing-jsdoc "$scratch"
+cat "$scratch/answer.ts" "$scratch/greeting.js"
 ```
 
-**Example:**
-```
-npm run jsdoc:batch packages/state
-```
-
-## JSDoc Format
-
-The scripts generate JSDoc comments following the Tevm project's conventions:
-
-- Complete documentation including parameters, return values, and examples
-- Working examples with imports
-- Proper formatting for different export types (functions, classes, variables, etc.)
-
-## Tips
-
-1. Find missing JSDoc first, then review the suggestions before batch-adding:
-   ```
-   npm run find-missing-jsdoc packages/my-package
-   ```
-
-2. For targeted fixes on specific files:
-   ```
-   npm run jsdoc:add packages/my-package/src/specific-file.js
-   ```
-
-3. To automatically add JSDoc to all files in a package:
-   ```
-   npm run jsdoc:batch packages/my-package
-   ```
-
-4. After adding JSDoc, run the linter to ensure formatting is correct:
-   ```
-   npm run lint
-   ```
-
-5. After adding JSDoc, generate the documentation to see the results:
-   ```
-   npm run generate:docs
-   ```
-
-## Notes
-
-- The generated JSDoc stubs contain placeholders like `[Description]` that should be filled in with actual documentation.
-- The examples need to be customized with the actual package path and usage examples.
-- Always review and improve the auto-generated JSDoc before committing changes.
+The first writer adds a comment to `answer.ts`, the batch fills in
+`greeting.js`, and the final scan reports no missing comments. The comments
+are still drafts. Before committing real changes, replace the generated
+descriptions, parameter and return types, and example imports. Run the
+examples and review the diff for unrelated edits.
