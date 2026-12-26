@@ -14,3 +14,7 @@ test('summarize reports order statistics of unsorted samples', () => {
 	const summary = summarize([5, 1, 4, 2, 3])
 	assert.deepEqual(summary, { n: 5, min: 1, median: 3, p95: 4.8, p99: 4.96, max: 5, iqr: 2 })
 })
+
+test('invalid timing samples cannot become null statistics in JSON', () => {
+	for (const value of [NaN, Infinity, -Infinity]) assert.throws(() => summarize([1, value]), RangeError)
+})
