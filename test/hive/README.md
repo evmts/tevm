@@ -5,7 +5,6 @@ This harness lets Tevm run in a Hive-style execution client flow and saves artif
 ## Dependencies
 
 - Node.js 24 is required by CI, Hive container tests, and local harness runs.
-- `curl` and `jq`.
 - Optional: `hive` binary in PATH for simulator-backed runs.
 
 ## Commands
@@ -28,7 +27,11 @@ This harness lets Tevm run in a Hive-style execution client flow and saves artif
 
 ## Artifacts
 
-Saved in `test/hive/artifacts`:
+The harness writes fresh reports in the ignored `test/hive/artifacts` directory. Retained examples live in `test/hive/examples` and survive cleanup.
+
+Readiness requires a working `web3_clientVersion` within one second per probe. Each smoke call has five seconds to receive a complete, successful HTTP response and a valid method result.
+
+Each run writes the following files.
 
 - `tevm-hive-<suite>.log`
 - `tevm-hive-<suite>.json`

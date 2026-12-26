@@ -14,6 +14,7 @@ TEVM_HIVE_PREFLIGHT="${TEVM_HIVE_PREFLIGHT:-true}"
 LOG_FILE="$ARTIFACT_DIR/tevm-hive-${SUITE}.log"
 RESULT_FILE="$ARTIFACT_DIR/tevm-hive-${SUITE}.json"
 mkdir -p "$ARTIFACT_DIR"
+: >"$RESULT_FILE"
 
 TEVM_PID=""
 
@@ -38,8 +39,6 @@ require_cmd() {
 }
 
 preflight() {
-  require_cmd curl
-  require_cmd jq
   require_cmd node
 
   local node_major
@@ -62,9 +61,7 @@ preflight() {
 }
 
 rpc_up() {
-  curl -sS "$TEVM_RPC_URL" \
-    -H 'content-type: application/json' \
-    -d '{"jsonrpc":"2.0","id":1,"method":"web3_clientVersion","params":[]}' >/dev/null 2>&1
+  TEVM_RPC_URL="$TEVM_RPC_URL" node "$ROOT_DIR/test/hive/smoke.mjs" --ready
 }
 
 start_tevm_if_needed() {
@@ -97,31 +94,7 @@ start_tevm_if_needed() {
 run_smoke_suite() {
   start_tevm_if_needed
 
-  local failed=0 params
-  {
-    echo "{"; echo "  \"suite\": \"smoke\","; echo "  \"rpc\": \"$TEVM_RPC_URL\","; echo "  \"checks\": ["
-    local methods=("web3_clientVersion" "eth_chainId" "eth_blockNumber" "engine_exchangeCapabilities")
-    local first=1
-    for method in "${methods[@]}"; do
-      params='[]'
-      if [[ "$method" == engine_exchangeCapabilities ]]; then params='[[]]'; fi
-      payload="{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$method\",\"params\":$params}"
-      response="$(curl -sS -H 'content-type: application/json' -d "$payload" "$TEVM_RPC_URL" || true)"
-      ok="false"
-      if jq -se 'length == 1 and (.[0] | type == "object" and .jsonrpc == "2.0" and .id == 1 and has("result") and (has("error") | not))' <<<"$response" >/dev/null; then
-        ok="true"
-      else
-        failed=1
-      fi
-      [[ $first -eq 1 ]] || echo ","
-      first=0
-      printf '    {"method":"%s","ok":%s,"response":%s}' "$method" "$ok" "$(jq -Rs . <<<"$response")"
-    done
-    echo; echo "  ]"; echo "}"
-  } >"$RESULT_FILE"
-  tee -a "$LOG_FILE" <"$RESULT_FILE"
-
-  if [[ "$failed" -ne 0 ]]; then
+  if ! TEVM_RPC_URL="$TEVM_RPC_URL" node "$ROOT_DIR/test/hive/smoke.mjs" | tee "$RESULT_FILE" | tee -a "$LOG_FILE"; then
     echo "Smoke suite checks failed" | tee -a "$LOG_FILE"
     return 1
   fi
