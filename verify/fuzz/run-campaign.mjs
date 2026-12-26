@@ -15,34 +15,17 @@
 //          [--adversarial-iterations N] [--json FILE]
 // Requires the Lean toolchain, built workspace packages, and the native addon.
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, existsSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const root = resolve(import.meta.dirname, '../..')
-const args = process.argv.slice(2)
-const option = (name, fallback) => {
-	const index = args.indexOf(`--${name}`)
-	return index === -1 ? fallback : args[index + 1]
-}
-const seeds = String(option('seeds', process.env.TEVM_CAMPAIGN_SEEDS ?? '1,2,3,4'))
-	.split(',')
-	.map(Number)
-const statefulRuns = String(option('stateful-runs', process.env.TEVM_CAMPAIGN_STATEFUL_RUNS ?? 128))
-const adversarialIterations = String(option('adversarial-iterations', process.env.TEVM_ADVERSARIAL_ITERATIONS ?? 600))
-const jsonFile = option('json', undefined)
-
-const summary = {
-	seeds,
-	stages: 0,
-	vectors: { transition: 0, host: 0, engineTraces: 0, statefulSequences: 0, adversarial: 0 },
-	total: 0,
-}
 
 /** Run one stage, echo its output, and return it. A non-zero exit ends the campaign. */
-const stage = (name, seed, command, commandArgs, env, cwd = root) => {
+const createStage = (spawn, summary) => (name, seed, command, commandArgs, env, cwd = root) => {
 	const started = Date.now()
-	const run = spawnSync(command, commandArgs, {
+	const run = spawn(command, commandArgs, {
 		cwd,
 		env: { ...process.env, ...env },
 		encoding: 'utf8',
@@ -51,12 +34,15 @@ const stage = (name, seed, command, commandArgs, env, cwd = root) => {
 	const output = `${run.stdout ?? ''}${run.stderr ?? ''}`
 	if (run.status !== 0) {
 		process.stdout.write(output)
-		console.error(
-			`FAIL ${name} seed ${seed} (exit ${run.status}); replay with: ${Object.entries(env)
-				.map(([k, v]) => `${k}=${v}`)
-				.join(' ')} ${command} ${commandArgs.join(' ')}`,
-		)
-		process.exit(run.status ?? 1)
+		const prefix = cwd === root ? '' : 'cd packages/node && '
+		// The report directory is about to be removed. Replay to stdout.
+		const args = name === 'adversarial' ? commandArgs.slice(0, -2) : commandArgs
+		const assignments = Object.entries(env).map(([key, value]) => `${key}=${value}`)
+		const replay = [...assignments, command, ...args].join(' ')
+		const reason = run.error?.message ?? run.signal ?? `exit ${run.status}`
+		throw Object.assign(new Error(`FAIL ${name} seed ${seed} (${reason})\nreplay with: ${prefix}${replay}`), {
+			exitCode: run.status ?? 1,
+		})
 	}
 	summary.stages++
 	console.log(`ok ${name} seed ${seed} (${((Date.now() - started) / 1000).toFixed(1)}s)`)
@@ -64,8 +50,7 @@ const stage = (name, seed, command, commandArgs, env, cwd = root) => {
 }
 const count = (output, pattern) => Number(pattern.exec(output)?.[1] ?? 0)
 
-let leanBuilt = false
-for (const seed of seeds) {
+const runSeed = (stage, summary, seed, baseSeed, statefulRuns, leanBuilt) => {
 	// The first seed builds each oracle; later seeds reuse the binaries.
 	const lean = leanBuilt ? { LEAN_SKIP_BUILD: '1' } : {}
 	const transition = stage(
@@ -90,42 +75,94 @@ for (const seed of seeds) {
 	summary.vectors.engineTraces += traces
 	stage(
 		'stateful',
-		seed,
+		baseSeed,
 		'pnpm',
 		['exec', 'vitest', 'run', 'src/statefulDifferential.fuzz.spec.ts'],
-		{ FUZZ_SEED: String(seed), FUZZ_RUNS: statefulRuns },
+		{ FUZZ_SEED: String(baseSeed), FUZZ_RUNS: String(statefulRuns) },
 		join(root, 'packages/node'),
 	)
-	summary.vectors.statefulSequences += Number(statefulRuns)
-	leanBuilt = true
+	summary.vectors.statefulSequences += statefulRuns
 }
 
-const scratch = mkdtempSync(join(tmpdir(), 'tevm-campaign-'))
-try {
-	const report = join(scratch, 'adversarial.json')
-	stage(
-		'adversarial',
-		seeds.join(','),
-		process.execPath,
-		[
-			'verify/fuzz/adversarial-rpc.fuzz.mjs',
-			'--seeds',
+/** Run the deterministic campaign, returning its coverage and replay seeds. */
+export const runCampaign = (args, spawn = spawnSync) => {
+	const option = (name, fallback) => {
+		const index = args.indexOf(`--${name}`)
+		return index === -1 ? fallback : args[index + 1]
+	}
+	const seeds = String(option('seeds', process.env.TEVM_CAMPAIGN_SEEDS ?? '1,2,3,4'))
+		.split(',')
+		.map(Number)
+	const statefulRuns = Number(option('stateful-runs', process.env.TEVM_CAMPAIGN_STATEFUL_RUNS ?? 128))
+	const adversarialIterations = String(option('adversarial-iterations', process.env.TEVM_ADVERSARIAL_ITERATIONS ?? 600))
+	const jsonFile = option('json', undefined)
+
+	// The stateful generator truncates seeds to uint32 and increments by one per run.
+	if (
+		!Number.isInteger(statefulRuns) ||
+		statefulRuns < 1 ||
+		statefulRuns > 2 ** 32 ||
+		seeds.some((seed) => !Number.isSafeInteger(seed))
+	) {
+		throw new RangeError('Invalid stateful seed range')
+	}
+	const statefulSeeds = seeds.map((seed) => (Math.imul(seed - 1, statefulRuns) + 1) >>> 0)
+	const sorted = [...statefulSeeds].sort((a, b) => a - b)
+	sorted.push(sorted[0] + 2 ** 32)
+	if (sorted.some((start, i) => i > 0 && start - sorted[i - 1] < statefulRuns)) {
+		throw new RangeError('Overlapping stateful seed ranges')
+	}
+	const summary = {
+		statefulRuns,
+		statefulSeeds,
+		seeds,
+		stages: 0,
+		vectors: { transition: 0, host: 0, engineTraces: 0, statefulSequences: 0, adversarial: 0 },
+		total: 0,
+	}
+
+	const stage = createStage(spawn, summary)
+	for (const [index, seed] of seeds.entries()) {
+		runSeed(stage, summary, seed, statefulSeeds[index], statefulRuns, index > 0)
+	}
+
+	const scratch = mkdtempSync(join(tmpdir(), 'tevm-campaign-'))
+	try {
+		const report = join(scratch, 'adversarial.json')
+		stage(
+			'adversarial',
 			seeds.join(','),
-			'--iterations',
-			adversarialIterations,
-			'--json',
-			report,
-		],
-		{},
+			process.execPath,
+			[
+				'verify/fuzz/adversarial-rpc.fuzz.mjs',
+				'--seeds',
+				seeds.join(','),
+				'--iterations',
+				adversarialIterations,
+				'--json',
+				report,
+			],
+			{},
+		)
+		summary.adversarial = JSON.parse(readFileSync(report, 'utf8'))
+		summary.vectors.adversarial = summary.adversarial.vectors
+	} finally {
+		rmSync(scratch, { recursive: true, force: true })
+	}
+
+	summary.total = Object.values(summary.vectors).reduce((sum, value) => sum + value, 0)
+	if (jsonFile) writeFileSync(jsonFile, `${JSON.stringify(summary, null, 2)}\n`)
+	console.log(
+		`fuzz campaign: ${seeds.length} seeds, ${summary.stages} stages, ${summary.total} vectors ${JSON.stringify(summary.vectors)}, 0 failures`,
 	)
-	summary.adversarial = JSON.parse(readFileSync(report, 'utf8'))
-	summary.vectors.adversarial = summary.adversarial.vectors
-} finally {
-	rmSync(scratch, { recursive: true, force: true })
+	return summary
 }
 
-summary.total = Object.values(summary.vectors).reduce((sum, value) => sum + value, 0)
-if (jsonFile) writeFileSync(jsonFile, `${JSON.stringify(summary, null, 2)}\n`)
-console.log(
-	`fuzz campaign: ${seeds.length} seeds, ${summary.stages} stages, ${summary.total} vectors ${JSON.stringify(summary.vectors)}, 0 failures`,
-)
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+	try {
+		runCampaign(process.argv.slice(2))
+	} catch (error) {
+		console.error(error.message)
+		process.exitCode = error.exitCode ?? 1
+	}
+}
