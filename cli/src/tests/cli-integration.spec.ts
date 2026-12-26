@@ -677,13 +677,29 @@ describe('CLI integration', () => {
 		60_000,
 	)
 
+	it('reports missing direct inputs before trying the RPC endpoint', ({ onTestFinished }) => {
+		const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-before-rpc-'))
+		onTestFinished(() => {
+			vi.unstubAllEnvs()
+			rmSync(scratch, { recursive: true, force: true })
+		})
+		for (const name of ['ADDRESS', 'LOCAL', 'SUBMIT', 'QUEUE']) {
+			vi.stubEnv(`TEVM_${name}`, undefined)
+		}
+		const args = ['action', 'get-balance', '--rpc', 'http://127.0.0.1:1', '--run', '--json']
+		expect(runCli(args, packageDirectory, scratch)).toMatchObject({
+			ok: false,
+			error: { message: 'Missing required option --address' },
+		})
+	}, 60_000)
+
 	it('selects the call tracer from TEVM_TRACER unless --tracer is passed', ({ onTestFinished }) => {
 		const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-tracer-'))
-		const previous = process.env['TEVM_TRACER']
-		process.env['TEVM_TRACER'] = 'opcode'
+		vi.stubEnv('TEVM_TRACER', 'opcode')
+		vi.stubEnv('TEVM_SUBMIT', undefined)
+		vi.stubEnv('TEVM_QUEUE', undefined)
 		onTestFinished(() => {
-			if (previous === undefined) delete process.env['TEVM_TRACER']
-			else process.env['TEVM_TRACER'] = previous
+			vi.unstubAllEnvs()
 			rmSync(scratch, { recursive: true, force: true })
 		})
 		const call = ['call', '--to', testAddress, '--trace', '--local', '--json']

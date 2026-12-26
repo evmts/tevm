@@ -128,9 +128,11 @@ export async function executeDirectAction<TParams, TResult>(
 		const local = options['local'] === true || (session !== undefined && session.forkUrl === undefined)
 		const rpcUrl = session?.forkUrl || (local ? undefined : explicitRpc || 'http://localhost:8545')
 
+		// Validate before a chain ID lookup, a fork probe, or local client initialization.
+		const params = await createParams(options)
 		if (isViemAction(actionName) && !session && !local) {
 			const client = await connectViemClient(rpcUrl || 'http://localhost:8545')
-			const result = await executeAction(client as unknown as CliClient, await createParams(options))
+			const result = await executeAction(client as unknown as CliClient, params)
 			return result === undefined ? {} : result
 		}
 
@@ -141,7 +143,7 @@ export async function executeDirectAction<TParams, TResult>(
 			['set-account', 'setCode', 'setNonce', 'setStorageAt', 'mine', 'load-state'].includes(actionName)
 		) {
 			const remoteClient = await createRemoteMutationClient(rpcUrl || 'http://localhost:8545')
-			const result = await executeAction(remoteClient, await createParams(options))
+			const result = await executeAction(remoteClient, params)
 			return result === undefined ? {} : result
 		}
 
@@ -155,7 +157,7 @@ export async function executeDirectAction<TParams, TResult>(
 			await client.tevmReady()
 			if (session?.state) await client.tevmLoadState(session.state)
 			if (session) await restoreSessionBlockNumber(client, session)
-			const result = await executeAction(client as unknown as CliClient, await createParams(options))
+			const result = await executeAction(client as unknown as CliClient, params)
 			if (session && mutating) {
 				writeSession({
 					version: 2,

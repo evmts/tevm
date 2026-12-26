@@ -175,6 +175,6 @@ The bundled compiler is solc 0.8.39, so sources need a compatible `pragma`.
 
 Fork URLs are provided by the caller. Public endpoints work without an API key, while private endpoints can be used when their historical range or rate limits are preferable.
 
-Forking imports upstream account, code, and storage state into a new local chain. Local block numbering continues from the fork block; upstream block history is not imported. Supply a block number for stable upstream reads.
+Forking imports upstream account, code, and storage state into a new local chain. ZEVM 0.2.0 and later continue local block numbering from the fork block. ZEVM 0.1.0 starts at zero. Neither imports upstream block history. Supply a block number for stable upstream reads.
 
 See [native engine setup](../../docs/native-engine-migration.md) for the required sibling checkouts and addon build.
