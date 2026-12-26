@@ -18,7 +18,7 @@
 		"sharp": "^0.35.5",
 		"starlight-links-validator": "^0.27.1",
 		"tevm": "workspace:^",
-		"viem": "^2.58.10",
+		"viem": "^2.58.14",
 		"vitest": "^4.1.12"
 	},
 	"devDependencies": {

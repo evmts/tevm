@@ -132,7 +132,7 @@
 		"typedoc": "^0.28.20",
 		"typedoc-plugin-markdown": "4.14.1",
 		"typescript": "^6.0.3",
-		"viem": "^2.58.10",
+		"viem": "^2.58.14",
 		"vite": "^8.3.8",
 		"vitest": "^4.1.12"
 	},
