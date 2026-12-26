@@ -98,3 +98,18 @@ describe('configureEngine', () => {
 		}
 	})
 })
+
+it('preserves block zero when a fork cache directory is set', async () => {
+	const cached = recorder()
+	await configureEngine(
+		cached.execute,
+		{ fork: { url: 'http://upstream', blockNumber: 0, cacheDir: '/tmp/fork' } },
+		undefined,
+	)
+	expect(cached.sent).toEqual([
+		{
+			method: 'anvil_reset',
+			params: [{ forking: { jsonRpcUrl: 'http://upstream', blockNumber: 0, cacheDir: '/tmp/fork' } }],
+		},
+	])
+})
