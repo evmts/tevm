@@ -4,7 +4,7 @@ Scope: the diff only.
 
 The public surface has two documentation homes: the reference docs typedoc
 generates from JSDoc (`generate:docs`, covered by jsdoc.md) and the written
-guides under `docs/node/pages` and `sites/core/pages`. This lint covers the
+guides under `docs/node/src/content/docs` and `sites/core/pages`. This lint covers the
 guides.
 
 Report an added or changed public entry point that has no guide coverage:

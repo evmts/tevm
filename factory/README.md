@@ -14,6 +14,8 @@ pnpm factory:query
 
 The bootstrapper is conservative: it initializes the missing `vendor/flows` submodule at its pinned gitlink and refuses a worktree that drifted from it, but it never rewrites an existing checkout. It also requires sibling `../zevm`, `../voltaire`, and `../guillotine-mini` checkouts for the native engine. It requires `mise` on the host (`brew install mise` or https://mise.jdx.dev) and installs the `mise.toml` pins. With `--install`, it also links the local Flows CLI globally (the generated Git hooks invoke `smthrs` from `PATH`) and installs the declared hooks. Preflight verifies that both the installed packages and hook CLI resolve through that exact local checkout and that the coding CLI/model pins match policy.
 
+After sibling changes, run `pnpm build:native` before invoking Smithers tests. That command refreshes both addon locations and the ignored `factory/native-addon.sha256` input. If you build externally, synchronize both addon copies and run `node scripts/factory/native-addon-stamp.mjs` before requesting a verdict. Nx test hashing reads the addon on each invocation.
+
 Full preflight also checks that `TEVM_TEST_ALCHEMY_KEY`,
 `TEVM_RPC_URLS_MAINNET`, and `TEVM_RPC_URLS_OPTIMISM` are present without
 printing their values. The RPC variables use the repository's existing
@@ -51,6 +53,11 @@ pnpm exec smthrs target //workflows/issue-to-pr:implementIssue \
 Package-mode Flows currently has no durable approval store and its `Agent.Pr` settlement interface is intentionally unbound. The factory therefore uses `Agent.Diff` for the candidate and keeps the outward Git operation in a distinct GitHub Environment gate. This is a visible boundary, not a silent fallback.
 
 ## Gate layers
+
+- `//:rootRegression` runs the offline tests for build and release declarations, trace comparison, Hive responses, campaign control and benchmark reporting.
+- `//:githubCheck` runs the workflow renderer in check mode in `//:ci`. Regenerate drift through `//.github:github --write`.
+- `//:facadeCandidateCheck` regenerates JavaScript, maps and declarations in a temporary directory and rejects drift in a proposed facade edit. The three public-surface workflows use this check because candidate gates cannot run `Generate`.
+- `pnpm exec smthrs target //:allApiCompat --no-cache` builds the declarations and compares their paths and bytes with the published packages. A change at the same version, a missing declaration entry or an empty surface blocks publication. Stable and prerelease publication bypass cached Flows verdicts for this check. The publication hold remains in force. The offline publication fixture uses the same explicit test-only registry setting as the publishing script.
 
 - `//factory:check`: policy, queue contract, deterministic intake tests,
   repository identity, source integrity, and declaration safety.
