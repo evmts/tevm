@@ -615,8 +615,13 @@ describe('CLI integration', () => {
 		expect(hash).toMatch(/^0x[0-9a-f]{64}$/)
 	}, 120_000)
 
-	it('refuses to write placeholder values when a direct run omits a required option', () => {
+	it('refuses to write placeholder values when a direct run omits a required option', ({ onTestFinished }) => {
+		for (const name of ['BYTECODE', 'NONCE', 'SERIALIZED_TRANSACTION', 'RUN', 'LOCAL']) {
+			vi.stubEnv(`TEVM_${name}`, undefined)
+		}
+		onTestFinished(() => vi.unstubAllEnvs())
 		const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-required-'))
+		onTestFinished(() => rmSync(scratch, { recursive: true, force: true }))
 		const sessions = path.join(scratch, 'sessions')
 		expect(runCli(['session', 'required', '--local', '--json'], packageDirectory, sessions).ok).toBe(true)
 		for (const [args, missing] of [
@@ -632,7 +637,6 @@ describe('CLI integration', () => {
 			'get-account',
 		)
 		expect(account).toMatchObject({ nonce: '0', deployedBytecode: '0x' })
-		rmSync(scratch, { recursive: true, force: true })
 	}, 120_000)
 
 	it.each([

@@ -20,10 +20,13 @@ const validHex = (value) =>
  */
 function toOutcome(call) {
 	const { gasUsed, logs = [], error } = call
-	const returnData = validHex(call.returnData) ?? '0x'
+	const bytes = validHex(call.returnData)
 	const parsedError = error ? readExecutionRevert(error, { includeHalts: true }) : undefined
 	if (error?.code !== undefined && parsedError === undefined) throw Object.assign(new Error(error.message), error)
 	const success = call.status === '0x1'
+	if (success && call.returnData !== undefined && bytes === undefined)
+		throw new Error('Invalid eth_simulateV1 return data: expected hex bytes')
+	const returnData = bytes ?? '0x'
 	const errorData = validHex(error?.data)
 	const resolvedData = errorData && errorData !== '0x' ? errorData : returnData
 	return {

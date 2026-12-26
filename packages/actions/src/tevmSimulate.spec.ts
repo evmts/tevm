@@ -269,6 +269,53 @@ describe('tevmSimulate tracing', () => {
 })
 
 describe('tevmSimulate edge cases', () => {
+	// Keep the native response, changing only the wire fields under test.
+	const withReturnBytes = (bytes: JsonValue | undefined) =>
+		intercept({
+			eth_simulateV1: async (request) => {
+				const blocks = (await engine.request(request)) as { calls: Record<string, JsonValue>[] }[]
+				const call = blocks[0]!.calls[0]!
+				if (bytes === undefined) delete call['returnData']
+				else call['returnData'] = bytes
+				// Exercise the fallback for providers that omit error.data.
+				if (call['error']) delete (call['error'] as Record<string, JsonValue>)['data']
+				return blocks
+			},
+		})
+
+	it.each(['0x1', '0xzz', '1234', '', null, 1])(
+		'rejects malformed return bytes %j from a successful V1 call',
+		async (returnData) => {
+			await expect(
+				tevmSimulate(withReturnBytes(returnData), {
+					calls: [{ to: token, abi, functionName: 'inverse', args: [1n] }],
+					trace: false,
+				}),
+			).rejects.toThrow('Invalid eth_simulateV1 return data')
+		},
+	)
+
+	it.each([undefined, '0x'])('accepts successful V1 return bytes %j', async (bytes) => {
+		const result = await tevmSimulate(withReturnBytes(bytes), {
+			calls: [{ to: token, abi, functionName: 'inverse', args: [1n] }],
+			trace: false,
+		})
+		expect(result.calls[0]).toMatchObject({ success: true, returnData: '0x' })
+		expect(result.calls[0]!.result).toBeUndefined()
+	})
+
+	it.each([
+		['0x1', '0x'],
+		['0xdeadbeef', '0xdeadbeef'],
+	])('uses failed V1 return bytes %s as the fallback for missing error data', async (bytes, data) => {
+		const result = await tevmSimulate(withReturnBytes(bytes), {
+			calls: [{ to: token, abi, functionName: 'inverse', args: [0n] }],
+			trace: false,
+		})
+		expect(result.success).toBe(false)
+		expect(result.calls[0]).toMatchObject({ success: false, returnData: data, error: { data } })
+	})
+
 	it('requires eth_simulateV1 for historical blocks', async () => {
 		await expect(tevmSimulate(withoutSimulateV1(), { calls: [{ to: recipient }], blockTag: '0x0' })).rejects.toThrow(
 			'Simulating at block 0x0 requires eth_simulateV1',

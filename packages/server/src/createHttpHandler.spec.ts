@@ -1,8 +1,8 @@
 import { once } from 'node:events'
-import { createServer } from 'node:http'
-import type { AddressInfo, Socket } from 'node:net'
+import { createServer, IncomingMessage } from 'node:http'
+import { type AddressInfo, Socket } from 'node:net'
 import { PassThrough } from 'node:stream'
-import { expect, it } from 'vitest'
+import { expect, it, onTestFinished } from 'vitest'
 import type { Client } from './Client.js'
 import { createHttpHandler } from './createHttpHandler.js'
 
@@ -102,3 +102,36 @@ it.each([0, 5_000])(
 		}
 	},
 )
+
+it.each([
+	{ order: 'first, second', reversed: false },
+	{ order: 'second, first', reversed: true },
+])('restores the idle timeout after both reads on a shared socket complete ($order)', async ({ reversed }) => {
+	const socket = new Socket().setTimeout(5_000)
+	onTestFinished(() => {
+		socket.destroy()
+	})
+	const handler = createHttpHandler(client, { requestTimeout: 1234 })
+	const start = (id: number) => {
+		const req = new IncomingMessage(socket)
+		req.method = 'POST'
+		const res = response()
+		const handled = handler(req, res as never)
+		return async () => {
+			req.push(Buffer.from(JSON.stringify({ jsonrpc: '2.0', id, method: 'eth_chainId' })))
+			req.complete = true
+			req.push(null)
+			await handled
+			expect([res.status, res.body]).toEqual([200, JSON.stringify({ jsonrpc: '2.0', id, result: '0x1' })])
+		}
+	}
+	const first = start(1)
+	const second = start(2)
+	const finishEarlier = reversed ? second : first
+	const finishLater = reversed ? first : second
+
+	await finishEarlier()
+	expect(socket.timeout).toBe(1234)
+	await finishLater()
+	expect(socket.timeout).toBe(5_000)
+})
