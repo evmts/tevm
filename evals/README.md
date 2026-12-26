@@ -19,7 +19,19 @@ the affected case.
 
 ## Run
 
-Follow the [workspace quick start](../CONTRIBUTING.md#quick-start) first.
+Follow the [workspace quick start](../CONTRIBUTING.md#quick-start) through
+dependency installation. Then build the host packages from the repository
+root before scoring either suite.
+
+```sh
+pnpm build:host
+```
+
+Installation builds the native addon and Flows CLI. The separate
+[host build](../scripts/factory/build-host.mjs) creates the package outputs
+that `tevm` re-exports, including `@tevm/memory-client`. If a checker reports
+a missing `dist` file after a clean install, rerun the host build.
+
 The evaluator links `tevm` through pnpm's `workspace:^` protocol. If npm reports
 `EUNSUPPORTEDPROTOCOL`, run the workspace bootstrap from the repository root.
 The runner reads the version from `tevm/package.json` and links each candidate
