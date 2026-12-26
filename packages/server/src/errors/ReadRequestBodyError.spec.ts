@@ -24,3 +24,11 @@ describe('ReadRequestBodyError', () => {
 		expect(error.docsPath).toBe('/reference/tevm/errors/classes/readrequestbodyerror/')
 	})
 })
+
+it('should preserve explicit request body failure kinds', () => {
+	const oversized = new ReadRequestBodyError('Request body too large', { kind: 'oversized' })
+	const invalid = new ReadRequestBodyError('Invalid request body', { kind: 'invalid' })
+
+	expect(oversized.kind).toBe('oversized')
+	expect(invalid.kind).toBe('invalid')
+})

@@ -44,3 +44,11 @@ describe('createFullClient', () => {
 		expect(closed).toBe(true)
 	})
 })
+
+describe('createFullClient', () => {
+	it('rejects an options object with no datadir', () => {
+		expect(() => Reflect.apply(createFullClient, undefined, [{}])).toThrow(
+			'createFullClient requires a non-empty datadir path without NUL bytes',
+		)
+	})
+})

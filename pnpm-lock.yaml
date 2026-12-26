@@ -622,6 +622,12 @@ importers:
 
   scripts:
     dependencies:
+      '@tevm/memory-client':
+        specifier: workspace:^
+        version: link:../packages/memory-client
+      '@tevm/server':
+        specifier: workspace:^
+        version: link:../packages/server
       recursive-readdir:
         specifier: ^2.2.3
         version: 2.2.3

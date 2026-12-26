@@ -9,8 +9,9 @@ const pagesDir = join(siteDir, 'pages')
 const packageDir = realpathSync(join(siteDir, 'node_modules', 'tevm'))
 const packageJson = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8'))
 
-assert.equal(packageJson.version, '1.0.0-rc.151', `Expected published tevm@1.0.0-rc.151, found ${packageJson.version}`)
-assert.notEqual(packageDir, resolve(siteDir, '..', '..', 'tevm'), 'Sample runner resolved the workspace package')
+const workspaceDir = realpathSync(resolve(siteDir, '..', '..', 'tevm'))
+assert.equal(packageDir, workspaceDir, 'Expected the workspace tevm package')
+assert.equal(packageJson.name, 'tevm')
 
 const collectPages = (directory) =>
 	readdirSync(directory)
@@ -20,7 +21,7 @@ const collectPages = (directory) =>
 		})
 		.filter((entry) => entry.endsWith('.mdx'))
 
-// Executed languages run in Node against the published package. Illustrative
+// Executed languages run in Node against the workspace package. Illustrative
 // languages are allowed in pages but never executed. Anything else is a typo.
 const executedLanguages = new Set(['ts', 'typescript'])
 const illustrativeLanguages = new Set(['bash', 'sh', 'shell', 'json', 'jsonc', 'solidity', 'text', 'diff', 'toml'])
