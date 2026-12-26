@@ -3,6 +3,7 @@ import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
 import type { CliActionOptions } from '../utils/action-types.js'
 import { parseNonNegativeSafeInt } from '../utils/cli-parsers.js'
+import { directInput } from '../utils/direct-input.js'
 import { createCommonOptions, numOpt, strOpt } from '../utils/options.js'
 
 export const description =
@@ -28,9 +29,15 @@ type Props = {
 }
 
 const defaultValues: CliActionOptions = {
-	address: '0x0000000000000000000000000000000000000000',
-	nonce: 1,
 	rpc: 'http://localhost:8545',
+}
+
+/** Build `setNonce` parameters. Direct runs must supply both inputs. */
+export function buildSetNonceParams(enhancedOptions: CliActionOptions) {
+	return {
+		address: directInput(enhancedOptions, 'address', '0x0000000000000000000000000000000000000000'),
+		nonce: parseNonNegativeSafeInt(directInput(enhancedOptions, 'nonce', 1), 'nonce'),
+	}
 }
 
 export default function SetNonce({ options }: Props) {
@@ -39,10 +46,7 @@ export default function SetNonce({ options }: Props) {
 		options,
 		defaultValues,
 		optionDescriptions,
-		createParams: (enhancedOptions: CliActionOptions) => ({
-			address: enhancedOptions['address'] || defaultValues['address'],
-			nonce: parseNonNegativeSafeInt(enhancedOptions['nonce'] ?? defaultValues['nonce'], 'nonce'),
-		}),
+		createParams: buildSetNonceParams,
 		executeAction: async (client, params) => {
 			if (!client.setNonce) {
 				throw new Error(

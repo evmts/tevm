@@ -1,6 +1,7 @@
 import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { createMemoryClient } from '@tevm/memory-client'
 import { describe, expect, it } from 'vitest'
 import {
 	getSessionPath,
@@ -59,5 +60,20 @@ describe('CLI sessions', () => {
 			},
 		)
 		expect(calls).toEqual([{ blocks: 3, interval: 1 }])
+	})
+
+	it('restores a height above the native limit for one mine request', async () => {
+		const client = createMemoryClient()
+		try {
+			await restoreSessionBlockNumber(client, {
+				version: 2,
+				name: 'long',
+				blockNumber: '20001',
+				updatedAt: '2026-07-27T00:00:00.000Z',
+			})
+			expect(await client.getBlockNumber()).toBe(20_001n)
+		} finally {
+			await client.tevmClose()
+		}
 	})
 })

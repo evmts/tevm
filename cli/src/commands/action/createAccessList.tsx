@@ -3,6 +3,7 @@ import CliAction from '../../components/CliAction.js'
 import { useAction } from '../../hooks/useAction.js'
 import type { CliActionOptions } from '../../utils/action-types.js'
 import { parseOptionalBigInt } from '../../utils/cli-parsers.js'
+import { directInput } from '../../utils/direct-input.js'
 import { createBlockOptions, createCommonOptions, strOpt } from '../../utils/options.js'
 
 export const description =
@@ -45,7 +46,6 @@ const defaultValues: CliActionOptions = {
 	account: '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266',
 	blockTag: 'latest',
 	data: '0xdeadbeef',
-	to: '0x70997970c51812dc3a010c7d01b50e0d17dc79c8',
 	rpc: 'http://localhost:8545',
 }
 
@@ -73,7 +73,7 @@ export function buildCreateAccessListParams(enhancedOptions: CliActionOptions): 
 		if (maxPriorityFeePerGas !== undefined) params['maxPriorityFeePerGas'] = maxPriorityFeePerGas
 	}
 
-	if (enhancedOptions['to']) params['to'] = enhancedOptions['to']
+	params['to'] = directInput(enhancedOptions, 'to', '0x70997970c51812dc3a010c7d01b50e0d17dc79c8')
 	const value = parseOptionalBigInt(enhancedOptions['value'], 'value')
 	if (value !== undefined) params['value'] = value
 	return params

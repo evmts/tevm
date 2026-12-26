@@ -23,9 +23,12 @@ const sendOversized = (req, res) => {
 	})
 }
 
+/** @type {WeakMap<import('node:net').Socket, { timeout: number; reads: number }>} */
+const socketReads = new WeakMap()
+
 /**
  * Read the request body under an explicit total deadline so byte-trickling (Slowloris) cannot
- * hold connections open past `requestTimeout`, and clear the timer before RPC execution runs.
+ * hold connections open past `requestTimeout`, and clear both timers before RPC execution runs.
  * @param {import('node:http').IncomingMessage} req
  * @param {number} maxBodySize
  * @param {number} requestTimeout
@@ -33,17 +36,36 @@ const sendOversized = (req, res) => {
 const readBoundedBody = async (req, maxBodySize, requestTimeout) => {
 	/** @type {ReturnType<typeof setTimeout> | undefined} */
 	let timer
-	if (Number.isFinite(requestTimeout)) {
-		if (typeof req.setTimeout === 'function') req.setTimeout(requestTimeout, () => req.destroy())
-		if (typeof req.destroy === 'function') {
-			timer = setTimeout(() => req.destroy(), requestTimeout)
-			timer.unref?.()
-		}
+	const socket = req.socket
+	const bounded = Number.isFinite(requestTimeout)
+	// Overlapping requests share one socket. Only the first sees the original idle timeout.
+	const shared =
+		bounded && socket && typeof req.setTimeout === 'function'
+			? (socketReads.get(socket) ?? { timeout: socket.timeout ?? 0, reads: 0 })
+			: undefined
+	if (shared) {
+		shared.reads++
+		socketReads.set(socket, shared)
 	}
 	try {
+		if (bounded) {
+			if (typeof req.setTimeout === 'function') req.setTimeout(requestTimeout, () => req.destroy())
+			if (typeof req.destroy === 'function') {
+				timer = setTimeout(() => req.destroy(), requestTimeout)
+				timer.unref?.()
+			}
+		}
 		return await getRequestBody(req, { maxBodySize })
 	} finally {
 		if (timer !== undefined) clearTimeout(timer)
+		// Restore the server timer after the last body, before waiting on the engine.
+		if (shared) {
+			shared.reads--
+			if (shared.reads === 0) {
+				socketReads.delete(socket)
+				socket.setTimeout?.(shared.timeout)
+			}
+		}
 	}
 }
 

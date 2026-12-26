@@ -5,6 +5,7 @@ import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
 import type { CliActionOptions } from '../utils/action-types.js'
 import { parseOptionalBigInt } from '../utils/cli-parsers.js'
+import { directInput } from '../utils/direct-input.js'
 import { createCommonOptions, strOpt } from '../utils/options.js'
 
 export const description =
@@ -51,7 +52,6 @@ type Props = {
 }
 
 const defaultValues: CliActionOptions = {
-	to: '0x0000000000000000000000000000000000000000',
 	data: '0x',
 	rpc: 'http://localhost:8545',
 	blockTag: 'latest',
@@ -60,7 +60,7 @@ const defaultValues: CliActionOptions = {
 /** Build validated viem `estimateGas` parameters from CLI options. */
 export function buildEstimateGasParams(enhancedOptions: CliActionOptions): Record<string, unknown> {
 	const params: Record<string, unknown> = {
-		to: enhancedOptions['to'] || defaultValues['to'],
+		to: directInput(enhancedOptions, 'to', '0x0000000000000000000000000000000000000000'),
 		data: enhancedOptions['data'] || defaultValues['data'],
 	}
 	if (typeof enhancedOptions['from'] === 'string' && enhancedOptions['from'].length > 0) {

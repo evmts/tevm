@@ -121,6 +121,27 @@ describe.each([
 		])
 		expect(await readErc20Balance(engine, token, outsider)).toBe(0n)
 	})
+
+	it('keeps results and transfers when a call returns no data for its declared outputs', async () => {
+		// `transfer(address,uint256)` that emits Transfer and returns nothing, like USDT on mainnet.
+		const transferTopic = 'ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
+		const noReturnToken = getAddress('0x00000000000000000000000000000000000da7a0')
+		const stateOverride = { [noReturnToken]: { code: `0x6024355f52600435337f${transferTopic}60205fa300` } }
+		const result = await tevmSimulate(client(), {
+			calls: [
+				{ from: owner, to: noReturnToken, abi, functionName: 'transfer', args: [recipient, 5n] },
+				{ from: owner, to: token, abi, functionName: 'transfer', args: [recipient, 7n] },
+			],
+			stateOverride,
+		})
+		expect(result.success).toBe(true)
+		expect(result.calls[0]).toMatchObject({ success: true, returnData: '0x' })
+		expect(result.calls.map((call) => call.result)).toEqual([undefined, true])
+		expect(result.assetChanges).toEqual([
+			{ type: 'erc20', token: noReturnToken, from: owner, to: recipient, amount: 5n },
+			{ type: 'erc20', token, from: owner, to: recipient, amount: 7n },
+		])
+	})
 })
 
 describe('tevmSimulate tracing', () => {
@@ -248,6 +269,53 @@ describe('tevmSimulate tracing', () => {
 })
 
 describe('tevmSimulate edge cases', () => {
+	// Keep the native response, changing only the wire fields under test.
+	const withReturnBytes = (bytes: JsonValue | undefined) =>
+		intercept({
+			eth_simulateV1: async (request) => {
+				const blocks = (await engine.request(request)) as { calls: Record<string, JsonValue>[] }[]
+				const call = blocks[0]!.calls[0]!
+				if (bytes === undefined) delete call['returnData']
+				else call['returnData'] = bytes
+				// Exercise the fallback for providers that omit error.data.
+				if (call['error']) delete (call['error'] as Record<string, JsonValue>)['data']
+				return blocks
+			},
+		})
+
+	it.each(['0x1', '0xzz', '1234', '', null, 1])(
+		'rejects malformed return bytes %j from a successful V1 call',
+		async (returnData) => {
+			await expect(
+				tevmSimulate(withReturnBytes(returnData), {
+					calls: [{ to: token, abi, functionName: 'inverse', args: [1n] }],
+					trace: false,
+				}),
+			).rejects.toThrow('Invalid eth_simulateV1 return data')
+		},
+	)
+
+	it.each([undefined, '0x'])('accepts successful V1 return bytes %j', async (bytes) => {
+		const result = await tevmSimulate(withReturnBytes(bytes), {
+			calls: [{ to: token, abi, functionName: 'inverse', args: [1n] }],
+			trace: false,
+		})
+		expect(result.calls[0]).toMatchObject({ success: true, returnData: '0x' })
+		expect(result.calls[0]!.result).toBeUndefined()
+	})
+
+	it.each([
+		['0x1', '0x'],
+		['0xdeadbeef', '0xdeadbeef'],
+	])('uses failed V1 return bytes %s as the fallback for missing error data', async (bytes, data) => {
+		const result = await tevmSimulate(withReturnBytes(bytes), {
+			calls: [{ to: token, abi, functionName: 'inverse', args: [0n] }],
+			trace: false,
+		})
+		expect(result.success).toBe(false)
+		expect(result.calls[0]).toMatchObject({ success: false, returnData: data, error: { data } })
+	})
+
 	it('requires eth_simulateV1 for historical blocks', async () => {
 		await expect(tevmSimulate(withoutSimulateV1(), { calls: [{ to: recipient }], blockTag: '0x0' })).rejects.toThrow(
 			'Simulating at block 0x0 requires eth_simulateV1',

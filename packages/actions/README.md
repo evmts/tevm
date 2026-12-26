@@ -16,7 +16,7 @@ For an embedded Node.js engine use `createMemoryClient` from `@tevm/memory-clien
 
 Simulated calls accept runtime bytecode in `code`, including actions built with `withCode`. The call applies the code to the destination and preserves other account overrides. An addressless simulation uses the zero address. Submitting a transaction requires a sender or an account supplied by the node. With `addToBlockchain`, a pending transaction after mining or a reverted receipt throws an error carrying `txHash`.
 
-Use [`tevmDeal`](docs/functions/tevmDeal.md) to set a native or ERC-20 balance. For ordered call bundles, `tevmSimulate` returns each call's result or revert, gas used, and asset movements.
+Use [`tevmDeal`](docs/functions/tevmDeal.md) to set a native or ERC-20 balance. For ordered call bundles, `tevmSimulate` returns each call's result or revert, gas used, and asset movements. A successful call with omitted or empty (`0x`) return bytes has no decoded `result`. Malformed return bytes in a successful `eth_simulateV1` response cause the simulation to reject.
 
 ```js
 import { tevmSimulate } from '@tevm/actions'

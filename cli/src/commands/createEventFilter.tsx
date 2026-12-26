@@ -3,6 +3,7 @@ import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
 import type { CliActionOptions } from '../utils/action-types.js'
 import { parseBlockIdentifier, parseCliJsonArgs, resolveCliEventAbi } from '../utils/cli-parsers.js'
+import { directInput } from '../utils/direct-input.js'
 import { createCommonOptions, strOpt } from '../utils/options.js'
 
 export const description =
@@ -36,7 +37,6 @@ type Props = {
 }
 
 const defaultValues: CliActionOptions = {
-	address: '0x0000000000000000000000000000000000000000',
 	eventName: 'Transfer',
 	fromBlock: 'latest',
 	toBlock: 'latest',
@@ -49,8 +49,9 @@ export function buildEventFilterParams(enhancedOptions: CliActionOptions): Recor
 	const params: Record<string, unknown> = {
 		event: resolveCliEventAbi(enhancedOptions['abi'], eventName),
 	}
-	if (typeof enhancedOptions['address'] === 'string' && enhancedOptions['address'].length > 0) {
-		params['address'] = enhancedOptions['address']
+	// An explicit empty address matches logs from every contract.
+	if (enhancedOptions['address'] !== '') {
+		params['address'] = directInput(enhancedOptions, 'address', '0x0000000000000000000000000000000000000000')
 	}
 	if (typeof enhancedOptions['args'] === 'string' && enhancedOptions['args'].trim().length > 0) {
 		const parsedArgs = parseCliJsonArgs(enhancedOptions['args'], 'args')

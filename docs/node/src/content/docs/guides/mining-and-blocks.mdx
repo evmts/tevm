@@ -87,12 +87,11 @@ const client = createMemoryClient({
 try {
 	await client.tevmReady()
 
-	await new Promise<void>((resolve) => {
-		client.transport.tevm.events.on('block', (block) => {
-			console.log('Observed block:', (block as { number: string }).number)
-			resolve()
-		})
+	client.transport.tevm.events.on('block', (block) => {
+		console.log('Observed block:', (block as { number: string }).number)
 	})
+	// The block poller does not keep Node.js running, so wait on a timer that does
+	await new Promise((resolve) => setTimeout(resolve, 5_000))
 } finally {
 	// Stops the background interval thread and releases native state
 	await client.tevmClose()

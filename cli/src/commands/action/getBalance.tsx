@@ -3,6 +3,7 @@ import CliAction from '../../components/CliAction.js'
 import { useAction } from '../../hooks/useAction.js'
 import type { CliActionOptions } from '../../utils/action-types.js'
 import { parseOptionalBigInt } from '../../utils/cli-parsers.js'
+import { directInput } from '../../utils/direct-input.js'
 import { createBlockOptions, createCommonOptions, strOpt } from '../../utils/options.js'
 
 export const description =
@@ -25,7 +26,6 @@ export const options = z.object({
 type Props = { args: z.infer<typeof args>; options: z.infer<typeof options> }
 
 const defaultValues: CliActionOptions = {
-	address: '0xA0Cf798816D4b9b9866b5330EEa46a18382f251e',
 	blockTag: 'latest',
 	rpc: 'http://localhost:8545',
 }
@@ -37,7 +37,9 @@ export default function GetBalance({ options }: Props) {
 		defaultValues,
 		optionDescriptions,
 		createParams: (enhancedOptions: CliActionOptions) => {
-			const params: Record<string, unknown> = { address: enhancedOptions['address'] || defaultValues['address'] }
+			const params: Record<string, unknown> = {
+				address: directInput(enhancedOptions, 'address', '0xA0Cf798816D4b9b9866b5330EEa46a18382f251e'),
+			}
 			const blockNumber = parseOptionalBigInt(enhancedOptions['blockNumber'], 'blockNumber')
 			if (blockNumber !== undefined) params['blockNumber'] = blockNumber
 			else if (enhancedOptions['blockTag']) params['blockTag'] = enhancedOptions['blockTag']

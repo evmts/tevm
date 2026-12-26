@@ -1,7 +1,7 @@
 import { toHex } from 'viem'
 import { z } from 'zod'
 import CliAction from '../components/CliAction.js'
-import { useAction } from '../hooks/useAction.js'
+import { envVar, useAction } from '../hooks/useAction.js'
 import { nativeCallOptionDescriptions, nativeCallOptions } from '../utils/native-call-options.js'
 import { nativeCallParams } from '../utils/native-call-params.js'
 import { boolOpt, strOpt } from '../utils/options.js'
@@ -41,7 +41,8 @@ export default function Call({ options }: Props) {
 					.filter(([key]) => key !== 'blockTag')
 					.map(([key, value]) => [key, typeof value === 'bigint' ? toHex(value) : value]),
 			)
-			const tracer = options.tracer === 'opcode' ? undefined : { tracer: options.tracer || 'callTracer' }
+			const tracerName = options.tracer || envVar('tracer') || 'callTracer'
+			const tracer = tracerName === 'opcode' ? undefined : { tracer: tracerName }
 			return client.transport.tevm.request({
 				method: 'debug_traceCall',
 				params: tracer ? [tx, params.blockTag ?? 'latest', tracer] : [tx, params.blockTag ?? 'latest'],
