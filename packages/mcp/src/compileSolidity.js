@@ -35,7 +35,8 @@ const loadSolc = () => {
 
 /**
  * Picks the requested contract, accepting `Name` or `path/File.sol:Name`. Without a name it picks the
- * alphabetically first contract of the primary source file.
+ * alphabetically first deployable contract of the primary source file. If none can deploy, keep
+ * the original diagnostic for the first name.
  *
  * @param {Record<string, Record<string, SolcContract>>} contracts - solc output contracts by source file.
  * @param {string} primary - Primary source unit name.
@@ -51,7 +52,10 @@ const selectContract = (contracts, primary, requested) => {
 		const byName = Object.hasOwn(contracts, sourceName) ? contracts[sourceName] : undefined
 		if (!byName) continue
 		const names = Object.keys(byName).sort()
-		const contractName = wantedName ?? names[0]
+		// solc emits an empty object for interfaces and abstract contracts, and non-hex
+		// placeholders for external libraries that still need addresses.
+		const contractName =
+			wantedName ?? names.find((name) => HEX_BYTECODE_RE.test(byName[name]?.evm?.bytecode?.object ?? '')) ?? names[0]
 		const contract = contractName && Object.hasOwn(byName, contractName) ? byName[contractName] : undefined
 		if (contractName && contract) return { sourceName, contractName, contract }
 	}
@@ -102,7 +106,12 @@ const buildCompilerInput = (input, root) => {
 }
 
 /**
- * Compiles Solidity with the bundled solc compiler (lazily loaded on first call).
+ * Compiles a single `source` or a `sources` map with the bundled solc compiler on first use.
+ * Set `projectRoot` to resolve local Solidity imports with Foundry remappings. It must be inside
+ * one of `allowedProjectRoots`. The default allowed root is the current working directory.
+ *
+ * Omitting `contractName` selects the first contract in alphabetical order with usable bytecode
+ * in the primary source. Name an interface or an unlinked contract explicitly to get its diagnostic.
  *
  * @param {CompileInput} input - Solidity sources and compiler options.
  * @param {CompileOptions} [options] - Directories a `projectRoot` may name. Defaults to `[process.cwd()]`.

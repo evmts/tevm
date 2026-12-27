@@ -86,7 +86,7 @@ await client.connect(
 
 State is explicit and isolated. Call `evm_create_session` for a local EVM or `evm_fork_chain` for forked state, then pass the returned `session` handle to every stateful tool.
 
-A session lives in the MCP server process and expires after 30 minutes without a tool call. Each successful lookup refreshes that idle lifetime. The default limit is 32 live sessions. A process restart discards all sessions. Call `evm_close_session` as soon as a session is no longer useful.
+A session lives in the MCP server process and expires after 30 minutes without a tool call. Each successful lookup refreshes that idle lifetime. The default limit is 32 live sessions. When a custom `idleTtlMs` extends beyond the JavaScript Date range, the returned `expiresAt` is capped at the latest ISO date. A process restart discards all sessions. Call `evm_close_session` as soon as a session is no longer useful.
 
 This design prevents unrelated agents and tasks from sharing one implicit mutable chain.
 
@@ -132,7 +132,7 @@ ZEVM keeps at most 64 snapshots per session and evicts the oldest when a new one
 
 `evm_impersonate` with `action: 'start'` lets `eth_sendTransaction` use the address as sender; `action: 'stop'` ends it.
 
-`evm_deal_erc20` finds the storage key behind `balanceOf(holder)`: first keys reported by `eth_createAccessList`, then Solidity and Vyper mapping slots 0 to 63. It verifies each candidate inside a reverted snapshot before writing it with `anvil_setStorageAt`. Pass `slot` with the mapping's base slot to skip discovery. `amount` must be a uint256. If the final write does not read back through `balanceOf`, the previous storage word is restored before the error is returned. `totalSupply` is not changed, and tokens that compute balances (rebasing tokens, for example) are not supported.
+`evm_deal_erc20` finds the storage key behind `balanceOf(holder)`: first keys reported by `eth_createAccessList`, then Solidity and Vyper mapping slots 0 through 20, followed by Solady and OpenZeppelin v5 ERC-7201 layouts. It verifies each candidate with state overrides or temporary storage writes that it rolls back before writing the balance. Pass `slot` with the mapping's base slot to skip discovery. When the numeric holder address equals the mapping slot, both layouts produce the same key and the result omits `layout`. `amount` must be a uint256. If the final write does not read back through `balanceOf`, the previous storage word is restored before the error is returned. `totalSupply` is not changed, and tokens that compute balances (rebasing tokens, for example) are not supported.
 
 `evm_simulate_bundle` runs up to 50 calls, each mined in its own block from an impersonated sender (default: the first developer account). It sets pending transactions aside, returns each receipt status, gas used, logs, decoded output or revert reason, and `assetChanges`, then reverts the session to its exact prior state. Set `stopOnRevert` to stop at the first failure.
 
@@ -142,7 +142,7 @@ Replays are fee-free, like `eth_call`: the sender is credited `gas * gasPrice` i
 
 ## Multi-file and Foundry compilation
 
-`evm_compile_solidity` still accepts `{ source, contractName? }`. For more files, pass `sources` keyed by source path; select a contract with `Name` or `path/File.sol:Name`. Pass an absolute `projectRoot` to resolve other imports from disk.
+`evm_compile_solidity` still accepts `{ source, contractName? }`. Without a name, it chooses the alphabetically first contract with deployable bytecode in the primary source file. Interfaces, abstract contracts and contracts requiring library linking are skipped. For more files, pass `sources` keyed by source path; select a contract with `Name` or `path/File.sol:Name`. Pass an absolute `projectRoot` to resolve other imports from disk.
 
 `projectRoot` must be inside an allowed root. The default allowed root is the server's working directory (`process.cwd()`), so start the server from your project. Embedders pass `allowedProjectRoots` to `createMcpServer`, `startMcpServer`, `executeTool`, or `compileSolidity`. A `projectRoot` such as `/` or a home directory is refused.
 
@@ -175,6 +175,6 @@ The bundled compiler is solc 0.8.39, so sources need a compatible `pragma`.
 
 Fork URLs are provided by the caller. Public endpoints work without an API key, while private endpoints can be used when their historical range or rate limits are preferable.
 
-Forking imports upstream account, code, and storage state into a new local chain. Local block numbering starts at zero; upstream block history is not imported. Supply a block number for stable upstream reads.
+Forking imports upstream account, code, and storage state into a new local chain. ZEVM 0.2.0 and later preserve the pinned fork block number. Older 0.1.0 engines start at zero. Upstream block history is not imported. Supply a block number for stable upstream reads.
 
-See [native engine setup](../../docs/native-engine-migration.md) for the required sibling checkouts and addon build.
+See [native engine setup](https://github.com/evmts/tevm/blob/main/docs/native-engine-migration.md) for the required sibling checkouts and addon build.
