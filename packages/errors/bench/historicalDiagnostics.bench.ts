@@ -18,9 +18,9 @@ bench(
 bench(
 	'historical wrap and serialize bigint diagnostics',
 	() => {
-		if (
-			!JSON.stringify(new InternalError('wrapper', { cause: origin })).includes('https://example.com/native#details')
-		) {
+		const wrapper = new InternalError('wrapper', { cause: origin, docsBaseUrl: 'https://wrong.invalid' })
+		JSON.stringify(wrapper)
+		if (!wrapper.message.includes('Docs: https://example.com/native#details')) {
 			throw new Error('lost docs')
 		}
 	},
