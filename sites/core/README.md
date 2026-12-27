@@ -5,10 +5,11 @@ The runner expects `node_modules/tevm` to resolve to the [workspace package](../
 If a same-version registry copy is installed, restore the workspace link
 through the [repository setup](../../CONTRIBUTING.md#quick-start).
 
-The runner tests use synthetic pages and run offline without installed dependencies.
+The theme and runner tests run offline without installed dependencies.
+The runner tests use synthetic pages.
 
 ```sh
-node --test scripts/verify-samples.test.mjs
+node --test scripts/styles.test.mjs scripts/verify-samples.test.mjs
 ```
 
 To run the examples in the actual pages, first build the workspace packages
@@ -29,8 +30,8 @@ a public endpoint.
 pnpm verify:samples
 ```
 
-The corresponding Smithers targets are `//sites/core:test` for the runner
-tests, `//sites/core:verifySamplesLocal` for the local subset, and
+The corresponding Smithers targets are `//sites/core:test` for the theme
+and runner tests, `//sites/core:verifySamplesLocal` for the local subset, and
 `//sites/core:verifySamples` for the full check. Use an environment with
 upstream RPC access for the full target. Both `pnpm verify` and the deployment
 gate still require the full check.

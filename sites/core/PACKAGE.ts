@@ -40,11 +40,11 @@ const preview = Shell.Serve({
 	readiness: { port: 4173 },
 })
 
-// Offline runner regressions use synthetic pages and a temporary workspace.
+// Check the theme and sample runner offline, using synthetic pages for the runner.
 const test = Shell.Test({
 	bin: S.Runtime.bin,
-	args: ['--test', 'scripts/verify-samples.test.mjs'],
-	data: [scripts, packageJson],
+	args: ['--test', 'scripts/styles.test.mjs', 'scripts/verify-samples.test.mjs'],
+	data: [scripts, S.file('styles.css'), packageJson],
 })
 
 const verifySamplesLocal = Shell.Test({
