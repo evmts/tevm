@@ -8,7 +8,7 @@
 
 > **tevmViemExtension**(): (`client`) => `object`
 
-Defined in: [extensions/viem/src/tevmViemExtension.js:14](https://github.com/evmts/tevm/blob/main/extensions/viem/src/tevmViemExtension.js#L14)
+Defined in: [extensions/viem/src/tevmViemExtension.js:15](https://github.com/evmts/tevm/blob/main/extensions/viem/src/tevmViemExtension.js#L15)
 
 Extend any local or remote viem client with native TEVM RPC helpers.
 
