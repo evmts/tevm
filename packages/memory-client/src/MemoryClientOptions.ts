@@ -6,6 +6,7 @@ export type MemoryClientOptions = ZevmEngineOptions & {
 	engine?: ZevmEngine
 	/**
 	 * Chain reported as `client.chain`. Defaults to Foundry's chain (ID 31337, or `chainId`).
+	 * If both `common` and `chainId` are provided, their IDs must match, even for a supplied engine.
 	 * With an injected `backend` or `engine` and neither `common` nor `chainId`, `client.chain`
 	 * is `undefined`. Read the chain ID with `client.getChainId()`.
 	 */
