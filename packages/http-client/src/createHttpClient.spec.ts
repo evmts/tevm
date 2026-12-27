@@ -31,6 +31,7 @@ it('executes native calls and account/state helpers through a real HTTP server',
 		await client.tevm.deal({ address, amount: 99n })
 		await client.tevm.loadState(state)
 		expect(await client.getBalance({ address })).toBe(42n)
+		expect(await client.getBlockNumber()).toBe(0n)
 		await client.tevm.mine()
 		expect(await client.getBlockNumber()).toBe(1n)
 		await expect(client.request({ method: 'missing' as never })).rejects.toThrow('Method not found')
@@ -78,9 +79,13 @@ it('surfaces HTTP 413, 503, non-JSON, and connection-refused transport failures'
 	const client = createHttpClient({ url: `http://127.0.0.1:${port}` })
 	try {
 		mode = '413'
-		await expect(client.getChainId()).rejects.toThrow(/413|HTTP/)
+		await expect(client.getChainId()).rejects.toMatchObject({ status: 413 })
 		mode = '503'
-		await expect(client.getChainId()).rejects.toThrow(/503|Native engine unavailable|HTTP/)
+		await expect(client.getChainId()).rejects.toMatchObject({
+			code: -32603,
+			details: 'Native engine unavailable',
+			cause: { status: 503 },
+		})
 		mode = 'text'
 		await expect(client.getChainId()).rejects.toThrow()
 	} finally {
