@@ -4,7 +4,7 @@ Viem public, wallet, test, and TEVM convenience actions over an isolated native 
 
 ## Mine two blocks
 
-Follow the [workspace setup](../../CONTRIBUTING.md#quick-start) to prepare
+Follow the [workspace setup](https://github.com/evmts/tevm/blob/main/CONTRIBUTING.md#quick-start) to prepare
 the native ZEVM addon. From a consuming package in the TEVM workspace,
 install the local client and its viem peer, then build the JavaScript entry points.
 
@@ -34,9 +34,9 @@ try {
 }
 ```
 
-`createTevmTransport` attaches the engine at `client.transport.tevm`. Account helpers, ABI calls, deployment, `tevmSimulate`, ETH & ERC-20 `tevmDeal`, mining, dump/load, and snapshots operate on native state. See the [migration guide](../../docs/native-engine-migration.md).
+`createTevmTransport` attaches the engine at `client.transport.tevm`. Account helpers, ABI calls, deployment, `tevmSimulate`, ETH & ERC-20 `tevmDeal`, mining, dump/load, and snapshots operate on native state. See the [migration guide](https://github.com/evmts/tevm/blob/main/docs/native-engine-migration.md).
 
-When you supply a backend or engine, `client.chain` is undefined unless you also supply `common` or `chainId`. Use `await client.getChainId()` to read the engine’s chain ID.
+When you supply a backend or engine, `client.chain` is undefined unless you also supply `common` or `chainId`. Use `await client.getChainId()` to read the engine’s chain ID. If you specify both `common` and `chainId`, the IDs must match. This also applies to a supplied engine, which retains its own configuration.
 
 ## Full client (`flat_lsm`)
 
@@ -60,7 +60,7 @@ try {
 
 ## Light client
 
-`createLightClient` returns a read-only viem public client over `@evmts/zevm`'s consensus-verifying WASM light client (`@evmts/zevm` >= 0.2.0). `client.chain` defaults to viem's definition of `network`. Requests wait for the initial sync when enabled. `tevmClose` aborts a pending initial sync and releases the backend once. After readiness, it lets queued RPC requests finish before release. A failed initial sync also releases the backend and surfaces the sync error.
+`createLightClient` returns a read-only viem public client over `@evmts/zevm`'s consensus-verifying WASM light client (`@evmts/zevm` >= 0.2.0). `client.chain` defaults to viem's definition of `network`. Requests wait for the initial sync when enabled. `tevmClose` aborts a pending initial sync and releases the backend once. After readiness, it lets queued RPC requests finish before release. A failed initial sync releases the backend once. Requests, `tevmReady`, `tevmLightSync` and `tevmLightStatus` continue to report that sync error until you explicitly close the client.
 
 ```js
 import { createLightClient } from '@tevm/memory-client'

@@ -6,24 +6,23 @@
 
 # Function: createClient()
 
-> **createClient**\<`transport`, `chain`, `accountOrAddress`, `rpcSchema`\>(`parameters`): `object`
-
-Defined in: node\_modules/.pnpm/viem@2.49.3\_bufferutil@4.1.0\_typescript@6.0.3\_utf-8-validate@5.0.10\_zod@4.4.3/node\_modules/viem/\_types/clients/createClient.d.ts:118
+> **createClient**\<`transport`, `chain`, `accountOrAddress`, `rpcSchema`, `tokens`\>(`parameters`): `object`
 
 ## Type Parameters
 
 | Type Parameter | Default type |
 | ------ | ------ |
-| `transport` *extends* `Transport` | - |
-| `chain` *extends* `Chain` \| `undefined` | `undefined` |
-| `accountOrAddress` *extends* `` `0x${string}` `` \| `Account` \| `undefined` | `undefined` |
-| `rpcSchema` *extends* `RpcSchema` \| `undefined` | `undefined` |
+| <a id="type-parameter-transport"></a> `transport` *extends* `Transport` | - |
+| <a id="type-parameter-chain"></a> `chain` *extends* `Chain` \| `undefined` | `undefined` |
+| <a id="type-parameter-accountoraddress"></a> `accountOrAddress` *extends* `` `0x${string}` `` \| `Account` \| `undefined` | `undefined` |
+| <a id="type-parameter-rpcschema"></a> `rpcSchema` *extends* `RpcSchema` \| `undefined` | `undefined` |
+| <a id="type-parameter-tokens"></a> `tokens` *extends* `Tokens` \| `undefined` | `undefined` |
 
 ## Parameters
 
 | Parameter | Type |
 | ------ | ------ |
-| `parameters` | `ClientConfig`\<`transport`, `chain`, `accountOrAddress`, `rpcSchema`\> |
+| `parameters` | `ClientConfig`\<`transport`, `chain`, `accountOrAddress`, `rpcSchema`, `tokens`\> |
 
 ## Returns
 
@@ -149,13 +148,13 @@ Default block tag to use for RPC requests.
 
 ### extend
 
-> **extend**: \<`client`\>(`fn`) => `Client`\<`transport`, `chain`, `accountOrAddress` *extends* `` `0x${string}` `` ? `object` : `accountOrAddress`, `rpcSchema`, \{ \[K in string \| number \| symbol\]: client\[K\] \}\>
+> **extend**: \<`client`\>(`fn`) => `Client`\<`transport`, `chain`, `accountOrAddress` *extends* `` `0x${string}` `` ? `object` : `accountOrAddress`, `rpcSchema`, \{ \[K in string \| number \| symbol\]: client\[K\] \}, `tokens`\>
 
 #### Type Parameters
 
 | Type Parameter |
 | ------ |
-| `client` *extends* `object` & `ExactPartial`\<`ExtendableProtectedActions`\<`transport`, `chain`, `accountOrAddress` *extends* `` `0x${string}` `` ? `object` : `accountOrAddress`\>\> |
+| `client` *extends* `object` & `ExactPartial`\<`ExtendableProtectedActions`\<`transport`, `chain`, `accountOrAddress` *extends* `` `0x${string}` `` ? `object` : `accountOrAddress`, `tokens`\>\> |
 
 #### Parameters
 
@@ -165,7 +164,7 @@ Default block tag to use for RPC requests.
 
 #### Returns
 
-`Client`\<`transport`, `chain`, `accountOrAddress` *extends* `` `0x${string}` `` ? `object` : `accountOrAddress`, `rpcSchema`, \{ \[K in string \| number \| symbol\]: client\[K\] \}\>
+`Client`\<`transport`, `chain`, `accountOrAddress` *extends* `` `0x${string}` `` ? `object` : `accountOrAddress`, `rpcSchema`, \{ \[K in string \| number \| symbol\]: client\[K\] \}, `tokens`\>
 
 ### key
 
@@ -183,13 +182,57 @@ A name for the client.
 
 > **pollingInterval**: `number`
 
-Frequency (in ms) for polling enabled actions & events. Defaults to 4_000 milliseconds.
+Frequency (in ms) for polling enabled actions & events.
 
 ### request
 
-> **request**: `EIP1193RequestFn`\<`rpcSchema` *extends* `undefined` ? \[\{ `Method`: `"web3_clientVersion"`; `Parameters?`: `undefined`; `ReturnType`: `string`; \}, \{ `Method`: `"web3_sha3"`; `Parameters`: \[`` `0x${string}` ``\]; `ReturnType`: `string`; \}, \{ `Method`: `"net_listening"`; `Parameters?`: `undefined`; `ReturnType`: `boolean`; \}, \{ `Method`: `"net_peerCount"`; `Parameters?`: `undefined`; `ReturnType`: `` `0x${string}` ``; \}, \{ `Method`: `"net_version"`; `Parameters?`: `undefined`; `ReturnType`: `` `0x${string}` ``; \}\] : `rpcSchema`\>
+> **request**: `EIP1193RequestFn`\<`rpcSchema` *extends* `undefined` ? \[\{ `Method`: `"web3_clientVersion"`; `Parameters?`: `undefined`; `ReturnType`: `string`; \}, \{ `Method`: `"web3_sha3"`; `Parameters`: \[`data`: `` `0x${string}` ``\]; `ReturnType`: `string`; \}, \{ `Method`: `"net_listening"`; `Parameters?`: `undefined`; `ReturnType`: `boolean`; \}, \{ `Method`: `"net_peerCount"`; `Parameters?`: `undefined`; `ReturnType`: `` `0x${string}` ``; \}, \{ `Method`: `"net_version"`; `Parameters?`: `undefined`; `ReturnType`: `` `0x${string}` ``; \}\] : `rpcSchema`\>
 
 Request function wrapped with friendly error handling
+
+### scope
+
+> **scope**: (`options?`) => `Client`\<`transport`, `chain`, `accountOrAddress` *extends* `` `0x${string}` `` ? `object` : `accountOrAddress`, `rpcSchema`, `undefined`, `tokens`\>
+
+Creates a Client with the same configuration, transport, and extensions
+that does not share in-flight requests, caches, or batches with other Clients.
+
+Use a scope for each unit of work that must not wait on another's
+requests, such as each request handled by a server or Worker. Calls with
+the same `signal` return the same Client.
+
+#### Parameters
+
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `options?` | \{ `signal?`: `AbortSignal`; \} | - |
+| `options.signal?` | `AbortSignal` | Signal that aborts the scoped Client's requests and identifies the scope. Requests made with their own `signal` use it instead. |
+
+#### Returns
+
+`Client`\<`transport`, `chain`, `accountOrAddress` *extends* `` `0x${string}` `` ? `object` : `accountOrAddress`, `rpcSchema`, `undefined`, `tokens`\>
+
+#### Example
+
+```ts
+import { createPublicClient, http } from 'viem'
+import { mainnet } from 'viem/chains'
+
+const client = createPublicClient({ chain: mainnet, transport: http() })
+
+export default {
+  async fetch(request: Request) {
+    const scoped = client.scope({ signal: request.signal })
+    return Response.json({ blockNumber: String(await scoped.getBlockNumber()) })
+  },
+}
+```
+
+### tokens
+
+> **tokens**: `tokens`
+
+Collection of tokens declared on the Client.
 
 ### transport
 

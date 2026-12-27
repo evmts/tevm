@@ -8,16 +8,14 @@
 
 > **SetAccountParams** = `object`
 
-Defined in: packages/actions/dist/index.d.ts:33
-
 Account fields to update in native state. Unspecified fields are preserved.
 
 ## Properties
 
-| Property | Type | Defined in |
+| Property | Type | Description |
 | ------ | ------ | ------ |
-| <a id="address"></a> `address` | `Address` | packages/actions/dist/index.d.ts:34 |
-| <a id="balance"></a> `balance?` | `bigint` | packages/actions/dist/index.d.ts:35 |
-| <a id="deployedbytecode"></a> `deployedBytecode?` | `Hex` | packages/actions/dist/index.d.ts:37 |
-| <a id="nonce"></a> `nonce?` | `bigint` | packages/actions/dist/index.d.ts:36 |
-| <a id="storage"></a> `storage?` | `Record`\<`Hex`, `Hex`\> | packages/actions/dist/index.d.ts:38 |
+| <a id="address"></a> `address` | `Address` | - |
+| <a id="balance"></a> `balance?` | `bigint` | - |
+| <a id="deployedbytecode"></a> `deployedBytecode?` | `Hex` | - |
+| <a id="nonce"></a> `nonce?` | `bigint` | - |
+| <a id="storage"></a> `storage?` | `Record`\<`Hex`, `Hex`\> | Hex storage slots and values of up to 32 bytes, left-padded to EVM words on the wire. |
