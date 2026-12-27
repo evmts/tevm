@@ -140,18 +140,21 @@ describe('createNativeBackend', () => {
 		backend.close()
 	})
 
-	it('preserves full-client path/IO errors without misattributing them to hardfork/postQuantum', () => {
-		const { NativeNode, log } = fakeNativeNode({
-			accepts: (config) => {
-				if ('genesis_alloc_path' in config) throw new Error('failed to open genesis file: ENOENT')
-				return true
-			},
-		})
-		expect(() => createNativeBackend(NativeNode, { genesis_alloc_path: '/nonexistent/genesis.json' })).toThrow(
-			/failed to open genesis file: ENOENT/,
-		)
-		expect(log.configs).toHaveLength(1)
-	})
+	it.each([{}, { hardfork: 'osaka' }, { enable_pq_precompiles: true }])(
+		'preserves the original full-client file error with options %j',
+		(options) => {
+			const failure = new Error('failed to open genesis file: ENOENT')
+			const { NativeNode, log } = fakeNativeNode({
+				accepts: (config) => {
+					if ('genesis_alloc_path' in config) throw failure
+					return true
+				},
+			})
+			const config = { ...options, genesis_alloc_path: '/nonexistent/genesis.json' }
+			expect(() => createNativeBackend(NativeNode, config)).toThrow(failure)
+			expect(log.configs).toEqual([config])
+		},
+	)
 
 	it('drives the real @evmts/zevm addon', async () => {
 		const backend = createNativeBackend(RealNativeNode, { chain_id: 10 })
