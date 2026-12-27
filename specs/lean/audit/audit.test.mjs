@@ -21,3 +21,19 @@ test('the audit names every specification namespace', () => {
 	for (const namespace of ['EngineFsm', 'HostSpec', 'PrimitivesSpec', 'ProtocolSpec', 'TransitionSpec'])
 		assert.match(audit, new RegExp(`^#audit_proofs ${namespace}$`, 'm'))
 })
+
+test('the audit retains explicit checks for each transition safety theorem', () => {
+	const lines = new Set(readFileSync(join(here, 'Audit.lean'), 'utf8').split(/\r?\n/))
+	for (const name of [
+		'Poller.poll_emits_at_most_maxReplay',
+		'Poller.poll_emits_consecutive',
+		'Poller.poll_stops_only_at_missing',
+		'Poller.poll_after_subscribe_baselines',
+		'Rpc.result_sound',
+		'Rpc.wrong_id_is_fault',
+		'Rollback.original_exit_restores',
+		'Rollback.aggregate_requires_attempt',
+	]) {
+		assert.ok(lines.has(`#audit_proof TransitionSpec.${name}`), `missing audit for ${name}`)
+	}
+})

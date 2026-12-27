@@ -283,6 +283,14 @@ theorem Node.wf_step {n : Node} (h : n.WF) (c : Cmd) : (n.step c).1.WF := by
 theorem Node.read_preserves (n : Node) (c : Cmd) (h : c.isRead = true) : (n.step c).1 = n := by
   cases c <;> simp [Cmd.isRead] at h <;> simp only [Node.step] <;> (try split) <;> rfl
 
+/-- Well-formedness of the snapshot store is preserved across any command trace. -/
+theorem Node.wf_run {n : Node} (h : n.WF) (cs : List Cmd) : (n.run cs).WF := by
+  induction cs generalizing n with
+  | nil => exact h
+  | cons c cs ih =>
+    simp only [Node.run, List.foldl_cons]
+    exact ih (Node.wf_step h c)
+
 /-- **Snapshot then revert.** Reverting to the id that `evm_snapshot` just returned
 answers `true` and restores the exact account, storage and block state. Only the
 snapshot id counter advances. -/

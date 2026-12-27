@@ -103,6 +103,11 @@ theorem clz256_spec {x : Nat} (hx : x ≠ 0) (hlt : x < 2 ^ 256) :
 theorem clzOpcode_isSome_iff (f : Fork) (x : Nat) : (clzOpcode f x).isSome = f.isOsaka := by
   unfold clzOpcode; cases f.isOsaka <;> simp
 
+/-- Normalizing a word to 256 bits twice has the same CLZ result as once. -/
+theorem clzOpcode_mod_idempotent (f : Fork) (x : Nat) :
+    clzOpcode f (x % 2 ^ 256) = clzOpcode f x := by
+  simp [clzOpcode]
+
 theorem clzOpcode_le {f : Fork} {x r : Nat} (h : clzOpcode f x = some r) : r ≤ 256 := by
   unfold clzOpcode at h
   split at h
