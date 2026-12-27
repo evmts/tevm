@@ -14,4 +14,6 @@ console.log(
 )
 ```
 
+By default, `getBlockNumber()` makes a fresh request after mining or loading state. Earlier versions could return a cached height for up to four seconds. To reuse a recent result and reduce requests, pass a cache duration in milliseconds, for example `client.getBlockNumber({ cacheTime: 1000 })`.
+
 Run `pnpm native:server` in the repository to start the native server. Browser applications can use `createPublicClient` and `http` from `viem` directly.
