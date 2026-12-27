@@ -1,6 +1,7 @@
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { createMemoryClient } from '@tevm/memory-client'
+import type { NextApiHandler } from 'next'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createNextApiHandler } from './createNextApiHandler.js'
 
@@ -20,7 +21,7 @@ describe('createNextApiHandler native RPC', () => {
 	])('handles %s', async (_name, body, expected) => {
 		const client = createMemoryClient()
 		close.push(() => client.tevmClose())
-		const handler = createNextApiHandler(client, { cors: true })
+		const handler: NextApiHandler = createNextApiHandler(client, { cors: true })
 		const server = createServer((req, res) => {
 			void handler(req as never, res as never)
 		})

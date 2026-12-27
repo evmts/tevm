@@ -320,12 +320,8 @@ describe('server hardening & framing regressions', () => {
 			// Stalled request body triggers requestTimeout timer and closes with 500.
 			let destroyed = false
 			let statusCode = 0
-			let timeoutCb: (() => void) | undefined
 			const stalledReq = Object.assign(new EventEmitter(), {
 				method: 'POST',
-				setTimeout: (_ms: number, cb: () => void) => {
-					timeoutCb = cb
-				},
 				destroy: () => {
 					destroyed = true
 					stalledReq.emit('close')
@@ -347,7 +343,6 @@ describe('server hardening & framing regressions', () => {
 			await handler(stalledReq as never, fakeRes as never)
 			expect(destroyed).toBe(true)
 			expect(statusCode).toBe(500)
-			timeoutCb?.()
 		} finally {
 			await new Promise<void>((resolve) => server.close(() => resolve()))
 			await client.tevmClose()
