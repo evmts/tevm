@@ -58,18 +58,49 @@ With an injected `backend`, the backend owns its chain ID. When `chainId` or `co
 | ------------ | ---------------------------------------- | --------------------------------------------------------------------------------- |
 | `request`    | `{ method, params? }`                    | Before each `request()` dispatch.                                                 |
 | `response`   | `{ request, result }`                    | After each successful `request()`.                                                |
+| `rpcComplete` | `{ api, outcome, durationMs }`           | Once per public backend dispatch, including failures and raw batches.             |
 | `block`      | `eth_getBlockByNumber` result            | Newly observed blocks, subject to the polling limits below.                       |
 | `consoleLog` | `{ message, signature, calldata, args }` | For each decoded Solidity `console.log` call. Requires `consoleLog`.              |
 | `error`      | the thrown value                         | When observer work fails. See below.                                              |
 | `close`      | none                                     | Once, when the engine closes or initialization fails. Listeners are then removed. |
 
-Listeners are observers. A throwing listener, a throwing `consoleLog` handler, a failed console log drain and a failed block fetch never replace an RPC result and never mask a revert error. The failure is emitted as an `error` event, and dropped when there is no `error` listener. A listener or `consoleLog` handler that returns a rejecting promise is reported the same way and never causes an unhandled rejection. `request` and `response` listeners receive copies of the payload: mutating one changes neither the dispatched request nor the caller's result.
+Listeners are observers. A throwing listener, a throwing `consoleLog` handler, a failed console log drain and a failed block fetch never replace an RPC result and never mask a revert error. The failure is emitted as an `error` event, and dropped when there is no `error` listener. A listener or `consoleLog` handler that returns a rejecting promise is reported the same way and never causes an unhandled rejection. Each `request` and `response` listener receives a separate copy. Mutations stay local to that listener.
 
 A backend response must be JSON-RPC 2.0 with exactly one of `result` and `error`, and `error` must be an object with an integer `code` and a string `message`. Anything else rejects the request as a transport fault instead of a `NativeRpcError`.
 
 The first `block` listener records the current head before queued requests reach the backend. Block events track changes in height. A raw `rpc` batch is polled after the whole batch finishes. If one batch reverts and mines, replacement blocks at or below the previously observed head are missed. Send `evm_revert` and `evm_mine` separately to observe those blocks.
 
 While a `block` listener is subscribed, the engine polls every 50 ms and runs at most one poll at a time. A block that the backend reports as `null` is retried by the next poll. When more than 64 blocks appear between two polls, only the tip block is emitted.
+
+### RPC metrics
+
+Subscribe before dispatch to measure backend latency and count outcomes. This example prints `request success` and the elapsed milliseconds.
+
+```ts
+import { createZevmEngine } from '@tevm/node'
+
+const engine = createZevmEngine()
+engine.events.on('rpcComplete', ({ api, outcome, durationMs }) => {
+	console.info(api, outcome, durationMs)
+})
+try {
+	await engine.request({ method: 'eth_chainId' })
+} finally {
+	await engine.close()
+}
+```
+
+Use `api` (`request` or `rpc`) and `outcome` as metric labels. Record `durationMs` as a histogram value. It measures the backend call through settlement, excluding queue wait, block polling, decoding, console draining and listener work. If the host blocks access to its timer, the duration is zero. The frozen event omits method names, IDs, parameters, results, URLs and error details. Other events such as `request`, `response` and `error` may contain sensitive data.
+
+| Outcome | Meaning |
+| --- | --- |
+| `success` | A result, or a batch of results. |
+| `rpc_error` | A JSON-RPC error, including any error in an otherwise valid batch. |
+| `backend_error` | The backend threw or rejected. |
+| `invalid_response` | Typed decoding failed, or a raw reply was malformed, including any malformed batch member. |
+| `no_response` | Raw `rpc()` returned `null`, as expected for notifications. |
+
+A raw batch counts once. Subscribing adds one JSON parse of each non-null raw reply to check envelope shape. Raw replies pass through unchanged and their IDs are not matched to requests. Typed `request()` retains its usual ID checks and errors. Internal engine calls and failures before dispatch (including serialization and closed engines) produce no completion. Remove the listener with `off` or close the engine to stop observing.
 
 ## Solidity `console.log`
 

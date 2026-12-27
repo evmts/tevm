@@ -12,6 +12,21 @@ export type ZevmEngineEvents = {
 	/** A `request()` call succeeded. */
 	response: [response: { request: EngineRequest; result: JsonValue }]
 	/**
+	 * One immutable summary per public backend dispatch, including failures. Subscribe before
+	 * dispatch to enable timing and raw response classification. Internal engine calls are excluded.
+	 * A raw batch counts once. No request or response values are included.
+	 */
+	rpcComplete: [
+		completion: {
+			/** Public API that dispatched the call. */
+			readonly api: 'request' | 'rpc'
+			/** A malformed raw reply takes precedence over an error in another batch member. */
+			readonly outcome: 'success' | 'rpc_error' | 'backend_error' | 'invalid_response' | 'no_response'
+			/** Backend elapsed time in milliseconds, excluding queueing, polling and decoding. */
+			readonly durationMs: number
+		},
+	]
+	/**
 	 * A newly observed block, as returned by `eth_getBlockByNumber`. The first listener
 	 * records the head before queued requests run. Polling compares heights after each
 	 * dispatch, so replacements at the same height within one raw batch are invisible.

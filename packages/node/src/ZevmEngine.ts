@@ -117,7 +117,8 @@ export type ResolvedPostQuantumConfig = {
  * Serialized access to a ZEVM or pluggable WASM JSON-RPC dispatcher.
  * `request` returns an RPC result or throws a structured error. `rpc` accepts
  * raw JSON, including batches and notifications, and returns the wire response.
- * Events: `request`, `response`, `block`, `consoleLog` (when enabled), `error`, `close`. Close releases backend state.
+ * Events: `request`, `response`, `rpcComplete`, `block`, `consoleLog` (when enabled), `error`, `close`.
+ * Close releases backend state.
  * `events` is a zero-dependency emitter, not a `node:events` `EventEmitter`.
  */
 export type ZevmEngine = {
