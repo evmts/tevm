@@ -1,0 +1,121 @@
+[
+  {
+    "revision": "ca2e4c3a334c89573a8e242228e0fbe87590cf97",
+    "side": "old",
+    "source": "packages/contract/src/createContract.js",
+    "fixtureSha256": "43c3db644a40a8c253ad67249c1cc17b51aa6b6c82705199f2534cfc3297c76b",
+    "gitBlob": "e809108dcd836daeb50675184cc32dee0ad2b6b5"
+  },
+  {
+    "revision": "ca2e4c3a334c89573a8e242228e0fbe87590cf97",
+    "side": "new",
+    "source": "packages/contract/src/createContract.js",
+    "fixtureSha256": "adc172f4d60e049a74f10fe29498b709ac9953ba074d13202f515392c4a681e1",
+    "gitBlob": "e9a4bf9c92343ff2cca09634892f551cd879c88d"
+  },
+  {
+    "revision": "ca2e4c3a334c89573a8e242228e0fbe87590cf97",
+    "side": "old",
+    "source": "packages/contract/src/event/eventFactory.js",
+    "fixtureSha256": "5269bd1975b92e242b072ec8c9915b1978b1063594e4b94e67eed58e37f81231",
+    "gitBlob": "ca6eb8323a3a667b46007b5942e426ab0a219bb3"
+  },
+  {
+    "revision": "ca2e4c3a334c89573a8e242228e0fbe87590cf97",
+    "side": "new",
+    "source": "packages/contract/src/event/eventFactory.js",
+    "fixtureSha256": "f1e6b4b8ef97926229a1b481de5d159dbd12feda616c09d410f814593f026687",
+    "gitBlob": "8d04a95aa1b72f579098f45c3d5f3513cd7b303d"
+  },
+  {
+    "revision": "ca2e4c3a334c89573a8e242228e0fbe87590cf97",
+    "side": "new",
+    "source": "packages/contract/src/functionActionFactory.js",
+    "fixtureSha256": "055d559330904d0be16d6c898c454c620d585e351f05986744e3f2f23c14c011",
+    "gitBlob": "be57afab31e15e52189975b31c7404109eccfd5d"
+  },
+  {
+    "revision": "ca2e4c3a334c89573a8e242228e0fbe87590cf97",
+    "side": "old",
+    "source": "packages/contract/src/read/readFactory.js",
+    "fixtureSha256": "c1f147d02b86d448def25ccca274f06723751ceb87c58fa2f4f6fa48c39770d6",
+    "gitBlob": "2dbc15859026e5f6e3a048eb6547e22a43778074"
+  },
+  {
+    "revision": "ca2e4c3a334c89573a8e242228e0fbe87590cf97",
+    "side": "new",
+    "source": "packages/contract/src/read/readFactory.js",
+    "fixtureSha256": "d7dc6c4c470ca4a05cd69172ff49b32bc9b09eb9f43186c258366ec9b91fc9cf",
+    "gitBlob": "bc607e9ce6823e994855b4c43e12668f494fe0da"
+  },
+  {
+    "revision": "ca2e4c3a334c89573a8e242228e0fbe87590cf97",
+    "side": "old",
+    "source": "packages/contract/src/write/writeFactory.js",
+    "fixtureSha256": "7742cadf48c08ba0222327db3c2e52c80246787bd03c4101cbd0a4ddaad7410c",
+    "gitBlob": "041680835757da0b7ce6308abb2468ffcb7ffa51"
+  },
+  {
+    "revision": "ca2e4c3a334c89573a8e242228e0fbe87590cf97",
+    "side": "new",
+    "source": "packages/contract/src/write/writeFactory.js",
+    "fixtureSha256": "2bfd53adfe0e8caa2b88f8acdc3777ee40ce4a84a50936d3fc14a86c3bae3a3c",
+    "gitBlob": "1acd7729ff8af44f301f1da744e799c69ddfd926"
+  },
+  {
+    "revision": "23bb9d3b551b0bf08668f1c3bb4f4a8a782eddf9",
+    "side": "old",
+    "source": "packages/contract/src/write/writeFactory.js",
+    "fixtureSha256": "91423f444b2f906bbdc1872d40dee694b101c7d70aa73563c6d0e92953b8a4e0",
+    "gitBlob": "60c72512bbf563328f5f129ca30256d0a52ca26a"
+  },
+  {
+    "revision": "23bb9d3b551b0bf08668f1c3bb4f4a8a782eddf9",
+    "side": "new",
+    "source": "packages/contract/src/write/writeFactory.js",
+    "fixtureSha256": "40785e7eed327e75037c983dc1d11858d8ac011ed0e1b1ca851c439c191588e0",
+    "gitBlob": "bbb3c1468a957bfadb6eb8a8dc55c59832400b54"
+  },
+  {
+    "revision": "826c7fadb3d319da91eb11098aaefc293cd1d6c8",
+    "side": "old",
+    "source": "packages/contract/src/read/readFactory.js",
+    "scope": "exact creator body; explicit test wrapper, not full factory",
+    "fixtureSha256": "b09ba9daf86884ee6ef7e9496b20d41c78a19dc5c509575bacf4ab64269132f7"
+  },
+  {
+    "revision": "826c7fadb3d319da91eb11098aaefc293cd1d6c8",
+    "side": "new",
+    "source": "packages/contract/src/read/readFactory.js",
+    "scope": "exact creator body; explicit test wrapper, not full factory",
+    "fixtureSha256": "b8d51e975363fc12f187c402c78b823d7535ab40efca40b7feb2cac836d3e3dc"
+  },
+  {
+    "revision": "826c7fadb3d319da91eb11098aaefc293cd1d6c8",
+    "side": "old",
+    "source": "packages/contract/src/write/writeFactory.js",
+    "scope": "exact creator body; explicit test wrapper, not full factory",
+    "fixtureSha256": "3101401fceadc6d9f25cf4cb830667df3c52c0b23d216d67f4e3588f26561703"
+  },
+  {
+    "revision": "826c7fadb3d319da91eb11098aaefc293cd1d6c8",
+    "side": "new",
+    "source": "packages/contract/src/write/writeFactory.js",
+    "scope": "exact creator body; explicit test wrapper, not full factory",
+    "fixtureSha256": "f144fb894f6ef610ab69b91ab90efb5061e0748411aaba855fba03129640a47a"
+  },
+  {
+    "revision": "9cff1bbb1a5d87eadff5b01b288e5f46732f7c71",
+    "side": "old",
+    "source": "packages/contract/src/createContract.js",
+    "scope": "exact ABI resolution hunk; explicit test wrapper",
+    "fixtureSha256": "833126c522963c9cc19484aee328dbabe9b3b265616935eb6cceed1642fbcf8d"
+  },
+  {
+    "revision": "9cff1bbb1a5d87eadff5b01b288e5f46732f7c71",
+    "side": "new",
+    "source": "packages/contract/src/createContract.js",
+    "scope": "exact ABI resolution hunk; explicit test wrapper",
+    "fixtureSha256": "54392255650fe1de4433ac447927e23900b65916d3a7bf6e80b29bfde9091df6"
+  }
+]

@@ -350,6 +350,12 @@ importers:
         specifier: workspace:^
         version: link:../utils
     devDependencies:
+      '@ethereumjs/evm':
+        specifier: 10.1.3
+        version: 10.1.3
+      '@ethereumjs/util':
+        specifier: 10.1.3
+        version: 10.1.3
       '@tevm/tsconfig':
         specifier: workspace:^
         version: link:../../configs/tsconfig

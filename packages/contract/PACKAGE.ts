@@ -30,7 +30,7 @@ const srcs = S.Filegroup({
 })
 
 const tests = S.Filegroup({
-	srcs: S.glob(['src/**/*.spec.ts', 'src/**/*.test.ts', 'src/**/__snapshots__/**']),
+	srcs: S.glob(['src/**/*.spec.ts', 'src/**/*.test.ts', 'src/**/__snapshots__/**', 'test/**']),
 })
 
 const benches = S.Filegroup({
