@@ -40,6 +40,20 @@ const preview = Shell.Serve({
 	readiness: { port: 4173 },
 })
 
+// Offline runner regressions use synthetic pages and a temporary workspace.
+const test = Shell.Test({
+	bin: S.Runtime.bin,
+	args: ['--test', 'scripts/verify-samples.test.mjs'],
+	data: [scripts, packageJson],
+})
+
+const verifySamplesLocal = Shell.Test({
+	bin: S.Runtime.bin,
+	args: ['scripts/verify-samples.mjs', '--local'],
+	data: [srcs, scripts, packageJson],
+})
+
+// The full check requires upstream RPC access for the pinned fork sample.
 // verify:samples runs the TypeScript fences in pages/ against the site's
 // workspace:* dependency. The runner checks the resolved path so a registry
 // copy with the same version cannot stand in for the local facade.
@@ -71,5 +85,5 @@ const clean = S.Clean({
 })
 
 export const Package = S.Package({
-	targets: { build, clean, deploy, dev, preview, srcs, verify, verifySamples },
+	targets: { build, clean, deploy, dev, preview, srcs, test, verify, verifySamples, verifySamplesLocal },
 })
