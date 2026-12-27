@@ -6,7 +6,7 @@ If a same-version registry copy is installed, restore the workspace link
 through the [repository setup](../../CONTRIBUTING.md#quick-start).
 
 The theme and runner tests run offline without installed dependencies.
-The runner tests use synthetic pages.
+The runner tests use synthetic pages and check the fork guide with the endpoint unset or blank.
 
 ```sh
 node --test scripts/styles.test.mjs scripts/verify-samples.test.mjs
@@ -22,9 +22,10 @@ pnpm verify:samples:local
 The local check omits [the fork guide](pages/guides/forking.mdx). Add any new
 guides that depend on upstream RPC to `networkPages` in the runner.
 
-The full check requires network access. Set `MAINNET_RPC_URL` to an endpoint
-that can serve state at block 20,000,000. Otherwise the fork sample contacts
-a public endpoint.
+The full check requires network access. Set `MAINNET_RPC_URL` in the environment
+to an Ethereum mainnet archive endpoint that supports `eth_getBalance` at block
+20,000,000. With the variable unset or blank, the fork example stops before
+creating a client. Use `pnpm verify:samples:local` to check the other guides offline.
 
 ```sh
 pnpm verify:samples
@@ -32,9 +33,10 @@ pnpm verify:samples
 
 The corresponding Smithers targets are `//sites/core:test` for the theme
 and runner tests, `//sites/core:verifySamplesLocal` for the local subset, and
-`//sites/core:verifySamples` for the full check. Use an environment with
-upstream RPC access for the full target. Both `pnpm verify` and the deployment
-gate still require the full check.
+`//sites/core:verifySamples` for the full check. The full Smithers target sets
+`MAINNET_RPC_URL` to the public dRPC mainnet endpoint because the executor
+filters the host environment. Run `pnpm verify:samples` directly to use your
+own provider. Both `pnpm verify` and the deployment gate require the full check.
 
 Node runs each TypeScript fence in a separate process and strips erasable
 types without type-checking. Shell commands are illustrative. The runner

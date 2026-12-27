@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -90,4 +90,32 @@ test('rejects invalid timeouts without starting a sample', (t) => {
 	const result = run('--timeout=0')
 	assert.equal(result.status, 1)
 	assert.match(result.stderr, /--timeout must be a positive integer/)
+})
+
+test('the fork guide requires an archive endpoint before creating a client', (t) => {
+	const { installed } = fixture(t)
+	const guide = readFileSync(new URL('../pages/guides/forking.mdx', import.meta.url), 'utf8')
+	const sample = guide.match(/^`{3}ts\n([\s\S]*?)^`{3}/m)?.[1]
+	assert.ok(sample)
+	writeFileSync(
+		join(installed, 'package.json'),
+		JSON.stringify({
+			type: 'module',
+			exports: { '.': './index.js', './common': './index.js' },
+		}),
+	)
+	writeFileSync(
+		join(installed, 'index.js'),
+		"export const mainnet = { id: 1 }; export function createMemoryClient() { throw new Error('unexpected client') }",
+	)
+	for (const url of [undefined, '  ']) {
+		const result = spawnSync(process.execPath, ['--input-type=module-typescript', '--eval', sample], {
+			cwd: join(installed, '../..'),
+			env: { MAINNET_RPC_URL: url },
+			encoding: 'utf8',
+		})
+		assert.equal(result.status, 1)
+		assert.match(result.stderr, /Set MAINNET_RPC_URL .*archive.*20,000,000/)
+		assert.doesNotMatch(result.stderr, /unexpected client/)
+	}
 })

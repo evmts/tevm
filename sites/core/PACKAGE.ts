@@ -40,11 +40,11 @@ const preview = Shell.Serve({
 	readiness: { port: 4173 },
 })
 
-// Check the theme and sample runner offline, using synthetic pages for the runner.
+// Check the theme and sample runner offline, including missing fork configuration.
 const test = Shell.Test({
 	bin: S.Runtime.bin,
 	args: ['--test', 'scripts/styles.test.mjs', 'scripts/verify-samples.test.mjs'],
-	data: [scripts, S.file('styles.css'), packageJson],
+	data: [scripts, S.file('styles.css'), S.file('pages/guides/forking.mdx'), packageJson],
 })
 
 const verifySamplesLocal = Shell.Test({
@@ -60,6 +60,9 @@ const verifySamplesLocal = Shell.Test({
 const verifySamples = Shell.Test({
 	bin: S.Runtime.bin,
 	args: ['scripts/verify-samples.mjs'],
+	// The executor filters the host environment. Only use a public URL in the plan.
+	env: { MAINNET_RPC_URL: 'https://eth.drpc.org' },
+	sandbox: { network: true },
 	data: [srcs, scripts, packageJson],
 })
 
