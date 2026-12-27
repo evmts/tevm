@@ -38,25 +38,9 @@ try {
 
 When you supply a backend or engine, `client.chain` is undefined unless you also supply `common` or `chainId`. Use `await client.getChainId()` to read the engine’s chain ID. If you specify both `common` and `chainId`, the IDs must match. This also applies to a supplied engine, which retains its own configuration.
 
-## Full client (`flat_lsm`)
+## Full-client storage
 
-`createFullClient` returns a `MemoryClient` backed by a persistent native ZEVM full client (`@evmts/zevm` >= 0.2.0) with `storageEngine: 'flat_lsm'` (FlatDB + PathTrie + NativeFlatKv LSM) and `allowEngineMethods: true` enabled by default. Passing an empty or missing `datadir` throws a `TypeError`; disk storage options cannot be combined with `wasm`.
-
-```js
-import { createFullClient } from '@tevm/memory-client'
-
-const client = createFullClient({
-	datadir: './.zevm-data',
-	cacheMb: 512,
-	historyRetention: 128,
-})
-try {
-	await client.tevmReady()
-	console.log(await client.getBlockNumber())
-} finally {
-	await client.tevmClose()
-}
-```
+The [ZEVM changelog](https://github.com/evmts/zevm/blob/main/CHANGELOG.md) places full-client storage in 0.3.0. The published `@evmts/zevm@0.2.0` used by the 2.0 candidate has no verified close-and-reopen path. Use the in-memory client for the registry examples.
 
 ## Light client
 

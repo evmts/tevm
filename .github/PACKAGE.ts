@@ -292,6 +292,29 @@ const paritySuites = S.Github.Workflow({
 	),
 })
 
+// Install in fresh directories outside the checkout, without workspace links,
+// registry credentials or the project's frozen lockfile.
+const registryConsumers = S.Github.Workflow({
+	name: 'registry-consumers',
+	on: { schedule: ['17 6 * * *'], workflowDispatch: true },
+	permissions: { contents: 'read' },
+	setup,
+	steps: [
+		{ uses: 'actions/checkout@v5', with: { 'persist-credentials': 'false' } },
+		{ uses: 'actions/setup-node@v5', with: { 'node-version-file': '.nvmrc' } },
+		{
+			run: 'npm install --prefix "$RUNNER_TEMP/tools" --ignore-scripts --no-audit --no-fund pnpm@10.33.4 @yarnpkg/cli-dist@4.19.0',
+		},
+		{ run: 'node --test scripts/factory/registry-consumers.test.mjs' },
+		{ run: 'PATH="$RUNNER_TEMP/tools/node_modules/.bin:$PATH" node scripts/factory/registry-consumers.mjs monitor' },
+		{
+			if: 'always()',
+			uses: 'actions/upload-artifact@v4',
+			with: { name: 'registry-consumers', path: 'registry-consumers.json', 'if-no-files-found': 'warn' },
+		},
+	],
+})
+
 // Native sibling sources must exist before the shared pnpm installation.
 const nightlyConformance = S.Github.Workflow({
 	name: 'cron-nightlyConformance',
@@ -376,6 +399,7 @@ export const Package = S.Package({
 		github,
 		jsrPublish,
 		paritySuites,
+		registryConsumers,
 		nightlyConformance,
 		pr,
 		prerelease,
