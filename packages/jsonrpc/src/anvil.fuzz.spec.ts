@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createInterface } from 'node:readline'
 import fc from 'fast-check'
-import { createPublicClient, createTestClient, http } from 'viem'
+import { createPublicClient, createTestClient, custom, http, RpcError, RpcRequestError } from 'viem'
 import { expect, it } from 'vitest'
 import { createJsonRpcFetcher } from './createJsonRpcFetcher.js'
 
@@ -99,5 +99,36 @@ it('preserves concurrent quantity, data, null and error envelopes against Anvil'
 				],
 			},
 		)
+	})
+})
+
+// Each additional viem client wraps the same real provider failure once.
+// Check the concrete chain before comparing the adapter to the SMT boundary.
+it('unwraps HTTP errors at depths 31 and 32 but stops at 33', { timeout: 30_000 }, async () => {
+	await withAnvil(async (url) => {
+		const request = { jsonrpc: '2.0', method: 'missing_method', params: [], id: 0 } as const
+		let client: Parameters<typeof createJsonRpcFetcher>[0] = createPublicClient({
+			transport: http(url, { retryCount: 0 }),
+		})
+		for (let depth = 1; depth <= 33; depth++) {
+			if (depth >= 31) {
+				let cause: unknown = await client.request(request).catch((error: unknown) => error)
+				let retained: RpcError | undefined
+				let count = 0
+				while (count <= depth && cause instanceof RpcError) {
+					if (count === 32) retained = cause
+					cause = cause.cause
+					count++
+				}
+				expect(count).toBe(depth)
+				if (!(cause instanceof RpcRequestError)) throw new Error('Expected an HTTP failure')
+				expect(cause.cause).toEqual({ code: -32601, message: 'Method not found' })
+				const error = retained ? { code: retained.code, message: retained.message } : cause.cause
+				const response = await createJsonRpcFetcher(client).request(request)
+				expect(response).toStrictEqual({ jsonrpc: '2.0', method: request.method, id: 0, error })
+				expect(JSON.parse(JSON.stringify(response))).toStrictEqual(response)
+			}
+			client = createPublicClient({ transport: custom(client, { retryCount: 0 }) })
+		}
 	})
 })
