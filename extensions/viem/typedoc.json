@@ -3,7 +3,10 @@
 	"out": "./docs",
 	"entryPoints": ["./src/index.ts"],
 	"plugin": ["typedoc-plugin-markdown"],
-	"gitRevision": "main",
+	"basePath": "../..",
+	"displayBasePath": "../..",
+	"disableGit": true,
+	"sourceLinkTemplate": "https://github.com/evmts/tevm/blob/main/{path}#L{line}",
 	"parametersFormat": "table",
 	"propertiesFormat": "table"
 }

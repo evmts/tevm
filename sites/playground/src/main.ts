@@ -60,6 +60,7 @@ const solThemeCompartment = new Compartment()
 const themeExt = () => (dark.matches ? oneDark : [])
 
 let current: Example = examples[0]
+let selection = 0
 
 const tsView = new EditorView({
 	parent: app.querySelector('.ts-editor')!,
@@ -74,10 +75,19 @@ const tsState = (doc: string) =>
 	EditorState.create({
 		doc,
 		extensions: [
+			// basicSetup also binds Mod-Enter (insert blank line).
+			keymap.of([
+				{
+					key: 'Mod-Enter',
+					run: () => {
+						void run()
+						return true
+					},
+				},
+			]),
 			basicSetup,
 			javascript({ typescript: true }),
 			themeCompartment.of(themeExt()),
-			keymap.of([{ key: 'Mod-Enter', run: () => (run(), true) }]),
 		],
 	})
 const solState = (doc: string) =>
@@ -94,18 +104,26 @@ dark.addEventListener('change', () => {
 // --- URL state: #e=<id> and, if the code was edited, &c=<base64 code> ---
 const encodeState = () => {
 	const code = tsView.state.doc.toString()
-	const edited = code !== current.code
-	const c = edited ? `&c=${btoa(String.fromCharCode(...new TextEncoder().encode(code)))}` : ''
-	return `#e=${current.id}${c}`
+	const params = new URLSearchParams({ e: current.id })
+	if (code !== current.code) {
+		let binary = ''
+		for (const byte of new TextEncoder().encode(code)) binary += String.fromCharCode(byte)
+		params.set('c', btoa(binary))
+	}
+	return `#${params}`
 }
 const decodeHash = (): { example: Example; code: string } => {
 	const params = new URLSearchParams(location.hash.slice(1))
 	const example = examples.find((e) => e.id === params.get('e')) ?? examples[0]
 	let code = example.code
 	const c = params.get('c')
-	if (c) {
+	if (c !== null) {
 		try {
-			code = new TextDecoder().decode(Uint8Array.from(atob(c), (ch) => ch.charCodeAt(0)))
+			// Legacy links used raw base64. URLSearchParams parsed any + as a space.
+			const binary = atob(c.replace(/ /g, '+'))
+			code = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+				Uint8Array.from(binary, (ch) => ch.charCodeAt(0)),
+			)
 		} catch {
 			/* bad hash — fall back to the example's own code */
 		}
@@ -128,6 +146,7 @@ const renderTabs = () => {
 }
 
 const select = (e: Example, code?: string) => {
+	selection++
 	current = e
 	tsView.setState(tsState(code ?? e.code))
 	solView.setState(solState(e.solidity))
@@ -144,6 +163,7 @@ const select = (e: Example, code?: string) => {
 let running = false
 const run = async () => {
 	if (running) return
+	const startedOn = selection
 	running = true
 	runBtn.disabled = true
 	runBtn.textContent = '… running'
@@ -151,16 +171,19 @@ const run = async () => {
 	outputEl.innerHTML = ''
 	const started = performance.now()
 	const append = (line: RunLine) => {
+		if (selection !== startedOn) return
 		const span = document.createElement('span')
 		span.className = `line ${line.kind}`
-		span.textContent = line.text + '\n'
+		span.textContent = `${line.text}\n`
 		outputEl.appendChild(span)
 		outputEl.scrollTop = outputEl.scrollHeight
 	}
 	try {
 		await runCode(tsView.state.doc.toString(), append)
+		if (selection !== startedOn) return
 		statusEl.textContent = `done in ${((performance.now() - started) / 1000).toFixed(2)}s`
 	} catch (err) {
+		if (selection !== startedOn) return
 		const text = err instanceof Error ? `${err.name}: ${err.message || err.stack || 'Unknown error'}` : String(err)
 		append({ kind: 'error', text })
 		statusEl.textContent = 'failed'
@@ -171,24 +194,35 @@ const run = async () => {
 	}
 }
 
-const flash = (btn: HTMLButtonElement, label: string) => {
-	const prev = btn.textContent
-	btn.textContent = label
-	setTimeout(() => (btn.textContent = prev), 1500)
+const feedback = (btn: HTMLButtonElement, label: string) => {
+	const original = btn.textContent
+	let timer: ReturnType<typeof setTimeout>
+	return () => {
+		clearTimeout(timer)
+		btn.textContent = label
+		timer = setTimeout(() => (btn.textContent = original), 1500)
+	}
 }
+const copied = feedback(copyBtn, 'Copied ✓')
+const shared = feedback(shareBtn, 'Link copied ✓')
 
 runBtn.onclick = run
 copyBtn.onclick = async () => {
 	await navigator.clipboard.writeText(tsView.state.doc.toString())
-	flash(copyBtn, 'Copied ✓')
+	copied()
 }
 shareBtn.onclick = async () => {
 	const url = `${location.origin}${location.pathname}${encodeState()}`
 	history.replaceState(null, '', url)
 	await navigator.clipboard.writeText(url)
-	flash(shareBtn, 'Link copied ✓')
+	shared()
+}
+
+const loadHash = () => {
+	const { example, code } = decodeHash()
+	select(example, code)
 }
 
 renderTabs()
-const initial = decodeHash()
-select(initial.example, initial.code !== initial.example.code ? initial.code : undefined)
+loadHash()
+window.addEventListener('hashchange', loadHash)

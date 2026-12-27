@@ -28,6 +28,7 @@ const tests = S.Filegroup({
 })
 
 const appData = [srcs, packageJson, tsconfig, viteConfig, indexHtml, logo]
+const testData = [srcs, tests, packageJson, tsconfig, viteConfig, logo]
 const qualityData = [srcs, tests, packageJson, tsconfig, viteConfig, biomeConfig, rootBiomeConfig]
 
 const build = Shell.Build({
@@ -46,13 +47,13 @@ const typecheck = Shell.Test({
 const test = Shell.Test({
 	bin: S.NodeModule.Bin('vitest'),
 	args: ['run'],
-	data: [srcs, tests, packageJson, tsconfig, viteConfig],
+	data: testData,
 })
 
 const testCoverage = Shell.Test({
 	bin: S.NodeModule.Bin('vitest'),
 	args: ['run', '--coverage'],
-	data: [srcs, tests, packageJson, tsconfig, viteConfig],
+	data: testData,
 })
 
 const lint = Shell.Test({

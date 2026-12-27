@@ -22,7 +22,7 @@ a {
 
 a:focus-visible,
 button:focus-visible {
-	outline: 3px solid var(--ring);
+	outline: 3px solid var(--brand);
 	outline-offset: 3px;
 }
 
@@ -264,6 +264,7 @@ code {
 
 .tevm-hero__status {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 12px;
 	margin-bottom: 24px;
@@ -450,6 +451,7 @@ code {
 }
 
 .tevm-issue-card {
+	container-type: inline-size;
 	--issue-color: var(--brand);
 	position: relative;
 	min-height: 168px;
@@ -491,6 +493,16 @@ code {
 	grid-template-columns: auto minmax(0, 1fr) auto;
 	align-items: start;
 	gap: 14px;
+}
+
+@container (max-width: 380px) {
+	.tevm-issue-card .sui-card-header {
+		grid-template-columns: auto minmax(0, 1fr);
+	}
+
+	.tevm-issue-card .sui-card-action {
+		grid-column: 2;
+	}
 }
 
 .tevm-issue-mark {
@@ -538,7 +550,7 @@ code {
 
 .tevm-start__grid {
 	display: grid;
-	grid-template-columns: minmax(320px, 0.78fr) minmax(460px, 1.22fr);
+	grid-template-columns: minmax(300px, 0.78fr) minmax(460px, 1.22fr);
 	gap: 14px;
 	align-items: start;
 }
@@ -732,7 +744,7 @@ code {
 
 @media (max-width: 1120px) {
 	.tevm-shell {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.tevm-sidebar {
@@ -752,7 +764,7 @@ code {
 
 	.tevm-sidebar nav {
 		flex-direction: row;
-		justify-content: flex-end;
+		justify-content: safe flex-end;
 		margin: 0;
 		overflow-x: auto;
 	}
@@ -763,12 +775,12 @@ code {
 		padding: 0 9px;
 	}
 
-	.tevm-sidebar :where(nav > a) span {
-		display: none;
+	.tevm-sidebar nav > a:focus-visible {
+		outline-offset: -3px;
 	}
 
-	.tevm-topbar {
-		top: 66px;
+	.tevm-sidebar :where(nav > a) span {
+		display: none;
 	}
 
 	.tevm-hero {
@@ -779,10 +791,18 @@ code {
 	.tevm-hero__copy {
 		max-width: 850px;
 	}
+}
+
+@media (max-width: 900px) {
+	.tevm-start__grid,
+	.tevm-target-browser {
+		grid-template-columns: minmax(0, 1fr);
+	}
 
 	.tevm-start__plan,
 	.tevm-target-detail {
-		top: 140px;
+		position: relative;
+		top: auto;
 	}
 }
 
@@ -808,6 +828,8 @@ code {
 
 	.tevm-topbar {
 		position: relative;
+		flex-wrap: wrap;
+		row-gap: 8px;
 		top: auto;
 		height: auto;
 		min-height: 58px;
@@ -816,11 +838,6 @@ code {
 
 	.tevm-topbar__title {
 		display: none;
-	}
-
-	.tevm-topbar__actions {
-		width: 100%;
-		justify-content: flex-end;
 	}
 
 	.tevm-hero,
@@ -843,8 +860,6 @@ code {
 
 	.tevm-kpis,
 	.tevm-issue-grid,
-	.tevm-start__grid,
-	.tevm-target-browser,
 	.tevm-guided__grid {
 		grid-template-columns: 1fr;
 	}
@@ -853,15 +868,13 @@ code {
 		grid-column: auto;
 	}
 
-	.tevm-start__plan,
-	.tevm-target-detail {
-		position: relative;
-		top: auto;
-	}
-
 	.tevm-factory-tabs > .sui-tabs-list {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.tevm-factory-tabs .sui-tabs-trigger {
+		white-space: normal;
 	}
 
 	.tevm-target-detail .sui-card-header,
@@ -1212,7 +1225,7 @@ code {
 /* Trust Boundary, MCP, Wiki & Mythical History */
 .tevm-trust-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
 	gap: 18px;
 	margin-bottom: 18px;
 }
