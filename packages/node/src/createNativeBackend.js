@@ -66,11 +66,12 @@ const INVALID_REQUEST = '{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"mess
  * ZEVM 0.2.0 treats every object without an id as a notification, even when it lacks a
  * valid JSON-RPC version or method. Remove this adapter once the minimum addon checks
  * the envelope before suppressing replies. Never replay a batch or re-encode native results.
+ * @internal
  * @param {string} json
  * @param {string | null} response
  * @returns {string | null}
  */
-const restoreInvalidRequests = (json, response) => {
+export const restoreInvalidRequests = (json, response) => {
 	if (response !== null && !response.trimStart().startsWith('[')) return response
 	const input = JSON.parse(json)
 	let invalid = 0
