@@ -40,33 +40,22 @@ const _OzERC721 = {
  * For more details, see the [OpenZeppelin ERC721 documentation](https://docs.openzeppelin.com/contracts/4.x/erc721).
  *
  * @example
- * Using the ERC721 contract in a deployment script:
+ * Prepare deployment data with constructor arguments:
  * ```typescript
- * import { ERC721 } from 'tevm/contract'
+ * import { ERC721 } from '@tevm/contract'
+ * import { encodeDeployData } from 'viem'
  *
- * // Deploy the ERC721 contract
- * const deployedERC721 = await tevm.deployContract(ERC721.deploy('MyNFT', 'MNFT'))
- * console.log('ERC721 deployed at:', deployedERC721.address)
- *
- * // Interact with the deployed contract
- * const owner = await tevm.contract(ERC721.read.ownerOf(deployedERC721.address, 1n))
- * console.log('Owner of token 1:', owner)
+ * const data = encodeDeployData(ERC721.deploy('MyNFT', 'MNFT'))
  * ```
  *
  * @example
- * Using the ERC721 contract with an existing deployment:
+ * Bind the address from the deployment receipt before building actions:
  * ```typescript
- * import { ERC721 } from 'tevm/contract'
+ * import { ERC721 } from '@tevm/contract'
  *
- * const existingERC721 = ERC721.withAddress('0x1234...')
- *
- * // Read token name
- * const name = await tevm.contract(existingERC721.read.name())
- * console.log('Token name:', name)
- *
- * // Transfer token
- * await tevm.contract(existingERC721.write.transferFrom('0xabcd...', '0x5678...', 1n))
+ * const deployed = ERC721.withAddress('0x2222222222222222222222222222222222222222')
+ * // Use an existing token ID when executing the read.
+ * const owner = deployed.read.ownerOf(1n)
  * ```
- *
  */
 export const ERC721 = /* @__PURE__ */ createContract(_OzERC721)
