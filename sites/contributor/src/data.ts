@@ -234,3 +234,7 @@ export const targetCommand = (entry: PluginEntry): string => `pnpm exec smthrs t
 
 export const scoreBand = (score: number): 'good' | 'average' | 'poor' =>
 	score >= 90 ? 'good' : score >= 50 ? 'average' : 'poor'
+
+/** Keep a preferred client selected only while its setup panel is available. */
+export const visibleMcpClient = (role: ViewerRole, client: string): string =>
+	client === 'sandbox' && role !== 'maintainer' ? 'claude' : client
