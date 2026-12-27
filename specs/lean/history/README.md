@@ -36,6 +36,14 @@ Validated with repository-pinned Node 24.22.3 and Lean 4.35.0. The complete exis
 under Lean 4.35.0. Whole-workspace typechecks, factory lints and native e2e remain
 parent gates.
 
-The audit asks Lean for transitive dependencies of nine new theorems and five
+ByteCount.lean proves the incremental byte count under the assumption that each
+UTF-16 code unit belongs to one of five classes. Combining two chunks subtracts
+two bytes precisely when a high surrogate meets a low surrogate. The proof
+models arithmetic over natural numbers. The test compares all 625 four-unit
+class sequences with Node and the production stream reader at all eight split
+patterns, including empty pushes and a reset after each frame. It observes
+framing boundaries and byte counts without requiring syntactically valid JSON.
+
+The audit asks Lean for transitive dependencies of thirteen new theorems and five
 existing framing theorems. It rejects anything beyond `propext`, `Classical.choice`
 and `Quot.sound`, including `sorryAx` and native-decision axioms.

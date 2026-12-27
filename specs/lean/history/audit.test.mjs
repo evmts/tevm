@@ -16,12 +16,14 @@ test('historical and framing theorem dependencies contain only Lean foundational
 		})
 		assert.equal(`leanprover/lean4:v${version.match(/version ([^,]+)/)?.[1]}`, pin)
 		const history = await readFile(new URL('Historical.lean', import.meta.url), 'utf8')
+		const bytes = await readFile(new URL('ByteCount.lean', import.meta.url), 'utf8')
 		const host = await readFile(new URL('../host/HostSpec.lean', import.meta.url), 'utf8')
 		const marker = '\nend Framing\n'
 		assert.equal(host.split(marker).length, 2)
 		const framing = host.slice(0, host.indexOf(marker) + marker.length)
 		assert.doesNotMatch(framing, /^\s*import\s/m)
 		const names = [
+			...['concatenate', 'split_pair', 'incremental', 'empty_keeps_pending'].map((name) => `ByteCount.${name}`),
 			...[
 				'explicit_dominates',
 				'native_fallback',
@@ -40,7 +42,7 @@ test('historical and framing theorem dependencies contain only Lean foundational
 		const file = join(root, 'Audit.lean')
 		await writeFile(
 			file,
-			`${history}\n${framing}\nend HostSpec\n${names.map((name) => `#print axioms ${name}`).join('\n')}\n`,
+			`${bytes}\n${history.replace(/^import Lean\n/, '')}\n${framing}\nend HostSpec\n${names.map((name) => `#print axioms ${name}`).join('\n')}\n`,
 		)
 		const output = execFileSync('lean', [file], {
 			encoding: 'utf8',
