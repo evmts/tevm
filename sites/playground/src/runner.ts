@@ -30,6 +30,11 @@ const stringify = (v: unknown): string => {
 }
 
 export async function runCode(code: string, onLine: (line: RunLine) => void, timeoutMs = 90_000): Promise<void> {
+	const deadline = performance.now() + timeoutMs
+	const checkDeadline = () => {
+		if (performance.now() >= deadline)
+			throw new Error(`Timed out after ${timeoutMs / 1000}s before the program started.`)
+	}
 	let active = true
 	let timer: ReturnType<typeof setTimeout> | undefined
 	const timeout = new Promise<never>((_resolve, reject) => {
@@ -44,14 +49,17 @@ export async function runCode(code: string, onLine: (line: RunLine) => void, tim
 	try {
 		// The compiler is large. Download it only when the user first presses Run.
 		const { compile } = await Promise.race([import('./compile'), timeout])
+		checkDeadline()
 		const { js, imports } = compile(code)
+		// Synchronous compilation can exhaust the deadline before the timer can fire.
+		checkDeadline()
 		const names: string[] = []
 		const values: unknown[] = []
 		for (const { module: mod, name, alias } of imports) {
-			const source = moduleMap[mod]
-			if (!source)
+			if (!Object.hasOwn(moduleMap, mod))
 				throw new Error(`This playground can only import from: ${Object.keys(moduleMap).join(', ')} (got '${mod}')`)
-			if (!(name in source)) throw new Error(`'${name}' is not exported by '${mod}'`)
+			const source = moduleMap[mod]
+			if (!Object.hasOwn(source, name)) throw new Error(`'${name}' is not exported by '${mod}'`)
 			names.push(alias)
 			values.push(source[name])
 		}
@@ -74,6 +82,7 @@ export async function runCode(code: string, onLine: (line: RunLine) => void, tim
 			values.push(localConsole)
 		}
 		const fn = new Function(...names, `return (async () => {\n${js}\n})()`)
+		checkDeadline()
 		await Promise.race([fn(...values), timeout])
 	} finally {
 		active = false

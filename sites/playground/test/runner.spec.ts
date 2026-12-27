@@ -115,3 +115,22 @@ test('expires during a stalled compiler import and never starts the late program
 		vi.doUnmock('../src/compile')
 	}
 })
+
+test('does not start the program when compilation consumed the deadline', async () => {
+	let now = 0
+	vi.spyOn(performance, 'now').mockImplementation(() => now)
+	vi.doMock('../src/compile', () => ({
+		compile() {
+			// Advancing a monotonic clock without firing the timer simulates synchronous work.
+			now += 11
+			return { imports: [], js: '' }
+		},
+	}))
+	try {
+		await expect(runCode('', vi.fn(), 10)).rejects.toThrow('Timed out')
+		expect(create).not.toHaveBeenCalled()
+		expect(vi.getTimerCount()).toBe(0)
+	} finally {
+		vi.doUnmock('../src/compile')
+	}
+})
