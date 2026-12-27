@@ -129,6 +129,7 @@ export type ZevmEngine = {
 	 * @returns The backend's JSON-RPC result. A successful response event carries the captured request.
 	 */
 	request: (request: EngineRequest) => Promise<JsonValue>
+	/** Return the raw wire response, or null for valid notifications. The native backend replies to malformed request objects with an error. */
 	rpc: (json: string) => Promise<string | null>
 	close: () => Promise<void>
 }

@@ -155,6 +155,34 @@ describe('native ZEVM engine', () => {
 			`0x${'0'.repeat(62)}2a`,
 		)
 	})
+	it('distinguishes invalid id-less objects from notifications on the native wire', async () => {
+		const node = create()
+		const invalid = { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid Request' } }
+		const notification = { jsonrpc: '2.0', method: 'eth_chainId' }
+		const request = { ...notification, id: 1 }
+		const success = { jsonrpc: '2.0', id: 1, result: '0x7a69' }
+
+		for (const input of [
+			'{}',
+			' { } ',
+			'{"jsonrpc":"2.0"}',
+			'{"method":"eth_chainId"}',
+			'{"jsonrpc":"2.0","method":1}',
+		]) {
+			expect(await node.rpc(input)).toBe(JSON.stringify(invalid))
+		}
+		expect(await node.rpc('{"jsonrpc":"1.0","method":"evm_mine"}')).toBe(JSON.stringify(invalid))
+		expect(await node.request({ method: 'eth_blockNumber' })).toBe('0x0')
+		expect(await node.rpc(JSON.stringify({ ...request, id: null }))).toBe(JSON.stringify({ ...success, id: null }))
+		expect(await node.rpc(JSON.stringify(notification))).toBeNull()
+		expect(await node.rpc(JSON.stringify({ ...notification, method: 'unknown_method' }))).toBeNull()
+		expect(await node.rpc(JSON.stringify(request))).toBe(JSON.stringify(success))
+		expect(await node.rpc(JSON.stringify([notification, notification]))).toBeNull()
+		expect(await node.rpc(JSON.stringify([{}, notification, {}]))).toBe(JSON.stringify([invalid, invalid]))
+		const batch = JSON.parse((await node.rpc(JSON.stringify([{}, notification, request])))!)
+		expect(batch).toHaveLength(2)
+		expect(batch).toEqual(expect.arrayContaining([invalid, success]))
+	})
 	it('returns exact JSON-RPC errors, batches and notification responses', async () => {
 		const node = create()
 		const response = await node.rpc('{"jsonrpc":"2.0","id":7,"method":"missing_method"}')

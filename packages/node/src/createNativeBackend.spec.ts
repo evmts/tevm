@@ -57,6 +57,28 @@ describe('createNativeBackend', () => {
 		expect(log).toMatchObject({ sync: 0, async: 1 })
 	})
 
+	it('preserves native wire values and only repairs missing invalid responses once', async () => {
+		const invalid = '{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Invalid Request"}}'
+		const success = '{"jsonrpc":"2.0","id":9007199254740993,"result":"0x7a69"}'
+		const batch = '[{},{"jsonrpc":"2.0","id":9007199254740993,"method":"eth_chainId"}]'
+		const dispatch = vi.fn<() => string | null>()
+		class SyncNativeNode implements NativeNode {
+			close() {}
+			rpc() {
+				return dispatch()
+			}
+		}
+		for (const fixed of [false, true]) {
+			const backend = createNativeBackend(SyncNativeNode, {})
+			dispatch.mockReturnValueOnce(fixed ? invalid : null)
+			dispatch.mockReturnValueOnce(fixed ? `[${success},${invalid}]` : `[${success}]`)
+			expect(await backend.rpc('{}')).toBe(invalid)
+			expect(await backend.rpc(batch)).toBe(`[${success},${invalid}]`)
+			backend.close()
+		}
+		expect(dispatch).toHaveBeenCalledTimes(4)
+	})
+
 	it('guards NUL bytes on both dispatch paths', async () => {
 		for (const async of [false, true]) {
 			const { NativeNode, log } = fakeNativeNode({ async })
