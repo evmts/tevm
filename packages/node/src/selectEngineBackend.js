@@ -1,5 +1,6 @@
 import { createNativeBackend } from './createNativeBackend.js'
 import { createWasmBackend, isWasmSource } from './createWasmBackend.js'
+import { fullClientConfig } from './fullClientConfig.js'
 import {
 	getNodeModule,
 	importNativeNode,
@@ -15,17 +16,6 @@ import {
  *   forkHandled?: boolean
  * }} EngineBackendSelection
  */
-
-/** Native configuration fields that only a disk-backed native node can honor. */
-const DISK_CONFIG_KEYS = /** @type {const} */ ([
-	'datadir',
-	'storage_engine',
-	'cache_mb',
-	'history_retention',
-	'era1_dir',
-	'genesis_alloc_path',
-	'allow_engine_methods',
-])
 
 /**
  * Create the native backend through the addon's ESM entry during initialization.
@@ -77,7 +67,7 @@ export const selectEngineBackend = (options, resolved) => {
 	if (isServerRuntime()) return { initBackend: () => initNativeBackend(resolved) }
 	if (options.wasm === false) throw new Error(NATIVE_UNAVAILABLE)
 	// The WASM reactor keeps state in memory. Falling back to it would drop the disk options silently.
-	if (DISK_CONFIG_KEYS.some((key) => key in resolved.nativeConfig))
+	if (fullClientConfig.isSet(resolved.nativeConfig))
 		throw new TypeError('full-client disk storage options require the native backend, which this runtime cannot load')
 	// Browser or edge host with no explicit backend: auto-load @evmts/zevm's WASM reactor.
 	return { initBackend: () => createWasmBackend(resolved.wasmOptions), forkHandled: true }

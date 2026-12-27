@@ -107,11 +107,13 @@ describe('selectEngineBackend outside server runtimes', () => {
 			{ datadir: '/tmp/tevm-data' },
 			{ storageEngine: 'flat_lsm' as const },
 			{ cacheMb: 64 },
+			{ historyRetention: 0 },
+			{ allowEngineMethods: false },
 			{ era1Dir: '/tmp/era1' },
 			{ genesisAllocPath: '/tmp/alloc.json' },
 		]) {
 			expect(() => select(options)).toThrow(
-				'full-client disk storage options require the native backend, which this runtime cannot load',
+				new TypeError('full-client disk storage options require the native backend, which this runtime cannot load'),
 			)
 		}
 		expect(control.wasmCalls).toEqual([])

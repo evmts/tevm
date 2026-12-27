@@ -102,6 +102,18 @@ describe('createNativeBackend', () => {
 		expect(probe.log.configs[1]).toEqual({})
 	})
 
+	it.each([{ history_retention: 0 }, { allow_engine_methods: false }])(
+		'diagnoses rejected full-client settings even for %j',
+		(config) => {
+			const { NativeNode, log } = fakeNativeNode({ accepts: (options) => Object.keys(options).length === 0 })
+			expect(() => createNativeBackend(NativeNode, config)).toThrow(
+				'rejected the requested full-client storage or Engine API configuration',
+			)
+			expect(log.configs).toEqual([config, {}])
+			expect(log.closes).toBe(1)
+		},
+	)
+
 	it('preserves invalid value errors without probing for an addon upgrade', () => {
 		const { NativeNode, log } = fakeNativeNode({ accepts: (config) => config.hardfork === 'osaka' })
 		const config = { chain_id: 5, hardfork: 'typo' }
