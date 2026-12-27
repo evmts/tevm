@@ -16,8 +16,8 @@ Type of predeploy contract for tevm
 
 | Type Parameter |
 | ------ |
-| `TName` *extends* `string` |
-| `THumanReadableAbi` *extends* readonly `string`[] |
+| <a id="type-parameter-tname"></a> `TName` *extends* `string` |
+| <a id="type-parameter-thumanreadableabi"></a> `THumanReadableAbi` *extends* readonly `string`[] |
 
 ## Properties
 

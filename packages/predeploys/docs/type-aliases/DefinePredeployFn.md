@@ -16,8 +16,8 @@ Defines an addressed contract whose runtime code can be installed in native stat
 
 | Type Parameter |
 | ------ |
-| `TName` *extends* `string` |
-| `THumanReadableAbi` *extends* readonly `string`[] |
+| <a id="type-parameter-__typetname"></a> `TName` *extends* `string` |
+| <a id="type-parameter-__typethumanreadableabi"></a> `THumanReadableAbi` *extends* readonly `string`[] |
 
 ## Parameters
 

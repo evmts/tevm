@@ -25,8 +25,7 @@ const vitestConfig = S.file('vitest.config.ts')
 const biomeConfig = S.file('biome.json')
 const rootBiomeConfig = S.file('//biome.json')
 
-// Sources and tests are separate groups so a spec edit re-keys the test
-// targets and nothing else.
+// Keep test edits out of the JS bundle and bundled declaration cache keys.
 const srcs = S.Filegroup({
 	srcs: S.glob(['src/**', '!src/**/*.spec.ts', '!src/**/*.test.ts', '!src/**/__snapshots__/**']),
 })
@@ -43,7 +42,8 @@ const benches = S.Filegroup({
 // dependency in this manifest, in topological order.
 const deps = S.Filegroup({ srcs: [packageJson, pkg_contract.build, pkg_utils.build] })
 
-const typeDeps = S.Filegroup({ srcs: [pkg_contract.types, pkg_utils.types] })
+// Contract resolves ESM imports through types/index.d.ts, while Utils uses dist/index.d.ts.
+const typeDeps = S.Filegroup({ srcs: [pkg_contract.types, pkg_contract.declarations, pkg_utils.types] })
 
 // build:dist.
 const build = Shell.Build({
@@ -65,7 +65,7 @@ const types = Shell.Build({
 const declarations = Shell.Build({
 	bin: S.NodeModule.Bin('typescript', 'tsc'),
 	args: ['--emitDeclarationOnly', '--declaration'],
-	data: [srcs, deps, tsconfig],
+	data: [srcs, tests, deps, typeDeps, tsconfig],
 	outDirs: ['types'],
 })
 
@@ -73,7 +73,7 @@ const declarations = Shell.Build({
 const typecheck = Shell.Test({
 	bin: S.NodeModule.Bin('typescript', 'tsc'),
 	args: ['--noEmit'],
-	data: [srcs, tests, deps, tsconfig],
+	data: [srcs, tests, deps, typeDeps, tsconfig],
 })
 
 // test:run. No spec file needs a live RPC, so the whole suite stays
@@ -84,10 +84,7 @@ const test = Shell.Test({
 	data: [srcs, tests, deps, vitestConfig, tsconfig],
 })
 
-// test:coverage. This config's thresholds block sets `autoUpdate: true`,
-// which rewrites vitest.config.ts when coverage rises. That write lands
-// outside any declared write set, so the graph treats the config as input
-// only and the ratchet stays a local convenience.
+// Fixed thresholds keep the coverage config read-only.
 const testCoverage = Shell.Test({
 	bin: S.NodeModule.Bin('vitest'),
 	args: ['run', '--coverage'],
@@ -100,7 +97,7 @@ const coverageGate = S.Alias(testCoverage)
 // generate:docs.
 const docs = Shell.Build({
 	bin: S.NodeModule.Bin('typedoc'),
-	data: [srcs, deps, typedocConfig, packageJson],
+	data: [srcs, deps, typeDeps, typedocConfig, tsconfig, packageJson],
 	outDirs: ['docs'],
 })
 
