@@ -6,9 +6,9 @@
 
 # Type Alias: SerializeToJson\<T\>
 
-> **SerializeToJson**\<`T`\> = `T` *extends* [`JsonSerializableSet`](JsonSerializableSet.md)\<infer S\> ? `ReadonlyArray`\<`SerializeToJson`\<`S`\>\> : `T` *extends* [`JsonSerializableArray`](JsonSerializableArray.md) ? `SerializeToJson`\<`T`\[`number`\]\>[] : `T` *extends* `ReadonlyArray`\<`unknown`\> ? `{ [P in keyof T]: SerializeToJson<T[P]> }` : `T` *extends* `object` ? `Extract`\<`T` \| `T`\[keyof `T`\], (...`args`) => `unknown`\> *extends* `never` ? `{ [P in keyof T]: SerializeToJson<T[P]> }` : [`SetToHex`](SetToHex.md)\<`T`\> : [`BigIntToHex`](BigIntToHex.md)\<`T`\>
+> **SerializeToJson**\<`T`\> = `T` *extends* [`JsonSerializableSet`](JsonSerializableSet.md)\<infer S\> ? `ReadonlyArray`\<`SerializeToJson`\<`S`\>\> : `T` *extends* [`JsonSerializableArray`](JsonSerializableArray.md) ? `SerializeToJson`\<`T`\[`number`\]\>[] : `T` *extends* `ReadonlyArray`\<`unknown`\> ? `{ [P in keyof T]: SerializeToJson<T[P]> }` : `T` *extends* `object` ? `Extract`\<`T`, `Callable`\> \| `MethodKeys`\<`T`\> *extends* `never` ? `{ [P in keyof T]: SerializeToJson<T[P]> }` : [`SetToHex`](SetToHex.md)\<`T`\> : [`BigIntToHex`](BigIntToHex.md)\<`T`\>
 
-Defined in: [packages/utils/src/SerializeToJson.ts:56](https://github.com/evmts/tevm/blob/main/packages/utils/src/SerializeToJson.ts#L56)
+Defined in: [packages/utils/src/SerializeToJson.ts:63](https://github.com/evmts/tevm/blob/main/packages/utils/src/SerializeToJson.ts#L63)
 
 Converts data records (including interfaces) and arrays recursively.
 Bigints become hex strings and sets of supported primitives become readonly arrays.

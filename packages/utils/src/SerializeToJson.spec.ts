@@ -45,6 +45,15 @@ describe('SerializeToJson', () => {
 			format(value: bigint): string
 		}
 		expectTypeOf<SerializeToJson<WithMethod>>().toEqualTypeOf<WithMethod>()
+		interface IndexedWithMethod extends WithMethod {
+			[key: string]: unknown
+		}
+		expectTypeOf<SerializeToJson<IndexedWithMethod>>().toEqualTypeOf<IndexedWithMethod>()
+		interface IndexedReceipt {
+			[key: string]: unknown
+			value: bigint
+		}
+		expectTypeOf<SerializeToJson<IndexedReceipt>['value']>().toEqualTypeOf<Hex>()
 		expectTypeOf<SerializeToJson<Set<Date>>>().toEqualTypeOf<Hex>()
 	})
 })
