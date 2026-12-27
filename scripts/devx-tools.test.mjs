@@ -118,7 +118,7 @@ test("barrel generation requires an explicit directory and separates type-only m
   assert.deepEqual({ ...await import(pathToFileURL(join(src, "index.js")).href) }, { bar: 1, reindex: 2 });
 });
 
-test("observability lint checks top-level PR triggers and complete local script paths", (t) => {
+function workflowFixture(t) {
   const cwd = fixture(t);
   for (const dir of ["scripts", ".github/workflows", "evals", "packages/foo/scripts"]) {
     mkdirSync(join(cwd, dir), { recursive: true });
@@ -132,6 +132,11 @@ test("observability lint checks top-level PR triggers and complete local script 
   const docs = join(cwd, "README.md");
   writeFileSync(docs, "See ./packages/foo/scripts/gen.ts and https://example.invalid/scripts/unrelated.ts");
   const workflow = join(cwd, ".github/workflows/claude-test.yml");
+  return { workflow, run, docs };
+}
+
+test("observability lint checks top-level PR triggers and complete local script paths", (t) => {
+  const { workflow, run, docs } = workflowFixture(t);
   writeFileSync(workflow, "on: pull_request_review\njobs:\n  pull_request: {}\n");
   const result = run();
   assert.equal(result.status, 0, result.stdout);
@@ -166,3 +171,43 @@ test("prompt discovery excludes generated Markdown and directories", async (t) =
   for (const file of ["a.md", "a-enhanced.md", "a-enhanced-enhanced.md", "ignore.txt"]) writeFileSync(join(cwd, file), "");
   assert.deepEqual(listPromptFiles(cwd), [join(cwd, "a.md")]);
 });
+
+test("barrel generation refuses unbuilt runtime TypeScript before touching existing exports", (t) => {
+  const cwd = fixture(t);
+  const script = join(import.meta.dirname, "createBarrelFiles.ts");
+  for (const file of ["index.ts", "index.js"]) writeFileSync(join(cwd, file), "export * from './Existing.js'\n");
+  writeFileSync(join(cwd, "Contract.ts"), "export interface Options {}\nexport const Contract = () => 42");
+  const result = spawnSync(process.execPath, [script, cwd], { cwd, encoding: "utf8" });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Contract\.ts/);
+  for (const file of ["index.ts", "index.js"]) {
+    assert.equal(readFileSync(join(cwd, file), "utf8"), "export * from './Existing.js'\n");
+  }
+});
+
+test("prompt discovery skips legacy first-suffix output without hiding original prompts", async (t) => {
+  const { listPromptFiles } = await import("./lib/promptFiles.mjs");
+  const cwd = fixture(t);
+  const originals = ["topic.md.notes.md", "topic-enhanced.md.template.md", "guide-enhanced-info.md"];
+  for (const name of [...originals, "topic-enhanced.md.notes.md", "topic-enhanced-enhanced.md.notes.md"]) {
+    writeFileSync(join(cwd, name), "");
+  }
+  assert.deepEqual(listPromptFiles(cwd).sort(), originals.map((name) => join(cwd, name)).sort());
+});
+
+for (const [label, yaml, expected] of [
+  ["indented PR trigger", "  name: indented\n  on:\n    pull_request:", 1],
+  ["indented workflow with cancellation", "  on: pull_request\n  concurrency:\n    group: pr\n    cancel-in-progress: true", 0],
+  ["anchored mapping", "on: &events\n  pull_request:", 1],
+  ["nested flow mapping", "on: { workflow_dispatch: { inputs: { pull_request: { type: string } } } }", 0],
+  ["immediate event after nested mapping", "on: { push: { branches: ['a,b'] }, pull_request: {} }", 1],
+  ["nested job field", "name: test\njobs:\n  sample:\n    on: pull_request", 0],
+]) {
+  test(`observability lint recognizes ${label}`, (t) => {
+    const { workflow, run } = workflowFixture(t);
+    writeFileSync(workflow, `${yaml}\n`);
+    const result = run();
+    assert.equal(result.status, expected, result.stdout + result.stderr);
+    if (expected) assert.match(result.stdout, /missing concurrency group/);
+  });
+}
