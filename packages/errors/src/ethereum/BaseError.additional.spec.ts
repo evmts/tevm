@@ -14,6 +14,37 @@ describe('BaseError (additional cases)', () => {
 		errorType = 'CustomTypeError'
 	}
 
+	it('preserves the complete docs link across nested wrappers', () => {
+		const cause = new CustomError('inner', {
+			docsBaseUrl: 'https://docs.example.test',
+			docsPath: '/guide',
+			docsSlug: 'fix',
+		})
+		const middle = new CustomError('middle', { cause, docsPath: '/middle' })
+		const outer = new CustomError('outer', { cause: middle, docsPath: '/outer' })
+		expect(outer.docsPath).toBe('/guide')
+		expect(outer.message.split('\n')).toContain('Docs: https://docs.example.test/guide#fix')
+	})
+
+	it('uses the base and slug of the error providing the docs path', () => {
+		const docs = { docsBaseUrl: 'https://docs.example.test', docsPath: '/guide', docsSlug: 'fix' }
+		const cause = new CustomError('inner', { docsPath: '/inner' })
+		const wrapper = new CustomError('outer', { ...docs, cause })
+		expect(wrapper.message.split('\n')).toContain('Docs: https://tevm.sh/inner')
+		const fallback = new CustomError('outer', { ...docs, cause: new CustomError('inner', {}) })
+		expect(fallback.message.split('\n')).toContain('Docs: https://docs.example.test/guide#fix')
+	})
+
+	it('keeps bigint values in plain object details without mutating the cause', () => {
+		const cause = { gas: 1n, nested: { values: [2n] } }
+		const error = new CustomError('failed', { cause })
+		const details = '{"gas":"1","nested":{"values":["2"]}}'
+		expect(error.details).toBe(details)
+		expect(error.message).toContain(`Details: ${details}`)
+		expect(error.cause).toBe(cause)
+		expect(cause.gas).toBe(1n)
+	})
+
 	it('keeps standard JSON encodings for existing diagnostic fields', () => {
 		const date = new Date(0)
 		const shared = { date, bytes: Buffer.from([1]), boxed: Object(123), optional: undefined }
