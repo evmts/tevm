@@ -110,7 +110,7 @@ const construct = (NativeNode, config) => {
 		for (const flag of [config.enable_eip8141, config.enable_pq_precompiles]) {
 			if (flag !== undefined && typeof flag !== 'boolean') throw cause
 		}
-		if (hasFullClient && !hasExecution && cause instanceof Error && FULL_CLIENT_RUNTIME_ERROR_RE.test(cause.message)) {
+		if (hasFullClient && cause instanceof Error && FULL_CLIENT_RUNTIME_ERROR_RE.test(cause.message)) {
 			throw cause
 		}
 		/** @type {import('./NativeNode.js').NativeNode} */

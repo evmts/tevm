@@ -30,7 +30,7 @@ const resolveWasmCapabilities = (mod) => {
 }
 
 /**
- * Create a {@link import('./ZevmEngine.js').ZevmBackend} backed by `@evmts/zevm`'s compiled WebAssembly reactor.
+ * Create a {@link ZevmBackend} backed by `@evmts/zevm`'s compiled WebAssembly reactor.
  * Requires no Node built-ins and runs in browsers, edge workers, Deno, Bun, and Node.js.
  *
  * When `wasm` is omitted in a browser or worker, `@evmts/zevm/browser` automatically fetches its bundled

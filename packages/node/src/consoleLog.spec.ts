@@ -69,7 +69,16 @@ describe('consoleLog option', () => {
 	})
 
 	it('drains, decodes, emits and calls the handler after each execution method', async () => {
-		for (const method of ['eth_call', 'eth_estimateGas', 'eth_sendTransaction', 'eth_sendRawTransaction']) {
+		for (const method of [
+			'eth_call',
+			'eth_estimateGas',
+			'eth_sendTransaction',
+			'eth_sendRawTransaction',
+			'eth_simulateV1',
+			'evm_mine',
+			'anvil_mine',
+			'hardhat_mine',
+		]) {
 			scripted([hello, '0xdeadbeef', flag])
 			const handler = vi.fn()
 			const node = create({ consoleLog: handler })

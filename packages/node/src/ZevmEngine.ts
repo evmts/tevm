@@ -96,8 +96,9 @@ export type ZevmEngineOptions = {
 	/**
 	 * Print Hardhat `console.log` output from Solidity. `true` writes each message with
 	 * `console.info`; a function receives each message instead. Messages are drained after
-	 * `eth_call`, `eth_estimateGas`, `eth_sendTransaction` and `eth_sendRawTransaction`,
-	 * including failed calls, and also emitted as `consoleLog` events. Disabled by default.
+	 * `eth_call`, `eth_estimateGas`, `eth_sendTransaction`, `eth_sendRawTransaction`,
+	 * `eth_simulateV1`, `evm_mine`, `anvil_mine` and `hardhat_mine`, including failed calls.
+	 * Messages are also emitted as `consoleLog` events. Disabled by default.
 	 * A backend without `tevm_drainConsoleLogs` produces no messages. A drain failure or a throwing
 	 * handler is emitted as an `error` event and never changes the RPC result.
 	 */

@@ -22,7 +22,7 @@ const wasmEngine = createZevmEngine({
 })
 ```
 
-`rpc` accepts raw JSON including batches and notifications. On the native backend, valid notifications have no reply. A malformed object such as `{}` returns error `-32600` with `id: null`, even when it appears in a batch. `request` throws `NativeRpcError` with the backend code and data, and rejects with a `TypeError` when the request is not an object with a string `method`. Close releases the underlying native or WASM handle. See the [migration guide](../../docs/native-engine-migration.md) for configuration and native build requirements.
+`rpc` accepts raw JSON including batches and notifications. On the native backend, valid notifications have no reply. A malformed object such as `{}` returns error `-32600` with `id: null`, even when it appears in a batch. `request` throws `NativeRpcError` with the backend code and data, and rejects with a `TypeError` when the request is not an object with a string `method`. Close releases the underlying native or WASM handle. See the [migration guide](https://github.com/evmts/tevm/blob/main/docs/native-engine-migration.md) for configuration and native build requirements.
 
 `request` writes `jsonrpc` and `id` itself. A backend reply must be a JSON-RPC 2.0 response whose `id` matches the request; anything else rejects as a transport fault, not a `NativeRpcError`.
 
@@ -58,7 +58,7 @@ With an injected `backend`, the backend owns its chain ID. When `chainId` or `co
 | ------------ | ---------------------------------------- | --------------------------------------------------------------------------------- |
 | `request`    | `{ method, params? }`                    | Before each `request()` dispatch.                                                 |
 | `response`   | `{ request, result }`                    | After each successful `request()`.                                                |
-| `block`      | `eth_getBlockByNumber` result            | For each block mined after the listener subscribed.                               |
+| `block`      | `eth_getBlockByNumber` result            | Newly observed blocks, subject to the polling limits below.                       |
 | `consoleLog` | `{ message, signature, calldata, args }` | For each decoded Solidity `console.log` call. Requires `consoleLog`.              |
 | `error`      | the thrown value                         | When observer work fails. See below.                                              |
 | `close`      | none                                     | Once, when the engine closes or initialization fails. Listeners are then removed. |
@@ -66,6 +66,8 @@ With an injected `backend`, the backend owns its chain ID. When `chainId` or `co
 Listeners are observers. A throwing listener, a throwing `consoleLog` handler, a failed console log drain and a failed block fetch never replace an RPC result and never mask a revert error. The failure is emitted as an `error` event, and dropped when there is no `error` listener. A listener or `consoleLog` handler that returns a rejecting promise is reported the same way and never causes an unhandled rejection. `request` and `response` listeners receive copies of the payload: mutating one changes neither the dispatched request nor the caller's result.
 
 A backend response must be JSON-RPC 2.0 with exactly one of `result` and `error`, and `error` must be an object with an integer `code` and a string `message`. Anything else rejects the request as a transport fault instead of a `NativeRpcError`.
+
+The first `block` listener records the current head before queued requests reach the backend. Block events track changes in height. A raw `rpc` batch is polled after the whole batch finishes. If one batch reverts and mines, replacement blocks at or below the previously observed head are missed. Send `evm_revert` and `evm_mine` separately to observe those blocks.
 
 While a `block` listener is subscribed, the engine polls every 50 ms and runs at most one poll at a time. A block that the backend reports as `null` is retried by the next poll. When more than 64 blocks appear between two polls, only the tip block is emitted.
 
@@ -82,7 +84,7 @@ engine.events.on('consoleLog', ({ message, signature, calldata, args }) => {
 engine.events.on('error', (error) => console.error('observer failed', error))
 ```
 
-The engine drains captured calls with `tevm_drainConsoleLogs` after `eth_call`, `eth_estimateGas`, `eth_sendTransaction` and `eth_sendRawTransaction`, through both `request` and `rpc`, and also after a reverted call. Messages follow Node's `util.format`: `%s`, `%d`, `%i`, `%f`, `%o` and `%%`. A backend without `tevm_drainConsoleLogs` produces no messages.
+The engine drains captured calls with `tevm_drainConsoleLogs` after `eth_call`, `eth_estimateGas`, `eth_sendTransaction`, `eth_sendRawTransaction`, `eth_simulateV1`, `evm_mine`, `anvil_mine` and `hardhat_mine`, through both `request` and `rpc`, and also after a reverted call. Messages follow Node's `util.format`: `%s`, `%d`, `%i`, `%f`, `%o` and `%%`. A backend without `tevm_drainConsoleLogs` produces no messages.
 
 ## Browsers and WASM
 
