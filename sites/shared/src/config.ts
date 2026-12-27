@@ -123,7 +123,9 @@ export const createDocsConfig = ({ siteId, description, sidebar, topNav }: Creat
 			...topNav,
 			{
 				text: 'All docs',
-				items: docsSites.map(({ label, url }) => ({ text: label, link: url })),
+				items: docsSites
+					.filter(({ status }) => status === 'live')
+					.map(({ label, url }) => ({ text: label, link: url })),
 			},
 		],
 		sidebar,
