@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { verifyQuickstart } from './verify-npm-quickstart.mjs'
@@ -101,20 +103,46 @@ test('a missing export, changed behavior or invalid JavaScript fails even after 
 	}
 })
 
-test('executes the documented import and ignores the workspace-only examples', () => {
+test('rejects unreviewed code before installation and ignores the workspace-only examples', () => {
 	const broken = guide.replace("from 'tevm'", "from 'tevm-missing'")
-	assert.throws(() => verifyQuickstart(broken, installFixtures), /ERR_MODULE_NOT_FOUND/)
+	assert.throws(() => verifyQuickstart(broken, () => assert.fail('unexpected install')), /Expected reviewed program/)
 	const workspace = `${guide}\n## Workspace example\n\`\`\`js\nbad code!\n\`\`\``
 	verifyQuickstart(workspace, installFixtures)
 })
 
-const bareInstall = /\b(?:npm|pnpm|yarn|bun)[ \t]+(?:i|install|add)\b[^\n`;&|]*[ \t]['"]?tevm['"]?(?=[ \t\n`;&|]|$)/
+test('the direct command fails on an invalid example without touching the registry', () => {
+	const dir = mkdtempSync(join(tmpdir(), 'check-tevm-entry-'))
+	try {
+		const script = join(dir, 'scripts', 'check.mjs')
+		const docs = join(dir, 'docs/node/src/content/docs/start')
+		mkdirSync(join(dir, 'scripts'))
+		mkdirSync(docs, { recursive: true })
+		writeFileSync(script, readFileSync(new URL('./verify-npm-quickstart.mjs', import.meta.url)))
+		writeFileSync(join(docs, 'quickstart.mdx'), '# Missing example')
+		const child = spawnSync(process.execPath, [script], { cwd: dir, encoding: 'utf8', timeout: 5000 })
+		assert.equal(child.status, 1)
+		assert.match(child.stderr, /Expected one standalone npm example/)
+	} finally {
+		rmSync(dir, { recursive: true, force: true })
+	}
+})
+
+const floatingInstall =
+	/\b(?:npm|pnpm|yarn|bun)[ \t]+(?:i|install|add)\b[^\n`;&|]*[ \t]['"]?tevm(?:@(?!\d+\.\d+\.\d+(?:-[\w.-]+)?['"]?(?:[\s`;&|]|$))[^\s`;&|'"]*)?['"]?(?=[\s`;&|]|$)/
 
 test('rejects bare tevm installs without flagging external plugins', () => {
 	for (const command of ['npm install tevm viem', 'pnpm add -D tevm', 'yarn add viem tevm', 'bun add "tevm"']) {
-		assert.match(command, bareInstall)
+		assert.match(command, floatingInstall)
 	}
-	assert.doesNotMatch('pnpm add -D vite @tevm/vite-plugin@rc @tevm/ts-plugin@rc', bareInstall)
+	assert.doesNotMatch('pnpm add -D vite @tevm/vite-plugin@rc @tevm/ts-plugin@rc', floatingInstall)
+})
+
+test('rejects floating tags and ranges while permitting exact pins', () => {
+	for (const command of ['npm i tevm@latest', 'pnpm add -D tevm@next', 'yarn add tevm@rc', 'bun add "tevm@^1.0.0"']) {
+		assert.match(command, floatingInstall)
+	}
+	assert.doesNotMatch('npm i tevm@1.0.0-next.149 viem', floatingInstall)
+	assert.doesNotMatch('pnpm add "tevm@2.0.0"', floatingInstall)
 })
 
 test('onboarding pages direct npm users to the pinned example', () => {
@@ -126,7 +154,7 @@ test('onboarding pages direct npm users to the pinned example', () => {
 	}
 	for (const page of pages) {
 		const content = readFileSync(new URL(page, root), 'utf8').replace(/\\\r?\n/g, ' ')
-		assert.doesNotMatch(content, bareInstall, page)
+		assert.doesNotMatch(content, floatingInstall, page)
 		if (!page.endsWith('/quickstart.mdx') && !page.endsWith('/browsers-and-wasm.mdx')) {
 			assert.match(content, /quickstart(?:\.mdx|\/)#standalone-npm-example/, page)
 		}

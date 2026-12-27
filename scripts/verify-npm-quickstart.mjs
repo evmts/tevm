@@ -3,9 +3,16 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 // Only the standalone registry check belongs here. The 2.x tutorial below it
 // requires a built workspace and runs separately from released-package checks.
+// The offline lane must never execute arbitrary Markdown content. Review
+// edits to the standalone program here alongside the guide.
+const reviewedProgram = `import { createMemoryClient } from 'tevm'
+
+const client = createMemoryClient()
+console.log(await client.getBlockNumber())`
 const installArgs = ['install', '--ignore-scripts', '--no-audit', '--no-fund']
 
 function loadExample(guide) {
@@ -19,6 +26,7 @@ function loadExample(guide) {
 		'Expected the manifest, code and commands',
 	)
 	assert.equal(blocks[2][2], `npm ${installArgs.join(' ')}\nnode npm-start.mjs`, 'Expected the checked npm commands')
+	assert.equal(blocks[1][2], reviewedProgram, 'Expected reviewed program')
 	const manifest = JSON.parse(blocks[0][2])
 	assert.deepEqual(Object.keys(manifest.dependencies).sort(), ['tevm', 'viem'])
 	for (const [name, version] of Object.entries(manifest.dependencies)) {
@@ -65,7 +73,7 @@ export function verifyQuickstart(guide, install = installFromRegistry) {
 	}
 }
 
-if (import.meta.main) {
+if (import.meta.main ?? (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url)) {
 	const url = new URL('../docs/node/src/content/docs/start/quickstart.mdx', import.meta.url)
 	const { tevm, viem } = verifyQuickstart(readFileSync(url, 'utf8'))
 	console.log(`Verified npm quickstart with tevm@${tevm} and viem@${viem}, initial block 0n`)

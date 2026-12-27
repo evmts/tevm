@@ -218,7 +218,9 @@ Note: `bun test` invokes Bun's test runner instead of [Vitest](https://vitest.de
 
 Run `node scripts/verify-npm-quickstart.mjs` from a trusted checkout in a disposable environment with public npm access and no credentials. It installs the [documented example](docs/node/src/content/docs/start/quickstart.mdx#standalone-npm-example) outside the workspace with install scripts disabled. It checks the exact installed versions, imports the facade, reads the initial block height and removes the temporary project. A nonzero exit means the install, version check or example failed. If an import fails, rerun the documented steps in an empty directory and inspect the dependency tree with `npm ls` before changing a pin.
 
-The offline `//scripts:npmQuickstartTest` uses package fixtures and rejects bare TEVM installs in the READMEs and onboarding pages. The pre-push suite `//:externalIntegrationTests` runs `//scripts:npmQuickstartLive` with network access and no declared secrets. Run `pnpm exec smthrs target //scripts:npmQuickstartLive --no-cache` on its own after changing pins or publishing a release. The separate archive checks in `scripts/factory/verify-publish-smoke.mjs` validate workspace candidates before publication.
+The offline `//scripts:npmQuickstartTest` uses package fixtures and rejects bare installs and floating tags in the READMEs and onboarding pages. It checks the standalone program against the reviewed source in the verifier before running it. Update both copies together.
+
+The external integration suite includes `//scripts:npmQuickstartLive` with network access and no declared secrets. The default Git hook can reuse a cached success. Before release and after changing pins, run `pnpm exec smthrs target //scripts:npmQuickstartLive --no-cache` or the direct Node command above for a fresh registry result. The separate archive checks in `scripts/factory/verify-publish-smoke.mjs` validate workspace candidates before publication.
 
 ## Running linter
 
