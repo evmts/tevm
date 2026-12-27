@@ -379,7 +379,41 @@ describe('tevmSimulate edge cases', () => {
 		})
 		const result = await tevmSimulate(client, { calls: [{ from: owner, to: recipient }], trace: false })
 		expect(result.calls[0]!.logs).toEqual([event])
+		expect(result.calls[0]!.rawLogs).toEqual(logs)
 		expect(result.assetChanges).toEqual([{ type: 'native', from: owner, to: recipient, amount: 5n }])
+	})
+
+	it('keeps V1 events with additional topics at the native pseudo-address', async () => {
+		const address = getAddress('0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee')
+		const event = {
+			address,
+			topics: [
+				'0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
+				pad(owner),
+				pad(recipient),
+				toHex(8n, { size: 32 }),
+			],
+			data: toHex(5n, { size: 32 }),
+		}
+		const client = intercept({
+			eth_simulateV1: async () => [{ calls: [{ status: '0x1', gasUsed: '0x5208', returnData: '0x', logs: [event] }] }],
+		})
+		const result = await tevmSimulate(client, { calls: [{ from: owner, to: recipient }], trace: false })
+		expect(result.calls[0]!.logs).toEqual([event])
+		expect(result.calls[0]!.rawLogs).toBeUndefined()
+		expect(result.assetChanges).not.toContainEqual(expect.objectContaining({ type: 'native' }))
+	})
+
+	it.each([1, 2])('preserves V1 logs with non-address data in topic %i', async (index) => {
+		const topics = ['0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef', pad(owner), pad(recipient)]
+		topics[index] = toHex(1n << 160n, { size: 32 })
+		const event = { address: `0x${'ee'.repeat(20)}`, topics, data: toHex(5n, { size: 32 }) }
+		const client = intercept({
+			eth_simulateV1: async () => [{ calls: [{ status: '0x1', gasUsed: '0x5208', returnData: '0x', logs: [event] }] }],
+		})
+		const result = await tevmSimulate(client, { calls: [{ from: owner, to: recipient }], trace: false })
+		expect(result.calls[0]!.logs).toEqual([event])
+		expect(result.assetChanges).toEqual([])
 	})
 
 	it('keeps real receipt events even at the V1 pseudo-address', async () => {

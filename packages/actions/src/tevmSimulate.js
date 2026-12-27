@@ -139,7 +139,8 @@ export async function tevmSimulate(client, params) {
 		if (!call) throw new Error('Unexpected simulation result')
 		const { logs, changes } = extractAssetChanges(call, outcome, traceTransfers)
 		for (const change of changes) assetChanges.push(change)
-		return toCallResult(params.calls[index] ?? {}, { ...outcome, logs })
+		const result = toCallResult(params.calls[index] ?? {}, { ...outcome, logs })
+		return logs.length === outcome.logs.length ? result : { ...result, rawLogs: outcome.logs }
 	})
 	const stateDiff = calls.map((call) => call.stateDiff)
 	const callTrace = calls.map((call) => call.callTrace)

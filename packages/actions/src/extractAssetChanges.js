@@ -1,5 +1,6 @@
 import { getAddress, hexToBigInt, slice } from 'viem'
 
+const addressTopic = /^0x0{24}[0-9a-fA-F]{40}$/
 const transferTopic = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef'
 /** Pseudo-address of native value transfer logs emitted by `eth_simulateV1` with `traceTransfers`. */
 const nativeLogAddress = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
@@ -13,10 +14,10 @@ const nativeLogAddress = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
 function fromTransferLog({ address, topics, data }, traceTransfers) {
 	const [topic, fromTopic, toTopic, idTopic] = topics
 	if (topic?.toLowerCase() !== transferTopic || fromTopic === undefined || toTopic === undefined) return undefined
+	if (!addressTopic.test(fromTopic) || !addressTopic.test(toTopic)) return undefined
 	const from = getAddress(slice(fromTopic, 12))
 	const to = getAddress(slice(toTopic, 12))
-	if (traceTransfers && address.toLowerCase() === nativeLogAddress) {
-		if (data.length < 66) return undefined
+	if (traceTransfers && address.toLowerCase() === nativeLogAddress && topics.length === 3 && data.length === 66) {
 		return { type: 'native', from, to, amount: hexToBigInt(slice(data, 0, 32)) }
 	}
 	if (idTopic !== undefined)
