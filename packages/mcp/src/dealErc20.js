@@ -4,7 +4,8 @@ import { rpc } from './rpc.js'
 
 const balanceOfAbi = parseAbi(['function balanceOf(address) view returns (uint256)'])
 const maxUint256 = 2n ** 256n - 1n
-const probeSlots = 20
+// Match the 0 through 20 range in @tevm/actions erc20BalanceSlotCandidates.
+const probeSlots = 21
 
 /**
  * Computes a mapping entry's storage key for Solidity (`keccak(key . slot)`) or Vyper (`keccak(slot . key)`).

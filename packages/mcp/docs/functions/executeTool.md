@@ -8,8 +8,6 @@
 
 > **executeTool**(`name`, `input`, `sessions`, `options?`): `Promise`\<`unknown`\>
 
-Defined in: packages/mcp/src/executeTool.js:48
-
 Executes one validated Tevm MCP tool against an isolated session manager.
 
 ## Parameters
@@ -18,13 +16,14 @@ Executes one validated Tevm MCP tool against an isolated session manager.
 | ------ | ------ | ------ |
 | `name` | `string` | MCP tool name. |
 | `input` | `unknown` | Untrusted MCP tool arguments. |
-| `sessions` | \{ `close`: (`handle`) => `Promise`\<`boolean`\>; `closeAll`: () => `Promise`\<`void`\>; `createFork`: (`input`) => `Promise`\<\{ `blockNumber`: `bigint`; `chainId`: `number`; `expiresAt`: `string`; `handle`: `string`; \}\>; `createLocal`: () => `Promise`\<\{ `blockNumber`: `bigint`; `chainId`: `number`; `expiresAt`: `string`; `handle`: `string`; \}\>; `get`: (`handle`) => `MemoryClient`; `size`: () => `number`; \} | Session manager. |
+| `sessions` | \{ `close`: (`handle`) => `Promise`\<`boolean`\>; `closeAll`: () => `Promise`\<`void`\>; `createFork`: (`input`) => `Promise`\<\{ `blockNumber`: `bigint`; `chainId`: `number`; `expiresAt`: `string`; `handle`: `string`; \}\>; `createLocal`: () => `Promise`\<\{ `blockNumber`: `bigint`; `chainId`: `number`; `expiresAt`: `string`; `handle`: `string`; \}\>; `get`: (`handle`) => `MemoryClient`; `size`: () => `number`; `withSession`: \<`T`\>(`handle`, `work`) => `Promise`\<`T`\>; \} | Session manager. |
 | `sessions.close` | (`handle`) => `Promise`\<`boolean`\> | - |
 | `sessions.closeAll` | () => `Promise`\<`void`\> | - |
 | `sessions.createFork` | (`input`) => `Promise`\<\{ `blockNumber`: `bigint`; `chainId`: `number`; `expiresAt`: `string`; `handle`: `string`; \}\> | - |
 | `sessions.createLocal` | () => `Promise`\<\{ `blockNumber`: `bigint`; `chainId`: `number`; `expiresAt`: `string`; `handle`: `string`; \}\> | - |
 | `sessions.get` | (`handle`) => `MemoryClient` | - |
 | `sessions.size` | () => `number` | - |
+| `sessions.withSession` | \<`T`\>(`handle`, `work`) => `Promise`\<`T`\> | - |
 | `options?` | `ToolOptions` | Server policy. `allowedProjectRoots` bounds `projectRoot` and defaults to `[process.cwd()]`. |
 
 ## Returns

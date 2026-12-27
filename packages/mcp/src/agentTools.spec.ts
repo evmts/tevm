@@ -125,6 +125,7 @@ describe('agent EVM tools', () => {
 	})
 
 	it('probes Solidity and Vyper mapping layouts when the access list is unavailable', async () => {
+		const boundary = await deploy('LastSlotToken')
 		const engine = sessions.get(session).transport.tevm
 		const native = engine.request.bind(engine)
 		const spy = vi
@@ -138,7 +139,9 @@ describe('agent EVM tools', () => {
 			sessions,
 		)
 		const padded: any = await executeTool('evm_deal_erc20', { session, token, holder: bob, amount: '8' }, sessions)
+		const last = await executeTool('evm_deal_erc20', { session, token: boundary, holder: bob, amount: '7' }, sessions)
 		spy.mockRestore()
+		expect(last).toMatchObject({ method: 'probe', mappingSlot: '20', layout: 'solidity', balance: '7' })
 		expect(dealt).toMatchObject({ method: 'probe', mappingSlot: '5', layout: 'vyper', balance: '9' })
 		expect(padded).toMatchObject({ method: 'probe', mappingSlot: '3', layout: 'solidity', balance: '8' })
 		await expect(
