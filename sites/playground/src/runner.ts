@@ -1,5 +1,5 @@
 /**
- * Executes the TypeScript pane's code against the real tevm + viem modules
+ * Executes the TypeScript pane's code against the real viem modules
  * bundled into this page. Import statements are resolved against a static
  * module map (this is a playground, not a bundler), then the remaining body
  * runs as an async function with console output captured.
@@ -29,63 +29,51 @@ const stringify = (v: unknown): string => {
 	}
 }
 
-const IMPORT_RE = /^import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"];?\s*$/gm
-
 export async function runCode(code: string, onLine: (line: RunLine) => void, timeoutMs = 90_000): Promise<void> {
+	// The compiler is large. Download it only when the user first presses Run.
+	const { compile } = await import('./compile')
+	const { js, imports } = compile(code)
 	const names: string[] = []
 	const values: unknown[] = []
-	const body = code.replace(IMPORT_RE, (_m, imports: string, mod: string) => {
+	for (const { module: mod, name, alias } of imports) {
 		const source = moduleMap[mod]
 		if (!source)
 			throw new Error(`This playground can only import from: ${Object.keys(moduleMap).join(', ')} (got '${mod}')`)
-		for (const part of imports.split(',')) {
-			const spec = part.trim()
-			if (!spec) continue
-			const [orig, alias] = spec.split(/\s+as\s+/).map((s) => s.trim())
-			if (!(orig in source)) throw new Error(`'${orig}' is not exported by '${mod}'`)
-			names.push(alias ?? orig)
-			values.push(source[orig])
+		if (!(name in source)) throw new Error(`'${name}' is not exported by '${mod}'`)
+		names.push(alias)
+		values.push(source[name])
+	}
+
+	// Keep output local to this invocation. Timed-out work can continue in the page.
+	let active = true
+	const capture =
+		(kind: RunLine['kind'], method: 'log' | 'error' | 'warn') =>
+		(...args: unknown[]) => {
+			console[method](...args)
+			if (active) onLine({ kind, text: args.map(stringify).join(' ') })
 		}
-		return ''
+	const localConsole = Object.assign(Object.create(console), {
+		log: capture('log', 'log'),
+		error: capture('error', 'error'),
+		warn: capture('info', 'warn'),
 	})
-
-	// Strip the TypeScript-only syntax used by the complete examples so the
-	// body can execute as JavaScript without shipping a second compiler.
-	const js = body.replace(/([\w)\]])!(?=[.,)\s;[])/g, '$1').replace(/\s+as\s+const\b/g, '')
-
-	const capture = { log: console.log, error: console.error, warn: console.warn }
-	console.log = (...a: unknown[]) => {
-		capture.log(...a)
-		onLine({ kind: 'log', text: a.map(stringify).join(' ') })
-	}
-	console.error = (...a: unknown[]) => {
-		capture.error(...a)
-		onLine({ kind: 'error', text: a.map(stringify).join(' ') })
-	}
-	console.warn = (...a: unknown[]) => {
-		capture.warn(...a)
-		onLine({ kind: 'info', text: a.map(stringify).join(' ') })
-	}
-
+	let timer: ReturnType<typeof setTimeout> | undefined
 	try {
-		const fn = new Function(...names, `return (async () => {\n${js}\n})()`)
+		const fn = new Function(...names, 'console', `return (async () => {\n${js}\n})()`)
 		await Promise.race([
-			fn(...values),
-			new Promise((_r, reject) =>
-				setTimeout(
-					() =>
-						reject(
-							new Error(
-								`Timed out after ${timeoutMs / 1000}s. If this example forks mainnet, the public RPC may be rate-limiting — try again or swap in your own RPC_URL.`,
-							),
+			fn(...values, localConsole),
+			new Promise((_resolve, reject) => {
+				timer = setTimeout(() => {
+					reject(
+						new Error(
+							`Timed out after ${timeoutMs / 1000}s. Code may still be running and sending requests. Check your local ZEVM server before retrying.`,
 						),
-					timeoutMs,
-				),
-			),
+					)
+				}, timeoutMs)
+			}),
 		])
 	} finally {
-		console.log = capture.log
-		console.error = capture.error
-		console.warn = capture.warn
+		active = false
+		clearTimeout(timer)
 	}
 }
