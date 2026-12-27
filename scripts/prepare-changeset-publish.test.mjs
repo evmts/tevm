@@ -28,6 +28,7 @@ import {
 	runPublishPrep,
 	satisfiesRange,
 	validateChangesetLockstep,
+	verifyExternalRegistryAvailability,
 } from './prepare-changeset-publish.mjs'
 import { verifyRegistryIntegrity } from './publish-registry-integrity.mjs'
 
@@ -189,6 +190,48 @@ function createFixtureWorkspace({ viemVersion = '2.58.4' } = {}) {
 		cleanup: () => rmSync(parent, { recursive: true, force: true }),
 	}
 }
+
+describe('registry lookup cache', () => {
+	const rewrites = ['first', 'second'].map((pkgName) => ({
+		pkgName,
+		depName: 'external',
+		from: 'workspace:*',
+		to: '1.0.0',
+		targetVersion: '1.0.0',
+	}))
+
+	it('checks each requested range against one successful lookup', async () => {
+		let requests = 0
+		const errors = await verifyExternalRegistryAvailability([rewrites[0], { ...rewrites[1], to: '2.0.0' }], {
+			fetchImpl: async () => {
+				requests++
+				return Response.json({ versions: { '1.0.0': {} } })
+			},
+		})
+		assert.equal(requests, 1)
+		assert.deepEqual(errors, ['second: external@2.0.0 is not published on npm (available: 1.0.0)'])
+	})
+
+	for (const [label, expected] of [
+		['http', 'registry lookup for external failed with HTTP 503'],
+		['exception', 'registry lookup for external errored (offline)'],
+		['empty', 'external@1.0.0 is not published on npm (available: none)'],
+	]) {
+		it(`preserves the ${label} outcome for every dependent`, async () => {
+			let requests = 0
+			const errors = await verifyExternalRegistryAvailability(rewrites, {
+				fetchImpl: async () => {
+					requests++
+					if (label === 'exception') throw new Error('offline')
+					if (label === 'http') return new Response(null, { status: 503 })
+					return Response.json({ versions: {} })
+				},
+			})
+			assert.equal(requests, 1)
+			assert.deepEqual(errors, [`first: ${expected}`, `second: ${expected}`])
+		})
+	}
+})
 
 describe('helpers', () => {
 	it('parses pnpm-workspace.yaml patterns and excludes negations', () => {
