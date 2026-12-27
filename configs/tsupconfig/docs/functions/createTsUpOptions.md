@@ -6,40 +6,25 @@
 
 # Function: createTsUpOptions()
 
-> **createTsUpOptions**(`options`): `Options`
+> **createTsUpOptions**(`options?`): `Options`
 
-Defined in: [createTsupOptions.js:14](https://github.com/evmts/tevm/blob/main/configs/tsupconfig/src/createTsupOptions.js#L14)
+Defined in: [createTsupOptions.js:17](https://github.com/evmts/tevm/blob/main/configs/tsupconfig/src/createTsupOptions.js#L17)
 
-Creates tsup options from params
+Creates tsup options for the current package and forwards extra options such as `external` and `noExternal`.
+Choose the `js` (default), `browser`, or `node` preset with `target`.
 
 ## Parameters
 
-### options
-
-#### entry?
-
-`string`[] = `...`
-
-entry points Defaults to src/index.js
-
-#### format?
-
-(`"cjs"` \| `"esm"`)[] = `...`
-
-module format Defaults to cjs and esm
-
-#### outDir?
-
-`string` = `'dist'`
-
-output directory Defaults to dist
-
-#### target?
-
-`Target` = `'js'`
-
-environment to target Defaults to js
+| Parameter | Type | Description |
+| ------ | ------ | ------ |
+| `options?` | `Omit`\<`Options`, `"target"`\> & `object` | Defaults to bundling `src/index.js` into `dist/` in both CommonJS and ESM formats. |
 
 ## Returns
 
 `Options`
+
+The preset with the caller's overrides.
+
+## Throws
+
+If the target is not a supported preset name.
