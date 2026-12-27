@@ -30,10 +30,17 @@ export type AssetChange = {
 export type SimulateCallResult = {
 	success: boolean
 	returnData: Hex
-	/** Decoded return value when the call supplied `abi` and `functionName`. */
+	/** Decoded return value when the supplied ABI matches the return bytes. Otherwise read `returnData`. */
 	result?: unknown
 	gasUsed: bigint
+	/** Events after excluding V1 native transfer markers by address and event shape. */
 	logs: SimulateLog[]
+	/**
+	 * Original event list in backend order when a V1 transfer marker was filtered.
+	 * A contract at the reserved address can emit an indistinguishable event.
+	 * Use `rawLogs ?? logs` to preserve every log without guessing its origin.
+	 */
+	rawLogs?: SimulateLog[]
 	error?: SimulateRevert
 	/** `prestateTracer` output with `diffMode: true`, or `null` when the backend cannot trace. */
 	stateDiff: JsonValue | null
