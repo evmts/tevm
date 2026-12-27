@@ -75,12 +75,13 @@ const buildContract = (spec) => {
  * This function is the core of Tevm's contract interaction capabilities,
  * allowing for type-safe and easy-to-use contract interfaces.
  *
+ * @function
  * @type {import('./CreateContractFn.js').CreateContractFn}
  * @throws {InvalidParamsError} If neither humanReadableAbi nor abi is provided.
  *
  * @example
  * ```typescript
- * import { createContract } from 'tevm/contract'
+ * import { createContract } from '@tevm/contract'
  *
  * const contract = createContract({
  *   name: 'ERC20',
@@ -88,7 +89,7 @@ const buildContract = (spec) => {
  *     'function balanceOf(address account) view returns (uint256)',
  *     'function transfer(address to, uint256 amount) returns (bool)',
  *     'event Transfer(address indexed from, address indexed to, uint256 value)'
- *   ],
+ *   ] as const,
  *   address: '0x6B175474E89094C44Da98b954EedeAC495271d0F'
  * })
  * ```
