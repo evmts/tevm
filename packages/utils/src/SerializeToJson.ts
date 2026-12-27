@@ -38,14 +38,30 @@ export type BigIntToHex<T> = T extends bigint ? Hex : T
 export type SetToHex<T> = T extends Set<unknown> ? Hex : T
 
 /**
- * A helper type that converts a widened JSON-serializable value to a JSON-serializable value.
- * It replaces bigint with hex strings and sets with arrays of serialized elements.
+ * Converts data records (including interfaces) and arrays recursively.
+ * Bigints become hex strings and sets of supported primitives become readonly arrays.
+ * Data interfaces need no string index signature. Property modifiers are preserved.
+ * Functions and instances with methods, such as Date, keep their original type.
+ *
+ * @example
+ * ```ts
+ * import type { SerializeToJson } from '@tevm/utils'
+ *
+ * interface Receipt {
+ *   readonly gasUsed: bigint
+ * }
+ * const receipt: SerializeToJson<Receipt> = { gasUsed: '0x5208' }
+ * ```
  */
 export type SerializeToJson<T> =
 	T extends JsonSerializableSet<infer S>
 		? ReadonlyArray<SerializeToJson<S>>
-		: T extends JsonSerializableObject
-			? { [P in keyof T]: SerializeToJson<T[P]> }
-			: T extends JsonSerializableArray
-				? SerializeToJson<T[number]>[]
-				: BigIntToHex<SetToHex<T>>
+		: T extends JsonSerializableArray
+			? SerializeToJson<T[number]>[]
+			: T extends ReadonlyArray<unknown>
+				? { [P in keyof T]: SerializeToJson<T[P]> }
+				: T extends object
+					? Extract<T | T[keyof T], (...args: never[]) => unknown> extends never
+						? { [P in keyof T]: SerializeToJson<T[P]> }
+						: SetToHex<T>
+					: BigIntToHex<T>
