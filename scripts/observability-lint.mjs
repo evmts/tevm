@@ -51,6 +51,28 @@ function collectPackageTs(dir, out = []) {
   add("smithers_cache_hygiene", failures);
 }
 
+// Inspect only the workflow's top-level "on" field. Job names and event filters can also contain pull_request.
+function hasPullRequestTrigger(content) {
+  const lines = content.split(/\r?\n/).map((line) => line.replace(/(^|\s)#.*$/, "").trimEnd());
+  const header = /^(?:on|'on'|"on")\s*:\s*/;
+  const start = lines.findIndex((line) => header.test(line));
+  if (start < 0) return false;
+  const value = lines[start].replace(header, "");
+  const children = [];
+  for (const line of lines.slice(start + 1)) {
+    if (!line) continue;
+    if (!/^(?:\s|-\s)/.test(line)) break;
+    children.push(line);
+  }
+  const flow = [value, ...children].join(" ").trimStart();
+  if (flow.startsWith("[")) return /[[,]\s*["']?pull_request(?:_target)?["']?\s*[,\]]/.test(flow);
+  if (flow.startsWith("{")) return /[{,]\s*["']?pull_request(?:_target)?["']?\s*:/.test(flow);
+  const event = /^(?:-\s+)?["']?pull_request(?:_target)?["']?\s*(?::|$)/;
+  if (value) return event.test(value);
+  const indent = children[0]?.search(/\S/);
+  return children.some((line) => line.search(/\S/) === indent && event.test(line.trimStart()));
+}
+
 // 3. Hand-written PR workflow hygiene (never touch .github/PACKAGE.ts generated workflows)
 {
   const failures = [];
@@ -60,7 +82,7 @@ function collectPackageTs(dir, out = []) {
       if (!f.startsWith("claude") && !f.startsWith("factory-")) continue;
       if (!f.endsWith(".yml") && !f.endsWith(".yaml")) continue;
       const content = fs.readFileSync(path.join(wfDir, f), "utf8");
-      if (/^\s*pull_request(?:_target)?:/m.test(content)) {
+      if (hasPullRequestTrigger(content)) {
         const concMatch = /^concurrency:\s*\n((?:[ \t]+.*\n?)*)/m.exec(content);
         if (!concMatch) {
           failures.push(`.github/workflows/${f}: hand-written PR workflow missing concurrency group`);
@@ -81,7 +103,7 @@ function collectPackageTs(dir, out = []) {
     if (!fs.existsSync(docPath)) continue;
     const text = fs.readFileSync(docPath, "utf8");
     const refs = new Set();
-    for (const m of text.matchAll(/\b((?:scripts|evals)\/[A-Za-z0-9_.\-/]+\.(?:sh|mjs|ts|py|js))\b/g)) {
+    for (const m of text.matchAll(/(?<![\w./@:-])(?:\.\/)?((?:[\w-][\w.-]*\/)*(?:scripts|evals)\/[\w./-]+\.(?:sh|mjs|ts|py|js))\b/g)) {
       refs.add(m[1]);
     }
     for (const rel of refs) {

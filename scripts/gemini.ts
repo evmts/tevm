@@ -1,9 +1,9 @@
-import { readdirSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import 'dotenv/config'
-import { GeminiClient } from './lib/GeminiClient'
 import { getResourceFiles, getZigFiles } from './lib/fileUtils'
+import { GeminiClient } from './lib/GeminiClient'
+import { listPromptFiles } from './lib/promptFiles.mjs'
 
 interface ResourceConfig {
 	name: string
@@ -167,7 +167,7 @@ async function processPromptFile(
 	}
 
 	// Write the enhanced prompt
-	const enhancedFile = promptFile.replace('.md', '-enhanced.md')
+	const enhancedFile = promptFile.replace(/\.md$/, '-enhanced.md')
 	await writeFile(enhancedFile, enhancedParts.join('\n\n'))
 
 	console.log(`  📝 Enhanced prompt saved to: ${enhancedFile}`)
@@ -180,13 +180,11 @@ async function processPromptFile(
 async function main() {
 	console.log('🚀 Starting automated prompt enhancement...')
 
-	// Get all prompt files
-	const promptsDir = join(process.cwd(), 'src/evm/prompts')
-	const promptFiles = readdirSync(promptsDir)
-		.filter((file) => file.endsWith('.md'))
-		.map((file) => join(promptsDir, file))
+	const promptFiles = listPromptFiles(join(process.cwd(), 'src/evm/prompts'))
 
 	console.log(`📋 Found ${promptFiles.length} prompt files to process`)
+
+	if (!promptFiles.length) return
 
 	// Extract all code once before processing prompts
 	console.log('\n📦 Pre-extracting all codebase content...')

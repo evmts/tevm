@@ -1,32 +1,37 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-// Directory to scan (current directory in this case)
-const directory = process.cwd()
+// Shell targets start at the repository root. Only rewrite an explicitly selected source directory.
+const target = process.argv[2]
+if (!target || process.argv.length !== 3) throw new Error('Usage: bun scripts/createBarrelFiles.ts <source-directory>')
+const directory = fs.realpathSync(target)
+if (directory === path.resolve(import.meta.dirname, '..'))
+	throw new Error('Choose a source directory below the repository root')
 
-if (fs.existsSync(path.join(directory, 'index.js'))) {
-	fs.rmSync(path.join(directory, 'index.js'), { force: true })
-} else if (fs.existsSync(path.join(directory, 'index.ts'))) {
-	fs.rmSync(path.join(directory, 'index.ts'), { force: true })
+const runtime = new Set<string>()
+const modules = new Set<string>()
+for (const file of fs.readdirSync(directory, { withFileTypes: true })) {
+	if (!file.isFile() || !/\.[jt]s$/.test(file.name)) continue
+	const name = file.name.replace(/(\.d)?\.ts$|\.js$/, '')
+	if (name === 'index' || /\.(spec|test|bench)\./.test(file.name)) continue
+	modules.add(name)
+	if (file.name.endsWith('.js')) runtime.add(name)
 }
 
-fs.writeFileSync(path.join(directory, 'index.js'), '', 'utf8')
-fs.writeFileSync(path.join(directory, 'index.ts'), '', 'utf8')
+if (!modules.size) throw new Error(`No source modules in ${directory}`)
 
-fs.readdir(directory, (err, files) => {
-	console.log(directory)
-	if (err) {
-		console.error('Error reading the directory:', err)
-		return
+// Node loads only JavaScript. TypeScript resolves a .js specifier to its corresponding .ts or .d.ts.
+const js: string[] = []
+const ts: string[] = []
+for (const name of [...modules].sort()) {
+	const specifier = JSON.stringify(`./${name}.js`)
+	if (runtime.has(name)) {
+		const line = `export * from ${specifier}\n`
+		js.push(line)
+		ts.push(line)
+	} else {
+		ts.push(`export type * from ${specifier}\n`)
 	}
-
-	files.forEach((file) => {
-		console.log(file)
-		if (file.includes('index')) return
-		if (file.includes('.spec.')) return
-		const base = file.replace(/\.js$/, '').replace(/\.ts$/, '')
-		fs.appendFileSync(path.join(directory, 'index.js'), `export * from './${base}.js';\n`, 'utf8')
-		fs.appendFileSync(path.join(directory, 'index.ts'), `export type * from './${base}.js';\n`, 'utf8')
-	})
-	console.log('Export statements added to index.ts and index.js')
-})
+}
+fs.writeFileSync(path.join(directory, 'index.js'), js.join(''))
+fs.writeFileSync(path.join(directory, 'index.ts'), ts.join(''))

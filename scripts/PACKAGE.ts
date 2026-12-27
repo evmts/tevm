@@ -82,13 +82,12 @@ const batchAddJsdoc = S.Shell.Diff({
 	changes: ['//packages/**/src/**'],
 })
 
-// createBarrelFiles.ts rewrites the index barrel of the directory it runs
-// in from the files present there.
+// The operator passes the source directory to regenerate at invocation.
 const createBarrelFiles = S.Shell.Diff({
 	bin: S.Mise.bin('bun'),
 	args: ['scripts/createBarrelFiles.ts'],
 	data: [packageSources, createBarrelFilesScript],
-	changes: ['**/index.js', '**/index.ts'],
+	changes: ['//packages/**/src/**/index.js', '//packages/**/src/**/index.ts'],
 })
 
 // updateBiomeConfig.ts regenerates the root biome config's ignore list
