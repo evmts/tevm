@@ -30,9 +30,10 @@ export type AssetChange = {
 export type SimulateCallResult = {
 	success: boolean
 	returnData: Hex
-	/** Decoded return value when the call supplied `abi` and `functionName`. */
+	/** Decoded return value when the supplied ABI matches the return bytes. Otherwise read `returnData`. */
 	result?: unknown
 	gasUsed: bigint
+	/** Contract events only. Synthetic native transfers appear in `assetChanges`. */
 	logs: SimulateLog[]
 	error?: SimulateRevert
 	/** `prestateTracer` output with `diffMode: true`, or `null` when the backend cannot trace. */

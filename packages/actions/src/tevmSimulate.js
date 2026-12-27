@@ -1,4 +1,15 @@
-import { decodeFunctionResult, encodeFunctionData, toHex } from 'viem'
+import {
+	AbiDecodingDataSizeInvalidError,
+	AbiDecodingDataSizeTooSmallError,
+	AbiDecodingSizeLimitExceededError,
+	AbiDecodingZeroDataError,
+	BaseError,
+	decodeFunctionResult,
+	encodeFunctionData,
+	IntegerOutOfRangeError,
+	InvalidBytesBooleanError,
+	toHex,
+} from 'viem'
 import { decodeSimulateRevert } from './decodeSimulateRevert.js'
 import { extractAssetChanges } from './extractAssetChanges.js'
 import { normalizeStateOverride } from './normalizeStateOverride.js'
@@ -46,9 +57,25 @@ function toCallResult({ abi, functionName, args }, { error, ...outcome }) {
 	if (error !== undefined) return { ...outcome, error: decodeSimulateRevert(error.message, error.data, abi) }
 	if (abi === undefined || functionName === undefined) return outcome
 	const parameters = { abi, functionName, args, data: outcome.returnData }
-	return {
-		...outcome,
-		result: decodeFunctionResult(/** @type {import('viem').DecodeFunctionResultParameters} */ (parameters)),
+	try {
+		return {
+			...outcome,
+			result: decodeFunctionResult(/** @type {import('viem').DecodeFunctionResultParameters} */ (parameters)),
+		}
+	} catch (cause) {
+		// Only recover from invalid output bytes. Caller errors such as a missing function still throw.
+		if (
+			cause instanceof AbiDecodingZeroDataError ||
+			cause instanceof AbiDecodingDataSizeTooSmallError ||
+			cause instanceof AbiDecodingDataSizeInvalidError ||
+			cause instanceof AbiDecodingSizeLimitExceededError ||
+			cause instanceof InvalidBytesBooleanError ||
+			cause instanceof IntegerOutOfRangeError ||
+			// viem does not publicly export the cursor's bounds error.
+			(cause instanceof BaseError && cause.name === 'PositionOutOfBoundsError')
+		)
+			return outcome
+		throw cause
 	}
 }
 
@@ -57,7 +84,7 @@ function toCallResult({ abi, functionName, args }, { error, ...outcome }) {
  * @param {import('./TevmActions.js').RpcClient} client
  * @param {import('./SimulateOutcome.js').PreparedCall[]} calls
  * @param {import('./SimulateParams.js').SimulateParams} params
- * @returns {Promise<import('./SimulateOutcome.js').SimulateOutcome[]>}
+ * @returns {Promise<{outcomes: import('./SimulateOutcome.js').SimulateOutcome[], traceTransfers: boolean}>}
  */
 async function execute(client, calls, { blockTag: block = 'latest', stateOverride, trace = true }) {
 	const blockTag = /^0x[\da-fA-F]{1,63}$/.test(block) ? toHex(BigInt(block)) : block
@@ -65,16 +92,18 @@ async function execute(client, calls, { blockTag: block = 'latest', stateOverrid
 	const outcomes = await simulateWithSimulateV1(client, calls, blockTag, overrides)
 	if (outcomes === undefined) {
 		if (blockTag !== 'latest') throw new Error(`Simulating at block ${blockTag} requires eth_simulateV1`)
-		return simulateWithSnapshot(client, calls, overrides, trace)
+		return { outcomes: await simulateWithSnapshot(client, calls, overrides, trace), traceTransfers: false }
 	}
 	const [call] = calls
 	const [outcome] = outcomes
-	if (!trace || !call || !outcome || calls.length !== 1) return outcomes
-	return [{ ...outcome, ...(await traceSimulateCall(client, call, blockTag, overrides)) }]
+	if (trace && call && outcome && calls.length === 1)
+		outcomes[0] = { ...outcome, ...(await traceSimulateCall(client, call, blockTag, overrides)) }
+	return { outcomes, traceTransfers: true }
 }
 
 /**
  * Simulate ordered calls and report results, reverts, and transfers.
+ * Successful calls preserve their raw return data even when the ABI cannot decode it.
  * V1 supports single-call traces. Snapshot fallback requires exclusive node access.
  *
  * @example
@@ -102,17 +131,22 @@ export async function tevmSimulate(client, params) {
 		? /** @type {import('viem').Address[]} */ (await client.request({ method: 'eth_accounts' }))
 		: []
 	const prepared = params.calls.map((call) => prepareCall(call, accounts[0]))
-	const outcomes = await execute(client, prepared, params)
-	const calls = outcomes.map((outcome, index) => toCallResult(params.calls[index] ?? {}, outcome))
+	const { outcomes, traceTransfers } = await execute(client, prepared, params)
+	/** @type {import('./SimulateResult.js').AssetChange[]} */
+	const assetChanges = []
+	const calls = outcomes.map((outcome, index) => {
+		const call = prepared[index]
+		if (!call) throw new Error('Unexpected simulation result')
+		const { logs, changes } = extractAssetChanges(call, outcome, traceTransfers)
+		for (const change of changes) assetChanges.push(change)
+		return toCallResult(params.calls[index] ?? {}, { ...outcome, logs })
+	})
 	const stateDiff = calls.map((call) => call.stateDiff)
 	const callTrace = calls.map((call) => call.callTrace)
 	return {
 		success: calls.every((call) => call.success),
 		calls,
-		assetChanges: prepared.flatMap((call, index) => {
-			const outcome = outcomes[index]
-			return outcome ? extractAssetChanges(call, outcome) : []
-		}),
+		assetChanges,
 		stateDiff: stateDiff.some((trace) => trace !== null) ? stateDiff : null,
 		callTrace: callTrace.some((trace) => trace !== null) ? callTrace : null,
 		totalGasUsed: calls.reduce((total, call) => total + call.gasUsed, 0n),

@@ -86,7 +86,7 @@ describe('@tevm/actions', () => {
 	bench(
 		'tevmMine (1 block)',
 		async () => {
-			await tevmMine(engine, { blockCount: 1 })
+			await tevmMine(engine, { blocks: 1 })
 		},
 		benchOpts,
 	)

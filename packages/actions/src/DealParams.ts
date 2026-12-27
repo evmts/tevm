@@ -13,6 +13,7 @@ export type Erc20DealParams = {
 	amount: bigint
 	/**
 	 * Exact hex storage key or numeric Solidity mapping base slot. Omit to discover the key.
+	 * The balance must occupy the full word, even when the key is supplied.
 	 */
 	slot?: Hex | bigint | number
 }

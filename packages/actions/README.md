@@ -33,4 +33,6 @@ try {
 }
 ```
 
+If a successful call returns bytes that do not match the ABI, `returnData` preserves the raw bytes and `result` is absent. The remaining calls are still reported. Synthetic native transfers appear in `assetChanges` only. Each call's `logs` contains contract events.
+
 With `eth_simulateV1`, bundles run without persisting writes. Single calls can also include `debug_traceCall` output. A backend without `eth_simulateV1` uses the latest block and temporarily mines transactions inside a snapshot, so the caller needs exclusive use of the node until cleanup finishes. Full storage replacement with `state` requires `eth_simulateV1`; both paths support storage patches with `stateDiff`.

@@ -1,5 +1,5 @@
 import { createZevmEngine, type EngineRequest, type JsonValue, type ZevmEngine } from '@tevm/node'
-import { type Address, getAddress, type Hex, parseAbi, toHex } from 'viem'
+import { type Address, getAddress, type Hex, pad, parseAbi, toHex } from 'viem'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { bytecode } from '../fixtures/tokens.js'
 import type { RpcClient, SimulateParams } from './index.js'
@@ -25,7 +25,10 @@ let token: Address
 
 beforeEach(async () => {
 	engine = createZevmEngine()
-	;[owner, spender] = ((await engine.request({ method: 'eth_accounts' })) as Address[]).map((a) => getAddress(a))
+	const [first, second] = (await engine.request({ method: 'eth_accounts' })) as Address[]
+	if (!first || !second) throw new Error('Expected two accounts for simulation')
+	owner = getAddress(first)
+	spender = getAddress(second)
 	token = getAddress((await tevmDeploy(engine, { bytecode: bytecode.Token0 })).createdAddress as Address)
 })
 afterEach(async () => {
@@ -82,6 +85,20 @@ describe.each([
 		const result = await tevmSimulate(client(), { calls: [{ to: recipient, value: 5n }] })
 		expect(result.assetChanges).toEqual([{ type: 'native', from: owner, to: recipient, amount: 5n }])
 		expect(await engine.request({ method: 'eth_getBalance', params: [recipient, 'latest'] })).toBe('0x0')
+	})
+
+	it('keeps every call result when return data does not match the ABI outputs', async () => {
+		const result = await tevmSimulate(client(), {
+			calls: [
+				{ from: owner, to: recipient, abi, functionName: 'approve', args: [spender, 40n] },
+				{ from: owner, to: token, abi, functionName: 'transfer', args: [recipient, 25n] },
+			],
+		})
+		expect(result.success).toBe(true)
+		expect(result.calls[0]).toMatchObject({ success: true, returnData: '0x' })
+		expect(result.calls[0]).not.toHaveProperty('result')
+		expect(result.calls[1]!.result).toBe(true)
+		expect(result.assetChanges).toEqual([{ type: 'erc20', token, from: owner, to: recipient, amount: 25n }])
 	})
 
 	it('decodes Error(string), Panic(uint256) and custom ABI errors', async () => {
@@ -337,6 +354,68 @@ describe('tevmSimulate edge cases', () => {
 	it('reports a real EVM halt as a V1 call result', async () => {
 		const result = await tevmSimulate(engine, { calls: [{ to: token, gas: 21_001n }] })
 		expect(result.calls[0]).toMatchObject({ success: false, gasUsed: 21_001n, error: { message: 'out of gas' } })
+	})
+
+	it.each(['return data out of bounds', 'contract creation code storage out of gas'])(
+		'reports the EVM halt "%s" as a failed V1 call',
+		async (message) => {
+			const error = { code: -32015, message }
+			const client = intercept({ eth_simulateV1: async () => [{ calls: [{ status: '0x0', gasUsed: '0x0', error }] }] })
+			const result = await tevmSimulate(client, { calls: [{ to: recipient }], trace: false })
+			expect(result.calls[0]).toMatchObject({ success: false, gasUsed: 0n, error: { message, data: '0x' } })
+		},
+	)
+
+	it('reports synthetic native transfer logs only as asset changes', async () => {
+		const transfer = {
+			address: `0x${'ee'.repeat(20)}`,
+			topics: ['0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef', pad(owner), pad(recipient)],
+			data: toHex(5n, { size: 32 }),
+		}
+		const event = { address: token, topics: [toHex(1n, { size: 32 })], data: '0x' }
+		const logs = [transfer, event]
+		const client = intercept({
+			eth_simulateV1: async () => [{ calls: [{ status: '0x1', gasUsed: '0x5208', returnData: '0x', logs }] }],
+		})
+		const result = await tevmSimulate(client, { calls: [{ from: owner, to: recipient }], trace: false })
+		expect(result.calls[0]!.logs).toEqual([event])
+		expect(result.assetChanges).toEqual([{ type: 'native', from: owner, to: recipient, amount: 5n }])
+	})
+
+	it('keeps real receipt events even at the V1 pseudo-address', async () => {
+		const address = getAddress('0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee')
+		const event = {
+			address,
+			topics: ['0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef', pad(owner), pad(recipient)],
+			data: toHex(5n, { size: 32 }),
+		}
+		const client = intercept({
+			eth_simulateV1: methodNotFound,
+			eth_getTransactionReceipt: async () => ({ status: '0x1', gasUsed: '0x5208', logs: [event] }),
+		})
+		const result = await tevmSimulate(client, { calls: [{ from: owner, to: recipient }], trace: false })
+		expect(result.calls[0]!.logs).toEqual([event])
+		expect(result.assetChanges).toEqual([{ type: 'erc20', token: address, from: owner, to: recipient, amount: 5n }])
+	})
+
+	it.each([
+		{ output: 'bool', returnData: '0x01' },
+		{ output: 'bool', returnData: toHex(2n, { size: 32 }) },
+		{ output: 'string', returnData: toHex(32n, { size: 32 }) },
+	])('preserves a malformed $output result as raw bytes', async ({ output, returnData }) => {
+		const client = intercept({
+			eth_simulateV1: async () => [{ calls: [{ status: '0x1', gasUsed: '0x5208', returnData }] }],
+		})
+		const calls = [{ to: recipient, abi: parseAbi([`function read() returns (${output})`]), functionName: 'read' }]
+		const result = await tevmSimulate(client, { calls, trace: false })
+		expect(result.calls[0]).toMatchObject({ success: true, returnData })
+		expect(result.calls[0]).not.toHaveProperty('result')
+		expect(result.totalGasUsed).toBe(21_000n)
+	})
+
+	it('still rejects a function name missing from the ABI', async () => {
+		const calls = [{ to: recipient, data: '0x' as const, abi, functionName: 'missing' }]
+		await expect(tevmSimulate(engine, { calls, trace: false })).rejects.toThrow('not found on ABI')
 	})
 
 	it('rejects missing snapshot IDs before mutating the node', async () => {

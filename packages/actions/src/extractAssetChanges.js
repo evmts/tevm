@@ -7,14 +7,15 @@ const nativeLogAddress = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
 /**
  * Decode a Transfer log, using the last topic for ERC-721 token IDs.
  * @param {import('./SimulateResult.js').SimulateLog} log
+ * @param {boolean} traceTransfers Whether the backend injected native transfer logs.
  * @returns {import('./SimulateResult.js').AssetChange | undefined}
  */
-function fromTransferLog({ address, topics, data }) {
+function fromTransferLog({ address, topics, data }, traceTransfers) {
 	const [topic, fromTopic, toTopic, idTopic] = topics
 	if (topic?.toLowerCase() !== transferTopic || fromTopic === undefined || toTopic === undefined) return undefined
 	const from = getAddress(slice(fromTopic, 12))
 	const to = getAddress(slice(toTopic, 12))
-	if (address.toLowerCase() === nativeLogAddress) {
+	if (traceTransfers && address.toLowerCase() === nativeLogAddress) {
 		if (data.length < 66) return undefined
 		return { type: 'native', from, to, amount: hexToBigInt(slice(data, 0, 32)) }
 	}
@@ -28,18 +29,21 @@ function fromTransferLog({ address, topics, data }) {
  * Extract transfers from logs, falling back to call value for native transfers.
  * @param {import('./SimulateOutcome.js').PreparedCall} call
  * @param {import('./SimulateOutcome.js').SimulateOutcome} outcome
- * @returns {import('./SimulateResult.js').AssetChange[]}
+ * @param {boolean} traceTransfers Whether the backend injected native transfer logs.
+ * @returns {{ changes: import('./SimulateResult.js').AssetChange[], logs: import('./SimulateResult.js').SimulateLog[] }}
  */
-export function extractAssetChanges(call, outcome) {
-	if (!outcome.success) return []
+export function extractAssetChanges(call, outcome, traceTransfers) {
+	if (!outcome.success) return { changes: [], logs: outcome.logs }
+	const logs = []
 	/** @type {import('./SimulateResult.js').AssetChange[]} */
 	const changes = []
 	for (const log of outcome.logs) {
-		const change = fromTransferLog(log)
+		const change = fromTransferLog(log, traceTransfers)
+		if (change?.type !== 'native') logs.push(log)
 		if (change !== undefined) changes.push(change)
 	}
 	const hasNativeLogs = changes.some((change) => change.type === 'native')
 	if (!hasNativeLogs && call.value && call.to !== undefined)
 		changes.unshift({ type: 'native', from: getAddress(call.from), to: getAddress(call.to), amount: call.value })
-	return changes
+	return { changes, logs }
 }
