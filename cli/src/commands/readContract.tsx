@@ -2,7 +2,7 @@ import { z } from 'zod'
 import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
 import type { CliActionOptions, ReadContractParams } from '../utils/action-types.js'
-import { FALLBACK_ERC20_ABI, loadCliAbi, parseCliJsonArgs } from '../utils/cli-parsers.js'
+import { FALLBACK_ERC20_ABI, loadCliAbi, parseBlockSelection, parseCliJsonArgs } from '../utils/cli-parsers.js'
 import { createCommonOptions, reqStrOpt, strOpt } from '../utils/options.js'
 
 export const description =
@@ -38,23 +38,24 @@ const defaultValues: CliActionOptions = {
 	rpc: 'http://localhost:8545',
 }
 
+/** Build viem parameters for a decoded contract read. */
+export function buildReadContractParams(options: CliActionOptions): ReadContractParams {
+	return {
+		address: String(options['address'] ?? ''),
+		abi: loadCliAbi(options['abi'], FALLBACK_ERC20_ABI),
+		functionName: String(options['functionName'] ?? ''),
+		args: parseCliJsonArgs(options['args'], 'args'),
+		...parseBlockSelection(options['blockTag']),
+	}
+}
+
 export default function ReadContract({ options }: Props) {
 	const actionResult = useAction<ReadContractParams, unknown>({
 		actionName: 'readContract',
 		options,
 		defaultValues,
 		optionDescriptions,
-		createParams: (enhancedOptions: CliActionOptions): ReadContractParams => {
-			const abi = loadCliAbi(enhancedOptions['abi'], FALLBACK_ERC20_ABI)
-			const parsedArgs = parseCliJsonArgs(enhancedOptions['args'], 'args')
-			return {
-				address: String(enhancedOptions['address'] ?? ''),
-				abi,
-				functionName: String(enhancedOptions['functionName'] ?? ''),
-				args: parsedArgs,
-				...(typeof enhancedOptions['blockTag'] === 'string' ? { blockTag: enhancedOptions['blockTag'] } : {}),
-			}
-		},
+		createParams: buildReadContractParams,
 		executeAction: async (client, params) => client.readContract(params),
 	})
 

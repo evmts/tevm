@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { privateKeyToAccount } from 'viem/accounts'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 const cliPath = fileURLToPath(new URL('../../dist/cli.js', import.meta.url))
 const packageDirectory = fileURLToPath(new URL('../../', import.meta.url))
@@ -659,4 +659,68 @@ describe('CLI integration', () => {
 			}
 		}
 	}, 60_000)
+})
+
+it('rejects missing state mutation options without writing to a session', ({ onTestFinished }) => {
+	const dir = mkdtempSync(path.join(tmpdir(), 'tevm-required-options-'))
+	onTestFinished(() => {
+		vi.unstubAllEnvs()
+		rmSync(dir, { recursive: true, force: true })
+	})
+	for (const key of ['TEVM_ADDRESS', 'TEVM_BYTECODE', 'TEVM_NONCE']) vi.stubEnv(key, undefined)
+	expectOk(runCli(['session', 'demo', '--local', '--json'], packageDirectory, dir), 'session')
+	const file = path.join(dir, 'demo.json')
+	const original = readFileSync(file, 'utf8')
+	for (const [args, missing] of [
+		[['set-code', '--address', testAddress], '--bytecode'],
+		[['set-code', '--bytecode', '0x00'], '--address'],
+		[['set-nonce', '--address', testAddress], '--nonce'],
+		[['set-nonce', '--nonce', '0'], '--address'],
+	] as const) {
+		const result = runCliProcess([...args, '--session', 'demo', '--json'], packageDirectory, dir)
+		expect(result.status).toBe(1)
+		expect(JSON.parse(result.stdout).error.message).toContain(missing)
+		expect(readFileSync(file, 'utf8')).toBe(original)
+	}
+}, 30_000)
+
+it('keeps emitting JSON after compilation fails in watch mode', async ({ onTestFinished }) => {
+	const dir = mkdtempSync(path.join(tmpdir(), 'tevm-watch-'))
+	const src = path.join(dir, 'src')
+	mkdirSync(src)
+	mkdirSync(path.join(dir, 'node_modules'))
+	symlinkSync(path.join(packageDirectory, 'node_modules', 'solc'), path.join(dir, 'node_modules', 'solc'), 'junction')
+	const child = spawn(process.execPath, [cliPath, 'compile', '--watch', '--json'], { cwd: dir })
+	let output = ''
+	child.stdout.on('data', (chunk) => {
+		output += chunk.toString()
+	})
+	onTestFinished(async () => {
+		if (child.exitCode === null && child.signalCode === null) {
+			const closed = new Promise((resolve) => child.once('close', resolve))
+			child.kill()
+			await closed
+		}
+		rmSync(dir, { recursive: true, force: true })
+	})
+	await vi.waitFor(() => expect(output).toContain('No Solidity files'), { timeout: 5000 })
+	writeFileSync(path.join(src, 'Changed.sol'), 'contract Changed {}')
+	await vi.waitFor(() => expect(output).toContain('artifacts/Changed.json'), { timeout: 10_000 })
+	expect(output.match(/"command": "compile"/g)).toHaveLength(2)
+}, 20_000)
+
+it('uses TEVM_TRACER unless overridden explicitly', ({ onTestFinished }) => {
+	vi.stubEnv('TEVM_TRACER', 'opcode')
+	onTestFinished(() => {
+		vi.unstubAllEnvs()
+	})
+	const args = ['call', '--to', testAddress, '--local', '--trace', '--json']
+	expect(runCli(args, packageDirectory, '').result).toHaveProperty('structLogs')
+	expect(runCli([...args, '--tracer', 'callTracer'], packageDirectory, '').result).toHaveProperty('type')
+}, 15_000)
+
+it('publishes both CLI entry points with a Node shebang', () => {
+	const manifest = JSON.parse(readFileSync(path.join(packageDirectory, 'package.json'), 'utf8'))
+	expect(manifest.bin).toMatchObject({ tevm: 'dist/cli.js', cli: 'dist/cli.js' })
+	expect(readFileSync(cliPath, 'utf8').startsWith('#!/usr/bin/env node')).toBe(true)
 })
