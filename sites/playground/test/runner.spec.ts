@@ -79,3 +79,39 @@ test('the timeout warns that pending operations may continue', async () => {
 	capture.log('after')
 	expect(output).toHaveBeenCalledExactlyOnceWith({ kind: 'log', text: 'before' })
 })
+
+test('keeps a named import aliased to console as the only console binding', async () => {
+	await runCode("import { toHex as console } from 'viem'; console(1)", vi.fn())
+	expect(create.mock.calls[0].slice(0, -1)).toEqual(['console'])
+	expect(body.mock.calls[0]).toHaveLength(1)
+	expect(body.mock.calls[0][0]).toBeTypeOf('function')
+})
+
+test('expires during a stalled compiler import and never starts the late program', async () => {
+	const compile = vi.fn(() => ({ imports: [], js: '' }))
+	let release!: () => void
+	const waiting = new Promise<void>((resolve) => {
+		release = resolve
+	})
+	vi.doMock('../src/compile', async () => {
+		await waiting
+		return { compile }
+	})
+	try {
+		const done = vi.fn()
+		const pending = runCode('', vi.fn(), 10).then(done, done)
+		await vi.advanceTimersByTimeAsync(10)
+		expect(done).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ message: expect.stringContaining('Timed out') }),
+		)
+		release()
+		await pending
+		await vi.dynamicImportSettled()
+		expect(compile).not.toHaveBeenCalled()
+		expect(create).not.toHaveBeenCalled()
+		expect(vi.getTimerCount()).toBe(0)
+	} finally {
+		release()
+		vi.doUnmock('../src/compile')
+	}
+})

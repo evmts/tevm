@@ -30,48 +30,51 @@ const stringify = (v: unknown): string => {
 }
 
 export async function runCode(code: string, onLine: (line: RunLine) => void, timeoutMs = 90_000): Promise<void> {
-	// The compiler is large. Download it only when the user first presses Run.
-	const { compile } = await import('./compile')
-	const { js, imports } = compile(code)
-	const names: string[] = []
-	const values: unknown[] = []
-	for (const { module: mod, name, alias } of imports) {
-		const source = moduleMap[mod]
-		if (!source)
-			throw new Error(`This playground can only import from: ${Object.keys(moduleMap).join(', ')} (got '${mod}')`)
-		if (!(name in source)) throw new Error(`'${name}' is not exported by '${mod}'`)
-		names.push(alias)
-		values.push(source[name])
-	}
-
-	// Keep output local to this invocation. Timed-out work can continue in the page.
 	let active = true
-	const capture =
-		(kind: RunLine['kind'], method: 'log' | 'error' | 'warn') =>
-		(...args: unknown[]) => {
-			console[method](...args)
-			if (active) onLine({ kind, text: args.map(stringify).join(' ') })
-		}
-	const localConsole = Object.assign(Object.create(console), {
-		log: capture('log', 'log'),
-		error: capture('error', 'error'),
-		warn: capture('info', 'warn'),
-	})
 	let timer: ReturnType<typeof setTimeout> | undefined
+	const timeout = new Promise<never>((_resolve, reject) => {
+		timer = setTimeout(() => {
+			reject(
+				new Error(
+					`Timed out after ${timeoutMs / 1000}s. Code may still be running and sending requests. Check your local ZEVM server before retrying.`,
+				),
+			)
+		}, timeoutMs)
+	})
 	try {
-		const fn = new Function(...names, 'console', `return (async () => {\n${js}\n})()`)
-		await Promise.race([
-			fn(...values, localConsole),
-			new Promise((_resolve, reject) => {
-				timer = setTimeout(() => {
-					reject(
-						new Error(
-							`Timed out after ${timeoutMs / 1000}s. Code may still be running and sending requests. Check your local ZEVM server before retrying.`,
-						),
-					)
-				}, timeoutMs)
-			}),
-		])
+		// The compiler is large. Download it only when the user first presses Run.
+		const { compile } = await Promise.race([import('./compile'), timeout])
+		const { js, imports } = compile(code)
+		const names: string[] = []
+		const values: unknown[] = []
+		for (const { module: mod, name, alias } of imports) {
+			const source = moduleMap[mod]
+			if (!source)
+				throw new Error(`This playground can only import from: ${Object.keys(moduleMap).join(', ')} (got '${mod}')`)
+			if (!(name in source)) throw new Error(`'${name}' is not exported by '${mod}'`)
+			names.push(alias)
+			values.push(source[name])
+		}
+
+		// Keep output local to this invocation. Timed-out work can continue in the page.
+		const capture =
+			(kind: RunLine['kind'], method: 'log' | 'error' | 'warn') =>
+			(...args: unknown[]) => {
+				console[method](...args)
+				if (active) onLine({ kind, text: args.map(stringify).join(' ') })
+			}
+		const localConsole = Object.assign(Object.create(console), {
+			log: capture('log', 'log'),
+			error: capture('error', 'error'),
+			warn: capture('info', 'warn'),
+		})
+
+		if (!names.includes('console')) {
+			names.push('console')
+			values.push(localConsole)
+		}
+		const fn = new Function(...names, `return (async () => {\n${js}\n})()`)
+		await Promise.race([fn(...values), timeout])
 	} finally {
 		active = false
 		clearTimeout(timer)
