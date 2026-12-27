@@ -19,7 +19,11 @@ test('npm keeps public declarations and excludes tests and their emitted files',
 		}
 		const args = ['pack', '--dry-run', '--json', '--offline', '--ignore-scripts', '--cache', join(root, '.npm-cache')]
 		const output = execFileSync('npm', args, { cwd: root, encoding: 'utf8' })
-		const [packed] = JSON.parse(output) as [{ files: { path: string }[] }]
+		type Pack = { files: { path: string }[] }
+		// npm 11 reports an array and npm 12 keys results by package name.
+		const report = JSON.parse(output) as Pack[] | Record<string, Pack>
+		const packed = Array.isArray(report) ? report[0] : report[name]
+		if (!packed) throw new Error(`npm pack returned no entry for ${name}`)
 		expect(packed.files.map(({ path }) => path).sort()).toEqual([
 			'package.json',
 			'src/index.ts',
