@@ -1,0 +1,28 @@
+import { readFileSync } from 'node:fs'
+import { registerHooks } from 'node:module'
+
+// In-memory negative controls only; production files are never edited.
+const mutations = {
+	pad: ['tevmSetAccount.js', ".padStart(64, '0')", ".padEnd(64, '0')"],
+	cleanup: ['withSnapshot.js', 'reverted !== true', 'reverted === true'],
+	rawData: ['tevmCall.js', 'return { rawData }', "return { rawData: '0x' }"],
+	nativeLog: ['extractAssetChanges.js', 'if (traceTransfers && address.toLowerCase()', 'if (address.toLowerCase()'],
+	rollback: [
+		'withStorageRollback.js',
+		'await write(previous)',
+		'await write(previous); throw new Error("mutated rollback")',
+	],
+	probe: ['findErc20BalanceSlot.js', 'if ((await read(word)) !== BigInt(word)) return false', 'await read(word)'],
+	gas: ['tevmSimulate.js', 'total + call.gasUsed', 'total + 0n'],
+	awaitTrace: ['traceSimulateCall.js', 'await Promise.all([', 'Promise.all(['],
+}
+const selected = mutations[process.env.TEVM_ACTIONS_MUTANT]
+if (!selected) throw Error('Select a known TEVM_ACTIONS_MUTANT')
+registerHooks({
+	load(url, context, next) {
+		if (!url.endsWith(`/packages/actions/src/${selected[0]}`)) return next(url, context)
+		const source = readFileSync(new URL(url), 'utf8')
+		if (!source.includes(selected[1])) throw Error(`Mutation anchor absent: ${selected[0]}`)
+		return { format: 'module', source: source.replace(selected[1], selected[2]), shortCircuit: true }
+	},
+})
