@@ -6,11 +6,9 @@ TEVM (`tevm@2.0.0`) is a TypeScript/JavaScript Ethereum execution node and devel
 
 ## Install
 
-Requires Node.js `^24.0.0` (pinned in `.nvmrc` and `package.json`; published packages also support modern Node `>=22.12.0` and any modern browser/edge runtime for WebAssembly).
+For a standalone npm project, use the [pinned npm example](docs/node/src/content/docs/start/quickstart.mdx#standalone-npm-example). It installs the published 1.x prerelease and reads the initial block height.
 
-```sh
-pnpm add tevm viem
-```
+The examples below use the 2.x workspace. Follow the [contributor setup](CONTRIBUTING.md#quick-start) on Node.js 24, run `mise exec -- pnpm build:native` and `pnpm build:host` at the repository root, and save examples in `tevm/` so imports resolve to the local build.
 
 With `@evmts/zevm` installed, `createZevmEngine()` and `createMemoryClient()` load the native Node-API addon in Node.js, Bun, and Deno, and automatically load the compiled `zevm.wasm` reactor from `@evmts/zevm/browser` in browsers. Use a browser bundler that serves the WASM asset referenced by the ZEVM browser module.
 

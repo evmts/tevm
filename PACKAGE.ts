@@ -209,7 +209,7 @@ const allHermeticTests = S.Shell.Test({
 })
 
 const externalIntegrationTests = S.Suite({
-	tests: [viem.test, mcp.test, mcp.testFork, cli.testVitest],
+	tests: [viem.test, mcp.test, mcp.testFork, cli.testVitest, scripts.npmQuickstartLive],
 })
 
 const allTests = S.Suite({
@@ -529,6 +529,7 @@ const ci = S.Suite({
 		scripts.prepareChangesetPublishTest,
 		scripts.zigFuzzRunnerTest,
 		scripts.context7ConfigTest,
+		scripts.npmQuickstartTest,
 		changesetCheck,
 	],
 })

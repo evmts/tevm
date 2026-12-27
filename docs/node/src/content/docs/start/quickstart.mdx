@@ -3,51 +3,60 @@ title: Quickstart
 description: Install TEVM, run your first in-process Ethereum transaction, deploy bytecode, handle a revert, and fork a live chain.
 ---
 
-import { Steps, TabItem, Tabs } from '@astrojs/starlight/components'
+import { Steps } from '@astrojs/starlight/components'
 
-Embed an isolated Ethereum node directly inside your TypeScript or JavaScript process — no Docker container, background Anvil process, or port management required.
+Use the standalone example to read an Ethereum block in an empty project. The longer tutorial uses the TEVM 2.x source checkout and its native ZEVM engine.
 
-By the end of this tutorial, you will have run a local ETH transfer, deployed and called contract bytecode, caught a structured revert error, and forked an upstream network at a pinned block.
+## Standalone npm example
 
-## Prerequisites
+Create an empty folder outside the monorepo. With Node.js 24 and npm, save these two files there. This example uses the published 1.x prerelease. The overrides keep viem and the TEVM actions package compatible with the rest of the client and select the EthereumJS EVM version with the required exports. Keep them in this example project.
 
-- **Node.js 22.12 or later** (Node.js 24 is tested in CI) for the native Node-API addon, or a modern browser/bundler for [WebAssembly execution](/start/browsers-and-wasm/).
-- A package manager (`pnpm`, `npm`, `yarn`, or `bun`).
+```json title="package.json"
+{
+  "private": true,
+  "dependencies": {
+    "tevm": "1.0.0-next.149",
+    "viem": "2.46.0"
+  },
+  "overrides": {
+    "viem": "$viem",
+    "@tevm/actions": "1.0.0-next.149",
+    "@ethereumjs/evm": "10.1.3"
+  }
+}
+```
+
+```js title="npm-start.mjs"
+import { createMemoryClient } from 'tevm'
+
+const client = createMemoryClient()
+console.log(await client.getBlockNumber())
+```
+
+Run the example with dependency install scripts disabled.
+
+```bash
+npm install --ignore-scripts --no-audit --no-fund
+node npm-start.mjs
+```
+
+The initial block height is `0n`. No RPC endpoint is needed.
+
+## TEVM 2.x from source
+
+Follow the [contributor setup](https://github.com/evmts/tevm/blob/main/CONTRIBUTING.md#quick-start) for the pinned workspace, including the native dependencies. The following examples use the 2.x workspace APIs, including `tevmClose`.
 
 <Steps>
 
-1. ### Install TEVM and viem
+1. ### Build the workspace
 
-   <Tabs syncKey="pkg">
-   <TabItem label="pnpm">
-
-   ```bash
-   pnpm add tevm viem
-   ```
-
-   </TabItem>
-   <TabItem label="npm">
+   At the repository root, run the following commands. Save the examples in `tevm/` so imports resolve to the workspace package.
 
    ```bash
-   npm install tevm viem
+   mise exec -- pnpm build:native
+   pnpm build:host
+   cd tevm
    ```
-
-   </TabItem>
-   <TabItem label="yarn">
-
-   ```bash
-   yarn add tevm viem
-   ```
-
-   </TabItem>
-   <TabItem label="bun">
-
-   ```bash
-   bun add tevm viem
-   ```
-
-   </TabItem>
-   </Tabs>
 
 2. ### Send ETH and mine a block
 
