@@ -117,5 +117,121 @@
     "source": "packages/contract/src/createContract.js",
     "scope": "exact ABI resolution hunk; explicit test wrapper",
     "fixtureSha256": "54392255650fe1de4433ac447927e23900b65916d3a7bf6e80b29bfde9091df6"
+  },
+  {
+    "revision": "da8dec29359c168538ea68dfd4f18b306f9bce66",
+    "side": "old",
+    "source": "packages/core/src/event/eventFactory.ts",
+    "fixtureSha256": "a177fdf35f8938dc6b9d55298304ce92a35656e04f98a1e18ad9e2d476f1a257",
+    "gitBlob": "24de8c0a06b6f98cd1c7da91279d494ecae2d46a",
+    "scope": "original body, formatAbi runtime import redirected to @tevm/utils"
+  },
+  {
+    "revision": "da8dec29359c168538ea68dfd4f18b306f9bce66",
+    "side": "old",
+    "source": "packages/core/src/read/readFactory.ts",
+    "fixtureSha256": "b9a358d6c809143776a6e5402c156c460c9db173226236b06962b25748b9445b",
+    "gitBlob": "5c0b4004977be243bc8c5804978502c7ec255da7",
+    "scope": "original body, formatAbi runtime import redirected to @tevm/utils"
+  },
+  {
+    "revision": "da8dec29359c168538ea68dfd4f18b306f9bce66",
+    "side": "old",
+    "source": "packages/core/src/write/writeFactory.ts",
+    "fixtureSha256": "f6368f8c866c67760e2867c8438722fc4110c953904becceeb41c7daa689b784",
+    "gitBlob": "c10d179a22c923271cb7325fc060ce47a4f26ab2",
+    "scope": "original body, formatAbi runtime import redirected to @tevm/utils"
+  },
+  {
+    "revision": "da8dec29359c168538ea68dfd4f18b306f9bce66",
+    "side": "new",
+    "source": "packages/core/src/event/eventFactory.ts",
+    "fixtureSha256": "aeb2bd66be9b034a8ac91a39c2c2a1b39e78087b98754c90cc2ed3261371cf9b",
+    "gitBlob": "63aabe2fce995a7a9b1d696b0cfca90094699fb8",
+    "scope": "original body, formatAbi runtime import redirected to @tevm/utils"
+  },
+  {
+    "revision": "da8dec29359c168538ea68dfd4f18b306f9bce66",
+    "side": "new",
+    "source": "packages/core/src/read/readFactory.ts",
+    "fixtureSha256": "16d5d2ff777b7b91b7267ac1e1d733ffec23338851dbc30635c1cd8d2aa50e3a",
+    "gitBlob": "a30cec0fb72b7c7b4bfefa4185ba020bb77b4819",
+    "scope": "original body, formatAbi runtime import redirected to @tevm/utils"
+  },
+  {
+    "revision": "da8dec29359c168538ea68dfd4f18b306f9bce66",
+    "side": "new",
+    "source": "packages/core/src/write/writeFactory.ts",
+    "fixtureSha256": "4ac70416dd12427ce66bcf52e52f840d1efcdaf4ff169eef7ac6a543f273240d",
+    "gitBlob": "23a622842ad922612d893366fdfa85d31d0c70d8",
+    "scope": "original body, formatAbi runtime import redirected to @tevm/utils"
+  },
+  {
+    "revision": "f2d4ac43dab0c5affe994985851639438cb05911",
+    "side": "old",
+    "source": "packages/contract/src/read/readFactory.js",
+    "fixtureSha256": "23f7a71f43a48938d3e48c84a0c99f925fdab55ea7b0c1f3c44ea3dce82f1ef7",
+    "gitBlob": "993a6c3fee66912212a8247cc440780cfb632e62"
+  },
+  {
+    "revision": "f2d4ac43dab0c5affe994985851639438cb05911",
+    "side": "old",
+    "source": "packages/contract/src/write/writeFactory.js",
+    "fixtureSha256": "f376fa6f1e3431fcf8d2d1707dbb1f251429af048212254d5fb116de9acb5dec",
+    "gitBlob": "080ea86c07f48d7d0462f2a5b396a471b2dac647"
+  },
+  {
+    "revision": "f2d4ac43dab0c5affe994985851639438cb05911",
+    "side": "new",
+    "source": "packages/contract/src/read/readFactory.js",
+    "fixtureSha256": "097aa94e8f8ce37e84d277bccb950d7ca875fec4f186c2bfa73770dd4c927edf",
+    "gitBlob": "92669795fb3ce3b70ed5ce1fb36ecac4e7141fab"
+  },
+  {
+    "revision": "f2d4ac43dab0c5affe994985851639438cb05911",
+    "side": "new",
+    "source": "packages/contract/src/write/writeFactory.js",
+    "fixtureSha256": "7442cd38a2b7adee00aaf24a92248be1e07a1e800a40099c3463fda26cac5da0",
+    "gitBlob": "b04ee2509b9c1bf26ae904eab1a714f3348fb882"
+  },
+  {
+    "revision": "3af1827637ef43d351398578e8cfbbd825dbb98d",
+    "side": "new",
+    "source": "packages/core/src/event/eventFactory.ts",
+    "fixtureSha256": "981c90d90946241e33358c061c071ef6760475e6072856b1a39fa0a9dec37e1b",
+    "gitBlob": "13a455ec487b17008ae6f0872b08c298c26e8c57",
+    "scope": "original body, imports redirected for current dependencies and shared fixtures"
+  },
+  {
+    "revision": "3af1827637ef43d351398578e8cfbbd825dbb98d",
+    "side": "new",
+    "source": "packages/core/src/read/readFactory.ts",
+    "fixtureSha256": "4bbb993b72d1629394abb0a9ba8d1897dca03a1549b6377c2d5bcbbee78d38df",
+    "gitBlob": "89746d283440962f9745219a9d07b491e4920ff8",
+    "scope": "original body, imports redirected for current dependencies and shared fixtures"
+  },
+  {
+    "revision": "3af1827637ef43d351398578e8cfbbd825dbb98d",
+    "side": "new",
+    "source": "packages/core/src/write/writeFactory.ts",
+    "fixtureSha256": "8e711ef25d04880ab82389a3ef7baeebac600e25d74a63654cbdca2327c94775",
+    "gitBlob": "ce1061fdc27e9cda9cfdfdbccb4804f04a108419",
+    "scope": "original body, imports redirected for current dependencies and shared fixtures"
+  },
+  {
+    "revision": "31c5f2654137c521bc0f3e66956de69a0a7a1c88",
+    "side": "old",
+    "source": "packages/core/src/evmtsContractFactory.ts",
+    "fixtureSha256": "36742a20a620fff9ee24d550fdc048c41915edc3f116d64ec3327cde4d6f10c7",
+    "gitBlob": "bd602f3e6a4c67baffde675f210ace2a86f014c4",
+    "scope": "original body, imports redirected for current dependencies and shared fixtures"
+  },
+  {
+    "revision": "31c5f2654137c521bc0f3e66956de69a0a7a1c88",
+    "side": "new",
+    "source": "packages/core/src/evmtsContractFactory.ts",
+    "fixtureSha256": "3179432cfbfe9d5fd82fba8f8479cb60f3db73f94fd05e41e1646d8654ab425b",
+    "gitBlob": "a34b0745ef9f009395b494a3bae5f17e9f690585",
+    "scope": "original body, imports redirected for current dependencies and shared fixtures"
   }
 ]

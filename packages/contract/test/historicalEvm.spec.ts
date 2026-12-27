@@ -16,6 +16,7 @@ import {
 import { expect, it } from 'vitest'
 import { ErrorContract } from '../src/contract-lib/ErrorContract.s.sol.js'
 import { SimpleContract } from '../src/contract-lib/SimpleContract.s.sol.js'
+import { archived, type LegacyAction, legacy, wrapper } from './metadataFactories.js'
 
 const caller = createAddressFromString('0x1000000000000000000000000000000000000001')
 
@@ -185,4 +186,71 @@ it('fuzzes constructor argument propagation through actual deployment and storag
 		),
 		{ seed: 0x6821296, numRuns: 32 },
 	)
+})
+
+it('uses the runtime code carried by f2d4ac43 to write and read storage at an empty address', async () => {
+	const evm = await createEVM()
+	const address = '0x2000000000000000000000000000000000000002'
+	const to = createAddressFromString(address)
+	const params = {
+		address,
+		methods: SimpleContract.abi.filter((item) => item.type === 'function'),
+		bytecode: SimpleContract.bytecode,
+		deployedBytecode: SimpleContract.deployedBytecode,
+	} as const
+	const call = async (action: LegacyAction) => {
+		const result = await evm.runCall({
+			caller,
+			to,
+			...(action.code === undefined ? {} : { code: hexToBytes(action.code) }),
+			data: hexToBytes(encodeFunctionData(action)),
+			gasLimit: 500_000n,
+		})
+		expect(result.execResult.exceptionError).toBeUndefined()
+		return bytesToHex(result.execResult.returnValue)
+	}
+	const oldRead = legacy.old.read(params)['get']!()
+	const fixedRead = legacy.fixed.read(params)['get']!()
+	const read = async () => decodeFunctionResult({ ...fixedRead, data: await call(fixedRead) })
+	await call(legacy.old.write(params)['set']!(12n))
+	expect(await read()).toBe(0n)
+	await call(legacy.fixed.write(params)['set']!(12n))
+	expect(await call(oldRead)).toBe('0x')
+	expect(await read()).toBe(12n)
+	const script = { ...params, name: 'Sample', humanReadableAbi: ['function get() view returns (uint256)'] }
+	const before = wrapper.old(script).read['get']!()
+	const after = wrapper.fixed(script).read['get']!()
+	expect(before.deployedBytecode).toBeUndefined()
+	expect(after.deployedBytecode).toBe(SimpleContract.deployedBytecode)
+	expect(await call({ ...before, code: before.deployedBytecode })).toBe('0x')
+	expect(await call({ ...after, code: after.deployedBytecode })).toBe(await call(fixedRead))
+	const current = SimpleContract.withAddress(address).withCode(SimpleContract.deployedBytecode!)
+	expect(await call(current.read.get())).toBe(await call(fixedRead))
+	expect(await evm.stateManager.getCode(to)).toHaveLength(0)
+})
+
+it('da8dec29 exposes the original creation bytes to an event consumer through deployment', async () => {
+	const evm = await createEVM()
+	const params = { abi: SimpleContract.abi, bytecode: SimpleContract.bytecode }
+	const old = archived.old.event(params)['ValueSet']!({})
+	const fixed = archived.fixed.event(params)['ValueSet']!({})
+	expect(old).not.toHaveProperty('bytecode')
+	expect(fixed.bytecode).toBeDefined()
+	const current = SimpleContract.events.ValueSet({})
+	expect(current.bytecode).toBe(fixed.bytecode)
+	const deployment = SimpleContract.deploy(682n)
+	const fromFilter = encodeDeployData({ ...deployment, bytecode: fixed.bytecode! })
+	expect(fromFilter).toBe(encodeDeployData(deployment))
+	const deployed = await evm.runCall({ caller, data: hexToBytes(fromFilter), gasLimit: 3_000_000n })
+	expect(deployed.execResult.exceptionError).toBeUndefined()
+	expect(deployed.createdAddress).toBeDefined()
+	const read = SimpleContract.withAddress(deployed.createdAddress!.toString() as Hex).read.get()
+	const result = await evm.runCall({
+		caller,
+		to: deployed.createdAddress!,
+		data: hexToBytes(encodeFunctionData(read)),
+		gasLimit: 500_000n,
+	})
+	expect(result.execResult.exceptionError).toBeUndefined()
+	expect(decodeFunctionResult({ ...read, data: bytesToHex(result.execResult.returnValue) })).toBe(682n)
 })

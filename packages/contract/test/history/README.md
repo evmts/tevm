@@ -24,3 +24,27 @@ lockfiles, errors packages, compilers or execution environments.
 
 The event-type and diagnostic tests separately identify their narrow removed
 operands. No complete historical-module claim is made for those tests.
+
+Two earlier revisions use original Git history directly.
+
+- `da8dec29359c168538ea68dfd4f18b306f9bce66` lived under `packages/core`. Each
+  read, write and event fixture redirects the runtime `formatAbi` import to
+  the current utility re-export. The provenance test checks the stored bytes
+  and restores that one path before comparing the original Git blob ID.
+- `f2d4ac43dab0c5affe994985851639438cb05911` was titled “Deprecate tevm_script”.
+  Its complete old and new read/write factories isolate the inverted read
+  guards and missing runtime code on write actions.
+
+These replays use current dependencies. Current function actions take explicit
+`code` while deployment and event metadata retain creation bytecode. The Lean
+projection laws relate field presence across these APIs. They assume explicit
+runtime code equal to the historical deployed bytecode. Actual byte values and
+storage effects are checked separately by the seeded and EVM tests.
+
+- `3af1827637ef43d351398578e8cfbbd825dbb98d` added deployed bytecode to
+  the three factories. The earlier side matches the stored new side of #682.
+- `31c5f2654137c521bc0f3e66956de69a0a7a1c88` forwarded deployed bytecode
+  through the wrapper. Both wrapper fixtures use the same #690 leaf factories
+  and a type-only substitute for the retired EvmtsContract declaration.
+  As with #682, the provenance test reverses the import changes before
+  verifying the original blob IDs. Retired type declarations are out of scope.

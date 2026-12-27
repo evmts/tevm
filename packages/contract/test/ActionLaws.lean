@@ -88,12 +88,61 @@ theorem custom_errors_preserved (functions errors : List Nat) (error : Nat)
 -- zero models the payload value, not absence. JS uses actual addresses/hex code.
 def values : List (Option Nat) := [none, some 0, some 1]
 
+-- f2d4ac43 carried creation bytes and runtime bytes separately. The legacy
+-- read payload used an inverted guard for every supplied metadata field.
+def legacyMask (s : Spec) (creation : Option Nat) (args : List Nat) : Nat :=
+  payloadMask s args + 16 * present creation + 32 * present s.code
+
+def invertedReadMask (s : Spec) (creation : Option Nat) (args : List Nat) : Nat :=
+  3 * (1 - present s.address) + 36 * (1 - present s.code) +
+    16 * (1 - present creation) + (if (argsField args).isSome then 8 else 0)
+
+def eventMask (s : Spec) (creation : Option Nat) : Nat :=
+  present s.address + 16 * present creation + 32 * present s.code
+
+theorem inverted_read_always_differs (s : Spec) (creation : Option Nat) (args : List Nat) :
+    invertedReadMask s creation args ≠ legacyMask s creation args := by
+  rcases s with ⟨a, c⟩
+  cases a <;> cases c <;> cases creation <;>
+    simp [invertedReadMask, legacyMask, payloadMask, present] <;> omega
+
+theorem legacy_projection (s : Spec) (creation : Option Nat) (args : List Nat) :
+    legacyMask s creation args % 16 = payloadMask s args := by
+  rcases s with ⟨a, c⟩
+  cases a <;> cases c <;> cases creation <;> cases args <;>
+    simp [legacyMask, payloadMask, present, argsField]
+  all_goals omega
+
+theorem event_creation_preserved (s : Spec) (creation : Option Nat) :
+    (eventMask s creation / 16) % 2 = present creation := by
+  rcases s with ⟨a, c⟩
+  cases a <;> cases c <;> cases creation <;> simp [eventMask, present]
+  all_goals omega
+
+theorem event_runtime_preserved (s : Spec) (creation : Option Nat) :
+    eventMask s creation / 32 = present s.code := by
+  rcases s with ⟨a, c⟩
+  cases a <;> cases c <;> cases creation <;> simp [eventMask, present]
+  all_goals omega
+
+-- Before 31c5f265 only the outer contract saw the runtime value.
+theorem omitted_runtime_detectable (a creation : Option Nat) (runtime : Nat) :
+    eventMask ⟨a, none⟩ creation ≠ eventMask ⟨a, some runtime⟩ creation := by
+  intro h
+  have h' := congrArg (fun mask => mask / 32) h
+  change eventMask ⟨a, none⟩ creation / 32 = eventMask ⟨a, some runtime⟩ creation / 32 at h'
+  rw [event_runtime_preserved, event_runtime_preserved] at h'
+  contradiction
+
 def main : IO Unit := do
   for ai in List.range 3 do
     for ci in List.range 3 do
       for n in List.range 3 do
         let s : Spec := { address := values[ai]!, code := values[ci]! }
-        IO.println s!"{ai},{ci},{n},{payloadMask s (List.replicate n 0)}"
+        let args := List.replicate n 0
+        for bi in List.range 3 do
+          let b := values[bi]!
+          IO.println s!"{ai},{ci},{n},{payloadMask s args},{bi},{legacyMask s b args},{invertedReadMask s b args},{eventMask s b}"
 
 /- 23bb9d3b551b0bf08668f1c3bb4f4a8a782eddf9: classification must partition
    read and write groups, including when overload names coincide. -/

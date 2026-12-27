@@ -49,19 +49,29 @@ describe('diff-backed production source replays', () => {
 			gitBlob?: string
 			scope?: string
 		}[]
-		expect(records).toHaveLength(17)
+		expect(records).toHaveLength(32)
 		const files = readdirSync(root, { recursive: true, encoding: 'utf8' })
-			.filter((file) => file.endsWith('.js'))
+			.filter((file) => /\.[jt]s$/.test(file))
 			.map((file) => file.replaceAll('\\', '/'))
 		const unseen = new Set(files)
-		expect(records.filter(({ gitBlob }) => gitBlob)).toHaveLength(11)
+		expect(records.filter(({ gitBlob }) => gitBlob)).toHaveLength(26)
 		for (const record of records) {
-			const path = `${record.revision}/${record.side}/${record.source.replace('packages/contract/src/', '')}`
+			const path = `${record.revision}/${record.side}/${record.source.replace(/^packages\/(contract|core)\/src\//, '')}`
 			expect(unseen.delete(path)).toBe(true)
 			const bytes = readFileSync(new URL(path, root))
 			expect(createHash('sha256').update(bytes).digest('hex')).toBe(record.fixtureSha256)
 			if (record.gitBlob) {
-				const blob = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex')
+				const original = record.source.startsWith('packages/core/')
+					? Buffer.from(
+							bytes
+								.toString('utf8')
+								.replace("import { formatAbi } from '@tevm/utils'", "import { formatAbi } from 'abitype'")
+								.replace("import { parseAbi } from '@tevm/utils'", "import { parseAbi } from 'abitype'")
+								.replace("from '../../../metadataFactories.js'", "from './EvmtsContract'")
+								.replaceAll("from '../../3af1827637ef43d351398578e8cfbbd825dbb98d/new/", "from './"),
+						)
+					: bytes
+				const blob = createHash('sha1').update(`blob ${original.length}\0`).update(original).digest('hex')
 				expect(blob).toBe(record.gitBlob)
 			} else {
 				expect(record.scope).toContain('wrapper')
