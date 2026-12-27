@@ -4,6 +4,7 @@
 	"entryPoints": ["./src/index.ts"],
 	"plugin": ["typedoc-plugin-markdown"],
 	"gitRevision": "main",
+	"disableSources": true,
 	"parametersFormat": "table",
 	"propertiesFormat": "table"
 }

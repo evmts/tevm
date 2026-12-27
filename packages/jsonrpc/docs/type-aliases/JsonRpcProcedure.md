@@ -8,16 +8,16 @@
 
 > **JsonRpcProcedure**\<`TMethod`, `TParams`, `TResult`, `TErrorCode`\> = (`request`) => `Promise`\<[`JsonRpcResponse`](JsonRpcResponse.md)\<`TMethod`, `TResult`, `TErrorCode`\>\>
 
-Defined in: [packages/jsonrpc/src/JsonRpcProcedure.ts:4](https://github.com/evmts/tevm/blob/main/packages/jsonrpc/src/JsonRpcProcedure.ts#L4)
+A typed JSON-RPC 2.0 procedure mapping one request to its response envelope.
 
 ## Type Parameters
 
 | Type Parameter |
 | ------ |
-| `TMethod` *extends* `string` |
-| `TParams` |
-| `TResult` |
-| `TErrorCode` *extends* `string` \| `number` |
+| <a id="type-parameter-tmethod"></a> `TMethod` *extends* `string` |
+| <a id="type-parameter-tparams"></a> `TParams` |
+| <a id="type-parameter-tresult"></a> `TResult` |
+| <a id="type-parameter-terrorcode"></a> `TErrorCode` *extends* `string` \| `number` |
 
 ## Parameters
 

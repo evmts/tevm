@@ -1,4 +1,4 @@
-import { RpcError, RpcRequestError } from 'viem'
+import { createPublicClient, custom, RpcError, RpcRequestError } from 'viem'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createJsonRpcFetcher } from './index.js'
 
@@ -370,4 +370,50 @@ it('survives hostile throwing cause/code/message getters and normalizes primitiv
 			error: { code: 0, message: 'zero', ...expected },
 		})
 	}
+})
+
+describe('viem provider envelopes', () => {
+	const request = { jsonrpc: '2.0', method: 'eth_call', params: [], id: 0 } as const
+	const base = { jsonrpc: '2.0', method: 'eth_call', id: 0 }
+
+	it.each([
+		{ code: 3, data: '0x08c379a0' },
+		{ code: -32601, data: { method: 'eth_call' } },
+		{ code: -32602, data: null },
+		{ code: 4001, data: 'declined' },
+		{ code: '-32602', data: { reason: 'amount' } },
+	])('preserves provider diagnostics for code $code across nested custom transports', async ({ code, data }) => {
+		const error = { code, message: 'provider failure', data }
+		const provider = {
+			request: async () => {
+				throw error
+			},
+		}
+		const client = createPublicClient({ transport: custom(provider, { retryCount: 0 }) })
+		const nested = createPublicClient({ transport: custom(client, { retryCount: 0 }) })
+		for (const source of [client, nested]) {
+			const response = await createJsonRpcFetcher(source).request(request)
+			expect(JSON.parse(JSON.stringify(response))).toEqual({ ...base, error: { ...error, code: Number(code) } })
+		}
+	})
+
+	it('emits a result even when the provider resolves undefined', async () => {
+		const client = custom({ request: async () => undefined })({})
+		const response = await createJsonRpcFetcher(client).request(request)
+		expect(JSON.parse(JSON.stringify(response))).toEqual({ ...base, result: null })
+	})
+
+	it('retains a directly supplied viem error with a codeless, invalid or cyclic cause', async () => {
+		const error = new RpcError(new Error('inner'), { code: -32603, shortMessage: 'outer' })
+		const client = createJsonRpcFetcher({
+			request: async () => {
+				throw error
+			},
+		})
+		for (const cause of [error.cause, { code: 'ECONNRESET' }, null, error]) {
+			Object.defineProperty(error, 'cause', { value: cause, configurable: true })
+			const response = await client.request(request)
+			expect(JSON.parse(JSON.stringify(response))).toEqual({ ...base, error: { code: -32603, message: error.message } })
+		}
+	})
 })
