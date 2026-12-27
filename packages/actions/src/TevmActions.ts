@@ -38,7 +38,9 @@ export type GetAccountResult = {
 	address: Address
 	balance: bigint
 	nonce: bigint
+	/** Complete hex bytes, or `0x` for an account without code. */
 	deployedBytecode: Hex
+	/** Hex slots and values up to 32 bytes, preserved as returned by the backend. */
 	storage: Record<Hex, Hex>
 }
 export type MineParams = { blocks?: number; interval?: number }
