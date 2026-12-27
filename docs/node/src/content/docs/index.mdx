@@ -21,46 +21,18 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid, TabItem, Tabs } from '@astrojs/starlight/components'
+import { Card, CardGrid } from '@astrojs/starlight/components'
 import ArchitectureDiagram from '../../components/ArchitectureDiagram.astro'
 
 <div class="tevm-hero-code">
 
-<Tabs syncKey="pkg">
-<TabItem label="pnpm">
+Read your first block with the [pinned npm example](/start/quickstart/#standalone-npm-example) for the published 1.x prerelease.
 
-```bash
-pnpm add tevm viem
-```
-
-</TabItem>
-<TabItem label="npm">
-
-```bash
-npm install tevm viem
-```
-
-</TabItem>
-<TabItem label="yarn">
-
-```bash
-yarn add tevm viem
-```
-
-</TabItem>
-<TabItem label="bun">
-
-```bash
-bun add tevm viem
-```
-
-</TabItem>
-</Tabs>
+To deploy a contract with the native engine, [build the TEVM 2.x workspace](/start/quickstart/#tevm-2x-from-source). Save the following file in `tevm/` and run `node quickstart.ts` there with Node.js 24.
 
 ```ts title="quickstart.ts"
 import { createMemoryClient, parseAbi } from 'tevm'
 
-// Zero-config: native Node-API in Node.js (>= 22.12), compiled ZEVM WASM in browsers
 const client = createMemoryClient()
 try {
 	const deployed = await client.tevmDeploy({

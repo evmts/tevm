@@ -8,6 +8,8 @@ TEVM (`tevm@2.0.0`) is a TypeScript/JavaScript Ethereum execution node and devel
 
 This checkout documents TEVM 2.0. The npm `latest` tag still points to `1.0.0-next.149` as of December 27, 2026. An unconstrained installation can mix incompatible prereleases. For a working 1.x project, retain your lockfile and follow the [migration guide](docs/node/src/content/docs/guides/migration.mdx) before switching engines.
 
+To read the initial block height, follow the [pinned npm example](docs/node/src/content/docs/start/quickstart.mdx#standalone-npm-example). Use separate directories for the block read and the transfer below because they resolve dependencies differently.
+
 To reproduce a transfer with published 1.x packages, start in an empty directory outside this workspace with Node.js 24. The following time cutoff selects dependencies available together on October 7, 2025. Use it only for this isolated example. It excludes subsequent security updates. Review and audit the resulting lockfile before reusing it.
 
 Save as `package.json`.
