@@ -60,6 +60,8 @@ const verifySamplesLocal = Shell.Test({
 const verifySamples = Shell.Test({
 	bin: S.Runtime.bin,
 	args: ['scripts/verify-samples.mjs'],
+	// The executor filters the host environment. Only use a public URL in the plan.
+	env: { MAINNET_RPC_URL: 'https://eth.drpc.org' },
 	data: [srcs, scripts, packageJson],
 })
 

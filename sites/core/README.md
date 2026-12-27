@@ -33,9 +33,10 @@ pnpm verify:samples
 
 The corresponding Smithers targets are `//sites/core:test` for the theme
 and runner tests, `//sites/core:verifySamplesLocal` for the local subset, and
-`//sites/core:verifySamples` for the full check. Use an environment with
-upstream RPC access for the full target. Both `pnpm verify` and the deployment
-gate still require the full check.
+`//sites/core:verifySamples` for the full check. The full Smithers target sets
+`MAINNET_RPC_URL` to the public dRPC mainnet endpoint because the executor
+filters the host environment. Run `pnpm verify:samples` directly to use your
+own provider. Both `pnpm verify` and the deployment gate require the full check.
 
 Node runs each TypeScript fence in a separate process and strips erasable
 types without type-checking. Shell commands are illustrative. The runner
