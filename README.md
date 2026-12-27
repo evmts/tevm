@@ -1,21 +1,23 @@
 # TEVM
 
-TEVM (`tevm@2.0.0`) is a TypeScript/JavaScript Ethereum execution node and developer toolkit for Node.js, Bun, Deno, and browsers. It wraps **[ZEVM](https://zevm.sh)** (`@evmts/zevm`, combining **Voltaire** primitives/state with **Guillotine Mini** bytecode execution) and pluggable WebAssembly backends, exposing them through viem-compatible clients (`createMemoryClient`, `createFullClient`, `createLightClient`), an event-emitting engine (`createZevmEngine`), HTTP/WebSocket/IPC JSON-RPC servers, a CLI, and an MCP server (`@tevm/mcp`).
+TEVM is a TypeScript/JavaScript Ethereum execution node and developer toolkit for Node.js, Bun, Deno, and browsers. It wraps **[ZEVM](https://zevm.sh)** (`@evmts/zevm`, combining **Voltaire** primitives/state with **Guillotine Mini** bytecode execution) and pluggable WebAssembly backends, exposing them through viem-compatible clients (`createMemoryClient`, `createFullClient`, `createLightClient`), an event-emitting engine (`createZevmEngine`), HTTP/WebSocket/IPC JSON-RPC servers, a CLI, and an MCP server (`@tevm/mcp`).
 
 > Migrating from TEVM 1.x's EthereumJS engine? See the [TEVM 2.0 migration guide](docs/node/src/content/docs/guides/migration.mdx) and [native engine notes](docs/native-engine-migration.md).
 
 ## Install
 
-Requires Node.js `^24.0.0` (pinned in `.nvmrc` and `package.json`; published packages also support modern Node `>=22.12.0` and any modern browser/edge runtime for WebAssembly).
+**From npm.** The command below installs the [latest npm release](https://registry.npmjs.org/tevm/latest). Check `pnpm list tevm` before choosing examples. For 1.x, start with the [version-pinned starter](https://github.com/evmts/quick-start/tree/0a24fe51fef1b0a622fa05a5b65b5ee926c67f81).
 
 ```sh
 pnpm add tevm viem
 ```
 
+**From source.** The examples below target the [2.x workspace](tevm/package.json) and its ZEVM backend. If npm resolves to 1.x, follow the [contributor setup](CONTRIBUTING.md) and run `pnpm build:host` at the repository root. Save the example as `tevm/example.mjs` inside that checkout and run `node tevm/example.mjs` from the root. Node resolves `tevm` to the local package there. Your original project keeps its installed version.
+
 With `@evmts/zevm` installed, `createZevmEngine()` and `createMemoryClient()` load the native Node-API addon in Node.js, Bun, and Deno, and automatically load the compiled `zevm.wasm` reactor from `@evmts/zevm/browser` in browsers. Use a browser bundler that serves the WASM asset referenced by the ZEVM browser module.
 
 ```js
-import { createMemoryClient } from '@tevm/memory-client'
+import { createMemoryClient } from 'tevm'
 
 // Zero-config: native Node-API in Node.js, compiled ZEVM WASM in browsers
 const client = createMemoryClient()
@@ -31,7 +33,7 @@ For runtimes or bundlers that require explicit asset loading, pass the reactor b
 ## In-memory client (`createMemoryClient`)
 
 ```js
-import { createMemoryClient } from '@tevm/memory-client'
+import { createMemoryClient } from 'tevm'
 import { parseAbi } from 'viem'
 
 const client = createMemoryClient()
@@ -101,7 +103,7 @@ try {
 ## Engine and events (`createZevmEngine`)
 
 ```js
-import { createZevmEngine } from '@tevm/node'
+import { createZevmEngine } from 'tevm'
 
 const engine = createZevmEngine({ mining: { auto: false } })
 engine.events.on('block', (block) => console.log(block.number))
@@ -121,11 +123,11 @@ try {
 pnpm native:server
 ```
 
-Starts HTTP and WebSocket JSON-RPC on `127.0.0.1:8545`. Embed servers programmatically with `@tevm/server`:
+Starts HTTP and WebSocket JSON-RPC on `127.0.0.1:8545`. The `tevm/server` entry point exports the server helpers for embedding in your own application.
 
 ```js
-import { createMemoryClient } from '@tevm/memory-client'
-import { createServer, createIpcServer } from '@tevm/server'
+import { createMemoryClient } from 'tevm'
+import { createServer, createIpcServer } from 'tevm/server'
 
 const client = createMemoryClient()
 await client.tevmReady()
@@ -198,7 +200,7 @@ Three paths duplicate a standalone repository on purpose, each with an explicit 
 
 | Path | Why it stays | Remove when |
 | --- | --- | --- |
-| `packages/contract` (`@tevm/contract`) | `@tevm/memory-client`, `@tevm/predeploys`, `cli/`, and the `tevm` facade depend on it through `workspace:^`. The registry copy (`1.0.0-rc.151`) predates overload and anonymous-event fixes and resolves incompatible `rc.151` packages ([#2097](https://github.com/evmts/tevm/issues/2097)). | `evmts/tevm-contract` publishes a release containing those fixes against TEVM 2.0 packages. |
+| `packages/contract` (`@tevm/contract`) | `@tevm/memory-client`, `@tevm/predeploys`, and the `tevm` facade depend on it through `workspace:^`. The registry copy (`1.0.0-rc.151`) predates overload and anonymous-event fixes and resolves incompatible `rc.151` packages ([#2097](https://github.com/evmts/tevm/issues/2097)). | `evmts/tevm-contract` publishes a release containing those fixes against TEVM 2.0 packages. |
 | `cli/` (`@tevm/cli`) | Only CLI written against the native engine (`@tevm/server`, `tevmMine({ blocks })`, `tevmSetAccount({ storage })`); imported by the `tevm` binary. | `evmts/tevm-cli` ports this directory against published TEVM 2.0 packages. |
 | `test/vitest-matchers/utils.ts` | Loaded as a Vitest setup file by `packages/contract/vitest.config.ts`. | `packages/contract` is removed. |
 

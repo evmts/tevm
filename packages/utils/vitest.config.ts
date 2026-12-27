@@ -5,6 +5,9 @@ export default defineConfig({
 	test: {
 		include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
 		environment: 'node',
+		// Nx already runs packages concurrently. Keep CPU-heavy files from competing
+		// for the same CI cores while preserving the per-test timeouts and coverage gates.
+		fileParallelism: process.env.CI !== 'true',
 		coverage: {
 			include: ['src/**/*.{js,ts}'],
 			exclude: ['src/**/*.{test,spec}.{js,ts}', 'src/abitype.ts', 'src/SerializeToJson.ts'],
