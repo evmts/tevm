@@ -123,8 +123,14 @@ async function check(kind, manager) {
 	} finally {
 		console.log(JSON.stringify(result))
 		report.push(result)
-		writeFileSync('registry-consumers.json', JSON.stringify(report, null, 2) + '\n')
-		rmSync(cwd, { recursive: true, force: true })
+		try {
+			writeFileSync('registry-consumers.json', `${JSON.stringify(report, null, 2)}\n`)
+		} catch (error) {
+			console.error(`Failed to write registry-consumers.json: ${error.message}`)
+			process.exitCode = 1
+		} finally {
+			rmSync(cwd, { recursive: true, force: true })
+		}
 	}
 }
 

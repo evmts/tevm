@@ -310,7 +310,7 @@ const registryConsumers = S.Github.Workflow({
 		{
 			if: 'always()',
 			uses: 'actions/upload-artifact@v4',
-			with: { name: 'registry-consumers', path: 'registry-consumers.json', 'if-no-files-found': 'error' },
+			with: { name: 'registry-consumers', path: 'registry-consumers.json', 'if-no-files-found': 'warn' },
 		},
 	],
 })

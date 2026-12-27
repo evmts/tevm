@@ -23,7 +23,11 @@ export async function candidateRegistry(directory) {
 		const [name, tarball] = request.url.slice(1).replace(/%2f/gi, '/').split('/-/')
 		const pkg = packages.get(name)
 		if (!pkg) return response.writeHead(404).end()
-		if (tarball) return createReadStream(pkg.path).pipe(response)
+		if (tarball) {
+			const stream = createReadStream(pkg.path)
+			stream.on('error', () => response.destroy())
+			return stream.pipe(response)
+		}
 		const { manifest, integrity } = pkg
 		const { version } = manifest
 		const dist = { tarball: `${url}/${name}/-/${name.split('/').at(-1)}-${version}.tgz`, integrity }

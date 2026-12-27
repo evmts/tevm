@@ -16,7 +16,7 @@ export function versions(directory) {
 			const pkg = JSON.parse(readFileSync(path, 'utf8'))
 			const values = (resolved[name] ??= [])
 			if (!values.includes(pkg.version)) values.push(pkg.version)
-			for (const dep of Object.keys({ ...pkg.dependencies, ...pkg.optionalDependencies })) {
+			for (const dep of Object.keys({ ...pkg.dependencies, ...pkg.optionalDependencies, ...pkg.peerDependencies })) {
 				if (dep.startsWith('@tevm/') || ['viem', '@evmts/zevm', '@ethereumjs/evm'].includes(dep)) {
 					visit(dirname(path), dep)
 				}

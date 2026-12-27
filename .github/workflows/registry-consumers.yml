@@ -24,4 +24,4 @@ jobs:
         with:
           name: registry-consumers
           path: registry-consumers.json
-          if-no-files-found: error
+          if-no-files-found: warn

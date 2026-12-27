@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { candidateRegistry } from './candidate-registry.mjs'
 import { knownDiagnostics, verifyVersions, versions } from './consumer-versions.mjs'
 
@@ -13,9 +14,9 @@ function fixture(t) {
 	return dir
 }
 
-function manifest(dir, name, version, dependencies) {
+function manifest(dir, name, version, dependencies, peerDependencies) {
 	mkdirSync(dir, { recursive: true })
-	writeFileSync(join(dir, 'package.json'), JSON.stringify({ name, version, dependencies }))
+	writeFileSync(join(dir, 'package.json'), JSON.stringify({ name, version, dependencies, peerDependencies }))
 }
 
 test('a nested incompatible sibling fails even if a matching copy is hoisted', (t) => {
@@ -47,7 +48,7 @@ test('candidate registry serves scoped packages and never supplies a local engin
 	const root = fixture(t)
 	for (const name of ['tevm', '@tevm/actions', '@evmts/zevm']) {
 		manifest(join(root, 'package'), name, '2.0.0', { '@tevm/actions': '^2.0.0' })
-		execFileSync('tar', ['-czf', name.replace('/', '-') + '.tgz', 'package'], { cwd: root })
+		execFileSync('tar', ['-czf', `${name.replace('/', '-')}.tgz`, 'package'], { cwd: root })
 	}
 	const registry = await candidateRegistry(root)
 	t.after(registry.close)
@@ -56,6 +57,9 @@ test('candidate registry serves scoped packages and never supplies a local engin
 	const { dist } = pkg.versions['2.0.0']
 	assert.match(dist.integrity, /^sha512-/)
 	assert.equal((await fetch(dist.tarball)).status, 200)
+	rmSync(join(root, '@tevm-actions.tgz'))
+	await assert.rejects(fetch(dist.tarball, { signal: AbortSignal.timeout(5000) }), /fetch failed/)
+	assert.equal((await fetch(`${registry.url}/@tevm%2factions`)).status, 200)
 	assert.equal((await fetch(`${registry.url}/@evmts%2fzevm`)).status, 404)
 	assert.equal((await fetch(`${registry.url}/@tevm%2fmissing`)).status, 404)
 })
@@ -76,4 +80,37 @@ test('only recognized import errors on the affected tag are warnings', () => {
 	assert.equal(knownDiagnostics({ ...row, diagnostics: [syntax] }), true)
 	assert.equal(knownDiagnostics({ ...row, diagnostics: [syntax, 'TypeError: new failure'] }), false)
 	assert.equal(knownDiagnostics({ ...row, kind: 'legacy', diagnostics: [syntax] }), false)
+})
+
+test('a peer-only viem incompatible with the root copy is visible to verification', (t) => {
+	const root = fixture(t)
+	const tevm = join(root, 'node_modules/tevm')
+	const actions = join(tevm, 'node_modules/@tevm/actions')
+	manifest(tevm, 'tevm', '2.0.0', { '@tevm/actions': '*' })
+	manifest(actions, '@tevm/actions', '2.0.0', {}, { viem: '^1.0.0' })
+	manifest(join(root, 'node_modules/viem'), 'viem', '2.58.15')
+	manifest(join(tevm, 'node_modules/viem'), 'viem', '1.21.4')
+	assert.throws(() => verifyVersions(versions(root), { viem: '2.58.15' }), /viem.*1\.21\.4/)
+})
+
+test('a report write failure cleans each install and lets all remaining managers run', (t) => {
+	const root = fixture(t)
+	mkdirSync(join(root, 'registry-consumers.json'))
+	// An empty executable search path stops before the network install.
+	const cli = fileURLToPath(new URL('./registry-consumers.mjs', import.meta.url))
+	const { stdout, stderr, status } = spawnSync(process.execPath, [cli, 'legacy'], {
+		cwd: root,
+		env: { PATH: root, TMPDIR: root },
+		encoding: 'utf8',
+	})
+	assert.equal(status, 1)
+	assert.match(stderr, /Failed to write registry-consumers\.json/)
+	assert.deepEqual(
+		stdout
+			.trim()
+			.split('\n')
+			.map((line) => JSON.parse(line).manager),
+		['npm', 'pnpm', 'yarn'],
+	)
+	assert.deepEqual(readdirSync(root), ['registry-consumers.json'])
 })
