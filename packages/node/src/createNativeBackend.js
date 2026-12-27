@@ -60,6 +60,38 @@ const KNOWN_HARDFORKS = new Set([
 const isUnsupportedRpcAsyncError = (error) =>
 	error instanceof Error && error.message.includes('does not support rpcAsync')
 
+const INVALID_REQUEST = '{"jsonrpc":"2.0","id":null,"error":{"code":-32600,"message":"Invalid Request"}}'
+
+/**
+ * ZEVM 0.2.0 treats every object without an id as a notification, even when it lacks a
+ * valid JSON-RPC version or method. Remove this adapter once the minimum addon checks
+ * the envelope before suppressing replies. Never replay a batch or re-encode native results.
+ * @internal
+ * @param {string} json
+ * @param {string | null} response
+ * @returns {string | null}
+ */
+export const restoreInvalidRequests = (json, response) => {
+	if (response !== null && !response.trimStart().startsWith('[')) return response
+	const input = JSON.parse(json)
+	let invalid = 0
+	let notifications = 0
+	for (const item of Array.isArray(input) ? input : [input]) {
+		if (item === null || typeof item !== 'object' || Array.isArray(item) || Object.hasOwn(item, 'id')) continue
+		if (item.jsonrpc === '2.0' && typeof item.method === 'string') notifications++
+		else invalid++
+	}
+	if (invalid === 0) return response
+	if (!Array.isArray(input)) return INVALID_REQUEST
+	// Newer addons may already include errors. Only fill in missing entries.
+	const returned = response === null ? 0 : JSON.parse(response).length
+	const missing = input.length - notifications - returned
+	if (missing <= 0 || missing > invalid) return response
+	const errors = Array(missing).fill(INVALID_REQUEST).join(',')
+	if (response === null || returned === 0) return `[${errors}]`
+	return `${response.trimEnd().slice(0, -1)},${errors}]`
+}
+
 /**
  * Construct a `NativeNode`. If the addon rejects known execution options but accepts the same chain
  * ID alone, provide compatibility guidance while preserving the original initialization error.
@@ -119,8 +151,10 @@ export const createNativeBackend = (NativeNode, config) => {
 	const native = construct(NativeNode, config)
 	let useAsync = typeof native.rpcAsync === 'function'
 	/** @param {string} json */
+	const dispatchSync = (json) => restoreInvalidRequests(json, native.rpc(json))
+	/** @param {string} json */
 	const dispatch = (json) => {
-		if (!useAsync || typeof native.rpcAsync !== 'function') return native.rpc(json)
+		if (!useAsync || typeof native.rpcAsync !== 'function') return dispatchSync(json)
 		/** @type {Promise<string | null>} */
 		let pending
 		try {
@@ -128,13 +162,16 @@ export const createNativeBackend = (NativeNode, config) => {
 		} catch (error) {
 			if (!isUnsupportedRpcAsyncError(error)) throw error
 			useAsync = false
-			return native.rpc(json)
+			return dispatchSync(json)
 		}
-		return Promise.resolve(pending).catch((error) => {
-			if (!isUnsupportedRpcAsyncError(error)) throw error
-			useAsync = false
-			return native.rpc(json)
-		})
+		return Promise.resolve(pending).then(
+			(response) => restoreInvalidRequests(json, response),
+			(error) => {
+				if (!isUnsupportedRpcAsyncError(error)) throw error
+				useAsync = false
+				return dispatchSync(json)
+			},
+		)
 	}
 	return {
 		rpc: guardNulBytes(dispatch),

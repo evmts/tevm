@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createNativeBackend } from './createNativeBackend.js'
+import { createNativeBackend, restoreInvalidRequests } from './createNativeBackend.js'
 import { createZevmEngine } from './createZevmEngine.js'
 import type { NativeNode, NativeNodeConfig, NativeNodeConstructor } from './NativeNode.js'
 
@@ -55,6 +55,20 @@ describe('createNativeBackend', () => {
 		expect(pending).toBeInstanceOf(Promise)
 		expect(JSON.parse((await pending)!).result).toBe('0x7a69')
 		expect(log).toMatchObject({ sync: 0, async: 1 })
+	})
+
+	it('preserves native wire values and only repairs missing invalid responses once', async () => {
+		const backend = createNativeBackend(RealNativeNode, {})
+		try {
+			const batch = '[{},{"jsonrpc":"2.0","id":9007199254740993,"method":"eth_chainId"}]'
+			const response = await backend.rpc(batch)
+			expect(response).toContain('"id":9007199254740993,')
+			expect(JSON.parse(response!)).toHaveLength(2)
+			// A corrected addon already supplies the error. Adapting its result must be a no-op.
+			expect(restoreInvalidRequests(batch, response)).toBe(response)
+		} finally {
+			backend.close()
+		}
 	})
 
 	it('guards NUL bytes on both dispatch paths', async () => {

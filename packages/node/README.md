@@ -22,7 +22,7 @@ const wasmEngine = createZevmEngine({
 })
 ```
 
-`rpc` accepts raw JSON including batches and notifications. `request` throws `NativeRpcError` with the backend code and data, and rejects with a `TypeError` when the request is not an object with a string `method`. Close releases the underlying native or WASM handle. See the [migration guide](../../docs/native-engine-migration.md) for configuration and native build requirements.
+`rpc` accepts raw JSON including batches and notifications. On the native backend, valid notifications have no reply. A malformed object such as `{}` returns error `-32600` with `id: null`, even when it appears in a batch. `request` throws `NativeRpcError` with the backend code and data, and rejects with a `TypeError` when the request is not an object with a string `method`. Close releases the underlying native or WASM handle. See the [migration guide](../../docs/native-engine-migration.md) for configuration and native build requirements.
 
 `request` writes `jsonrpc` and `id` itself. A backend reply must be a JSON-RPC 2.0 response whose `id` matches the request; anything else rejects as a transport fault, not a `NativeRpcError`.
 
