@@ -1,5 +1,5 @@
 /**
- * Executes the TypeScript pane's code against the real tevm + viem modules
+ * Executes the TypeScript pane's code against the real viem modules
  * bundled into this page. Import statements are resolved against a static
  * module map (this is a playground, not a bundler), then the remaining body
  * runs as an async function with console output captured.
@@ -29,63 +29,63 @@ const stringify = (v: unknown): string => {
 	}
 }
 
-const IMPORT_RE = /^import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"];?\s*$/gm
-
 export async function runCode(code: string, onLine: (line: RunLine) => void, timeoutMs = 90_000): Promise<void> {
-	const names: string[] = []
-	const values: unknown[] = []
-	const body = code.replace(IMPORT_RE, (_m, imports: string, mod: string) => {
-		const source = moduleMap[mod]
-		if (!source)
-			throw new Error(`This playground can only import from: ${Object.keys(moduleMap).join(', ')} (got '${mod}')`)
-		for (const part of imports.split(',')) {
-			const spec = part.trim()
-			if (!spec) continue
-			const [orig, alias] = spec.split(/\s+as\s+/).map((s) => s.trim())
-			if (!(orig in source)) throw new Error(`'${orig}' is not exported by '${mod}'`)
-			names.push(alias ?? orig)
-			values.push(source[orig])
-		}
-		return ''
-	})
-
-	// Strip the TypeScript-only syntax used by the complete examples so the
-	// body can execute as JavaScript without shipping a second compiler.
-	const js = body.replace(/([\w)\]])!(?=[.,)\s;[])/g, '$1').replace(/\s+as\s+const\b/g, '')
-
-	const capture = { log: console.log, error: console.error, warn: console.warn }
-	console.log = (...a: unknown[]) => {
-		capture.log(...a)
-		onLine({ kind: 'log', text: a.map(stringify).join(' ') })
+	const deadline = performance.now() + timeoutMs
+	const checkDeadline = () => {
+		if (performance.now() >= deadline)
+			throw new Error(`Timed out after ${timeoutMs / 1000}s before the program started.`)
 	}
-	console.error = (...a: unknown[]) => {
-		capture.error(...a)
-		onLine({ kind: 'error', text: a.map(stringify).join(' ') })
-	}
-	console.warn = (...a: unknown[]) => {
-		capture.warn(...a)
-		onLine({ kind: 'info', text: a.map(stringify).join(' ') })
-	}
-
-	try {
-		const fn = new Function(...names, `return (async () => {\n${js}\n})()`)
-		await Promise.race([
-			fn(...values),
-			new Promise((_r, reject) =>
-				setTimeout(
-					() =>
-						reject(
-							new Error(
-								`Timed out after ${timeoutMs / 1000}s. If this example forks mainnet, the public RPC may be rate-limiting — try again or swap in your own RPC_URL.`,
-							),
-						),
-					timeoutMs,
+	let active = true
+	let timer: ReturnType<typeof setTimeout> | undefined
+	const timeout = new Promise<never>((_resolve, reject) => {
+		timer = setTimeout(() => {
+			reject(
+				new Error(
+					`Timed out after ${timeoutMs / 1000}s. Code may still be running and sending requests. Check your local ZEVM server before retrying.`,
 				),
-			),
-		])
+			)
+		}, timeoutMs)
+	})
+	try {
+		// The compiler is large. Download it only when the user first presses Run.
+		const { compile } = await Promise.race([import('./compile'), timeout])
+		checkDeadline()
+		const { js, imports } = compile(code)
+		// Synchronous compilation can exhaust the deadline before the timer can fire.
+		checkDeadline()
+		const names: string[] = []
+		const values: unknown[] = []
+		for (const { module: mod, name, alias } of imports) {
+			if (!Object.hasOwn(moduleMap, mod))
+				throw new Error(`This playground can only import from: ${Object.keys(moduleMap).join(', ')} (got '${mod}')`)
+			const source = moduleMap[mod]
+			if (!Object.hasOwn(source, name)) throw new Error(`'${name}' is not exported by '${mod}'`)
+			names.push(alias)
+			values.push(source[name])
+		}
+
+		// Keep output local to this invocation. Timed-out work can continue in the page.
+		const capture =
+			(kind: RunLine['kind'], method: 'log' | 'error' | 'warn') =>
+			(...args: unknown[]) => {
+				console[method](...args)
+				if (active) onLine({ kind, text: args.map(stringify).join(' ') })
+			}
+		const localConsole = Object.assign(Object.create(console), {
+			log: capture('log', 'log'),
+			error: capture('error', 'error'),
+			warn: capture('info', 'warn'),
+		})
+
+		if (!names.includes('console')) {
+			names.push('console')
+			values.push(localConsole)
+		}
+		const fn = new Function(...names, `return (async () => {\n${js}\n})()`)
+		checkDeadline()
+		await Promise.race([fn(...values), timeout])
 	} finally {
-		console.log = capture.log
-		console.error = capture.error
-		console.warn = capture.warn
+		active = false
+		clearTimeout(timer)
 	}
 }
