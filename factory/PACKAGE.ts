@@ -104,8 +104,28 @@ const issueIntakeTest = S.Shell.Test({
 
 const changesetCandidateTest = S.Shell.Test({
 	bin: S.Runtime.bin,
-	args: ['--test', 'scripts/factory/changeset-candidate.test.mjs'],
+	args: ['--test', 'scripts/factory/changeset-candidate.test.mjs', 'scripts/factory/historical-candidate.test.mjs'],
 	data: [scripts],
+})
+
+// Install-free historical suites load real runtime modules directly from source.
+const historicalRuntimeTest = S.Shell.Test({
+	bin: S.Runtime.bin,
+	args: ['--test', 'packages/errors/test/historicalGraph.test.mjs', 'packages/server/test/historicalStreams.test.mjs'],
+	data: [
+		S.Filegroup({
+			srcs: S.glob([
+				'//packages/errors/src/**/*.js',
+				'//packages/errors/package.json',
+				'//packages/errors/test/historicalGraph.test.mjs',
+				'//packages/server/test/historicalStreams.test.mjs',
+				'//packages/server/package.json',
+				'//packages/server/src/internal/extractJsonRpcFrames.js',
+				'//packages/server/src/internal/getRequestBody.js',
+				'//packages/server/src/errors/ReadRequestBodyError.js',
+			]),
+		}),
+	],
 })
 
 const conformanceCorpusTest = S.Shell.Test({
@@ -223,7 +243,8 @@ const wikiAndHistoryTest = S.Shell.Test({
 })
 
 const llmsTxtLint = S.Shell.Test({
-	command: 'node scripts/factory/generate-llms-txt.mjs && node --test scripts/factory/emit-docs-markdown.test.mjs',
+	command:
+		'node scripts/factory/generate-llms-txt.mjs && node --test scripts/factory/emit-docs-markdown.test.mjs scripts/factory/historical-docs.test.mjs',
 	data: [docsLlmsInputs, smithersCloudInputs, scripts],
 })
 
@@ -277,6 +298,7 @@ const check = S.Suite({
 		queueLint,
 		issueIntakeTest,
 		changesetCandidateTest,
+		historicalRuntimeTest,
 		conformanceCorpusTest,
 		nativeAddonStampTest,
 		labelsTest,
@@ -311,6 +333,7 @@ export const Package = S.Package({
 		issueForms,
 		issueIntakeTest,
 		changesetCandidateTest,
+		historicalRuntimeTest,
 		conformanceCorpusTest,
 		nativeAddonStampTest,
 		labelsTest,

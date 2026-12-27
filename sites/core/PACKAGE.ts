@@ -44,7 +44,14 @@ const preview = Shell.Serve({
 const test = Shell.Test({
 	bin: S.Runtime.bin,
 	args: ['--test', 'scripts/styles.test.mjs', 'scripts/verify-samples.test.mjs'],
-	data: [scripts, S.file('styles.css'), S.file('pages/guides/forking.mdx'), packageJson],
+	data: [
+		scripts,
+		S.file('styles.css'),
+		S.file('pages/guides/forking.mdx'),
+		packageJson,
+		S.file('//packages/errors/package.json'),
+		S.Filegroup({ srcs: S.glob(['//packages/errors/src/**/*.js']) }),
+	],
 })
 
 const verifySamplesLocal = Shell.Test({

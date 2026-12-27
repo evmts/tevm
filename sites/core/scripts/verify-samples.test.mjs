@@ -26,7 +26,11 @@ const fixture = (t, { linked = true } = {}) => {
 		writeFileSync(join(installed, 'package.json'), manifest)
 	}
 	const page = (name, source) => writeFileSync(join(site, 'pages', name), source)
-	const run = (...args) => spawnSync(process.execPath, [runner, ...args], { cwd: site, encoding: 'utf8' })
+	const run = (...args) =>
+		spawnSync(process.execPath, [runner, ...args], {
+			cwd: site,
+			encoding: 'utf8',
+		})
 	return { installed, link, page, run }
 }
 
@@ -117,5 +121,62 @@ test('the fork guide requires an archive endpoint before creating a client', (t)
 		assert.equal(result.status, 1)
 		assert.match(result.stderr, /Set MAINNET_RPC_URL .*archive.*20,000,000/)
 		assert.doesNotMatch(result.stderr, /unexpected client/)
+	}
+})
+
+// 4dd622dfb3b65dee6b5e7f47a79b6a72c40fcc1a and adb92d5e1c3b8f074c5847172d03193a39157526:
+// launch real Node snippets against the production error class and observe every child execution.
+test('generated sample failures retain the first exit code and execute every later real snippet', (t) => {
+	const { installed, page, run } = fixture(t)
+	const ledger = join(installed, 'executed.txt')
+	const errorModule = new URL('../../../packages/errors/src/ethereum/InternalErrorError.js', import.meta.url).href
+	let seed = 0x4dd622df
+	const samples = []
+	for (let i = 0; i < 64; i++) {
+		seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+		const amount = BigInt(seed) * (i % 2 ? -1n : 1n)
+		const code = [
+			`import { appendFileSync } from 'node:fs'`,
+			`import { InternalError } from ${JSON.stringify(errorModule)}`,
+			`const amount: bigint = ${amount}n`,
+			`const error = new InternalError('sample', { cause: { amount } })`,
+			`if (error.details !== JSON.stringify({ amount: amount.toString() })) throw new Error('lost diagnostic')`,
+			`appendFileSync(${JSON.stringify(ledger)}, '${i}\\n')`,
+			...(i === 1
+				? ['process.exit(7)']
+				: i === 31
+					? ["throw new Error('later failure')"]
+					: i === 62
+						? ["process.kill(process.pid, 'SIGTERM')"]
+						: []),
+		].join('\n')
+		samples.push(fence(code, i % 2 ? 'typescript [sample.ts]' : 'ts twoslash'))
+	}
+	page('index.mdx', samples.join('\n') + fence("throw new Error('illustrative must not execute')", 'bash'))
+	const result = run()
+	assert.equal(result.status, 7, result.stderr)
+	assert.match(result.stderr, /Sample 2 failed .*exited with status 7/)
+	assert.match(result.stderr, /Sample 32 failed .*exited with status 1/)
+	assert.match(result.stderr, /Sample 63 failed .*terminated by SIGTERM/)
+	assert.match(result.stderr, /3 of 64 samples failed \(1 illustrative fence skipped\)/)
+	assert.doesNotMatch(result.stderr, /illustrative must not execute|lost diagnostic/)
+	assert.deepEqual(
+		readFileSync(ledger, 'utf8').trim().split('\n'),
+		Array.from({ length: 64 }, (_, i) => String(i)),
+	)
+})
+
+test('unknown fence languages fail before any child is executed', (t) => {
+	const { installed, page, run } = fixture(t)
+	const ledger = join(installed, 'unexpected.txt')
+	const sentinel = fence(
+		`import { writeFileSync } from 'node:fs'; writeFileSync(${JSON.stringify(ledger)}, 'executed')`,
+	).repeat(10)
+	for (const language of ['', 'tss', 'javascript', 'TS']) {
+		page('index.mdx', sentinel + fence('export {}', language))
+		const result = run()
+		assert.equal(result.status, 1)
+		assert.match(result.stderr, /fence with unknown language/)
+		assert.throws(() => readFileSync(ledger), { code: 'ENOENT' })
 	}
 })
