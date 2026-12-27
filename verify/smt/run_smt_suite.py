@@ -433,7 +433,36 @@ SELECT_HYPS = [
     "(not (and hasDisk wasmRequested))",
 ]
 
+# One fetch within emitBlocks. The cursor includes the clamp and any successful
+# prefix. A thrown request exits before assignment, just like a null response.
+FETCH = ints("cursor", "after", "current", "subscription") + bools("listening", "returned", "nonNull") + [
+    define("requested", "Int", "(+ cursor 1)"),
+    define("emit", "Bool", "(and returned nonNull (= current subscription) listening)"),
+    define("saved", "Int", "(ite emit requested cursor)"),
+]
+FETCH_GUARD = ["(>= cursor 0)", "(< cursor after)", "(<= (- after cursor) 64)"]
+
 THEOREMS: Sequence[Theorem] = (
+    Theorem(
+        name="block_poller_retry",
+        title="A missing or thrown fetch leaves the same number first on the next poll at the same head.",
+        pins=(EMIT, REPLAY_CONST),
+        declarations=FETCH + [
+            define("restart", "Int", "(ite (> (- after saved) 64) (- after 1) saved)"),
+        ],
+        hypotheses=FETCH_GUARD + ["(= current subscription)", "listening", "(not (and returned nonNull))"],
+        claim="(and (not emit) (= saved cursor) (< restart after) (= (+ restart 1) requested))",
+        notes="Assumes serialized polls, same baselined subscription, and cursor after clamping.",
+    ),
+    Theorem(
+        name="block_poller_stale_fetch",
+        title="Even a successful block response cannot advance the cursor or emit after listener loss or replacement.",
+        pins=(EMIT, REPLAY_CONST),
+        declarations=FETCH,
+        hypotheses=FETCH_GUARD + ["returned", "nonNull", "(or (not (= current subscription)) (not listening))"],
+        claim="(and (not emit) (= saved cursor))",
+        notes="The cursor is the one immediately before awaiting the block, including any clamp.",
+    ),
     Theorem(
         name="block_poller_replay_bound",
         title="After the clamp, one poll has at most MAX_BLOCK_REPLAY blocks left to emit.",
