@@ -1,5 +1,5 @@
 export { AccountLockedError, type AccountLockedErrorParameters } from './AccountLockedError.js'
-export { AccountNotFoundError } from './AccountNotFoundError.js'
+export { AccountNotFoundError, type AccountNotFoundErrorParameters } from './AccountNotFoundError.js'
 export { BaseError, type BaseErrorParameters } from './BaseError.js'
 export { BlobGasLimitExceededError, type BlobGasLimitExceededErrorParameters } from './BlobGasLimitExceededError.js'
 export { BlockGasLimitExceededError, type BlockGasLimitExceededErrorParameters } from './BlockGasLimitExceededError.js'
