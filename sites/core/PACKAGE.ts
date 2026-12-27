@@ -62,6 +62,7 @@ const verifySamples = Shell.Test({
 	args: ['scripts/verify-samples.mjs'],
 	// The executor filters the host environment. Only use a public URL in the plan.
 	env: { MAINNET_RPC_URL: 'https://eth.drpc.org' },
+	sandbox: { network: true },
 	data: [srcs, scripts, packageJson],
 })
 
