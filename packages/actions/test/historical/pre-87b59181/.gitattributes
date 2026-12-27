@@ -1,0 +1,2 @@
+# Historical replay verifies the original Git blob bytes.
+*.js.txt text eol=lf

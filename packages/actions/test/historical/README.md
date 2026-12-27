@@ -5,7 +5,7 @@ From repository root, with Node 24 and the normal workspace dependencies availab
 ```sh
 node --test packages/actions/test/historical/actions.node.mjs
 node packages/actions/test/historical/mutations.mjs
-lean packages/actions/test/historical/Actions.lean
+(cd specs/lean/engine && lean -DwarningAsError=true ../../../packages/actions/test/historical/Actions.lean)
 # Optional provenance check with archived Git patches:
 node packages/actions/test/historical/verify-diffs.mjs actions-patches
 ```
