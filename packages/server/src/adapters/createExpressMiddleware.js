@@ -6,7 +6,7 @@ import { createHttpHandler } from '../createHttpHandler.js'
  * body-size limits are preserved end to end.
  * @param {import('../Client.js').Client} client
  * @param {Parameters<typeof createHttpHandler>[1]} [options] HTTP handler options.
- * @returns {import('express').RequestHandler}
+ * @returns {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse, next?: (error?: unknown) => void) => Promise<void>}
  * @example
  * ```typescript
  * import express from 'express'
