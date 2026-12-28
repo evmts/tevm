@@ -703,11 +703,26 @@ it('keeps emitting JSON after compilation fails in watch mode', async ({ onTestF
 		}
 		rmSync(dir, { recursive: true, force: true })
 	})
-	await vi.waitFor(() => expect(output).toContain('No Solidity files'), { timeout: 5000 })
-	writeFileSync(path.join(src, 'Changed.sol'), 'contract Changed {}')
-	await vi.waitFor(() => expect(output).toContain('artifacts/Changed.json'), { timeout: 10_000 })
-	expect(output.match(/"command": "compile"/g)).toHaveLength(2)
-}, 20_000)
+	const readResult = (timeout: number) => vi.waitFor(() => JSON.parse(output) as CliOutput, { timeout })
+	const nextResult = (source: string, timeout = 5000) => {
+		output = ''
+		writeFileSync(path.join(src, 'Changed.sol'), source)
+		return readResult(timeout)
+	}
+	const empty = await readResult(5000)
+	expect(empty).toMatchObject({ command: 'compile', ok: false })
+	expect(empty.error?.message).toContain('No Solidity files')
+	const changed = await nextResult('contract Changed {}', 10_000)
+	expect(changed).toMatchObject({ command: 'compile', ok: true })
+	expect(changed.result).toEqual({ artifacts: [path.join('artifacts', 'Changed.json')] })
+	const failed = await nextResult('contract Changed { invalid')
+	expect(failed).toMatchObject({ command: 'compile', ok: false })
+	expect(failed.error?.message).toContain('ParserError')
+	const recovered = await nextResult('contract Recovered {}')
+	expect(recovered).toMatchObject({ command: 'compile', ok: true })
+	expect(recovered.result).toEqual({ artifacts: [path.join('artifacts', 'Recovered.json')] })
+	expect(existsSync(path.join(dir, 'artifacts', 'Recovered.json'))).toBe(true)
+}, 30_000)
 
 it('uses TEVM_TRACER unless overridden explicitly', ({ onTestFinished }) => {
 	vi.stubEnv('TEVM_TRACER', 'opcode')
