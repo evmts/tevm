@@ -2,6 +2,8 @@
 
 Tevm defines JSON-RPC, EVM, input validation, and client errors that extend its `BaseError`. The package also re-exports errors such as `InternalRpcError` from viem. These use viem’s own error hierarchy, so `instanceof BaseError` from `@tevm/errors` does not match them.
 
+For lightweight clients, `import { BaseError } from '@tevm/errors/base'` loads the same constructor without loading viem. Both entry points share the class within each module format, so `instanceof` works with the root export.
+
 ## Installation
 
 Available via `tevm/errors` or as a standalone package:

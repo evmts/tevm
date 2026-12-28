@@ -1,13 +1,13 @@
 ---
 title: Forking upstream chains
-description: Overlay local native execution on any upstream EVM JSON-RPC endpoint at a pinned block number.
+description: Fork EVM state by height or replay an exact historical block by hash on native and Wasm backends.
 ---
 
 Forking lets you run local transactions, state overrides, and contract deployments against live mainnet or L2 state without broadcasting anything on-chain. Missing accounts, code, and storage slots load lazily on first access; local mutations never leave your process.
 
 ## Fork at a pinned block
 
-Pass `fork.url` and pin `fork.blockNumber` (unsigned safe integer `number`) for deterministic reads across runs. Pair `chainId` and `common` with the target network so viem and ZEVM agree on chain identity and hardfork rules:
+Pass `fork.url` and select a height with `fork.blockNumber` (an unsigned safe integer). Pair `chainId` and `common` with the target network so viem and ZEVM agree on chain identity and hardfork rules. Use a block hash if a reorg could change which block occupies that height.
 
 ```ts title="fork-mainnet.ts"
 import { createMemoryClient, parseAbi } from 'tevm'
@@ -26,7 +26,7 @@ const client = createMemoryClient({
 })
 
 try {
-	// Wait eagerly so an invalid or unreachable fork URL fails here
+	// A number-only fork can defer upstream reads until the first call.
 	await client.tevmReady()
 
 	const balance = await client.readContract({
@@ -42,11 +42,35 @@ try {
 }
 ```
 
+## Replay an exact block
+
+Save the block hash along with the height. A number-only fork can reuse a cached account from one block and fetch a second account from another block after a reorg. A hash-pinned fork keeps both reads tied to the same block.
+
+```ts
+import { createZevmEngine } from 'tevm'
+
+export async function replayBalance(url: string, blockHash: string, address: string) {
+	const engine = createZevmEngine({ chainId: 1, fork: { url, blockHash } })
+	try {
+		await engine.ready()
+		return await engine.request({ method: 'eth_getBalance', params: [address, 'latest'] })
+	} finally {
+		await engine.close()
+	}
+}
+```
+
+`blockHash` must be a 32-byte hex string prefixed with `0x`. If supplied, `blockNumber` must match the header. Use a ZEVM build that reports `zevm_nodeInfo.fork.blockHash`. The SDK checks the hash during initialization. Older engines that reject or ignore the option fail initialization.
+
+ZEVM requests the header with `eth_getBlockByHash` and sends `{ blockHash, requireCanonical: false }` for proof, account, code and storage reads. This requires an upstream that honors [EIP-1898](https://eips.ethereum.org/EIPS/eip-1898). It allows replay of an archived block displaced by a reorg. ZEVM trusts the provider's responses. When the header or a needed state read is unavailable, the request fails with `-32016 ForkBlockUnavailable` without retrying by height. Native `cacheDir` entries include the requested identity. Wasm caches in memory.
+
+An injected `backend` must already report the requested pin. The SDK verifies it without resetting the backend. To use a prebuilt `engine` with `createMemoryClient`, configure the pin when you create the engine and pass only the engine to the client. A persistent `datadir` cannot be forked.
+
 ## Fork semantics
 
 Understanding three behaviors avoids surprises when writing fork tests:
 
-1. **Local height starts at `0`**: ZEVM forks upstream **state** at `fork.blockNumber` into a fresh local chain starting at block `0`. `await client.getBlockNumber()` returns `0n` until you mine local blocks (`1n`, `2n`, …).
+1. **Local height** follows the fork root on ZEVM 0.2.0 and later. A fork at height N mines N+1 next.
 2. **Lazy caching**: Accounts, bytecode, and storage slots are fetched from `fork.url` only on first read and cached in native memory for subsequent calls. On native `@evmts/zevm >= 0.2.0`, pass `fork.cacheDir` to persist fetched fork state on disk across restarts.
 3. **Hardfork rules follow `chainId`**: With `chainId: 1`, ZEVM applies Ethereum mainnet hardfork rules (including Osaka transaction gas cap and EIP-7883 ModExp limits). See [Runtime model & hardforks](/concepts/runtime-and-hardforks/).
 
@@ -111,28 +135,27 @@ await client.request({
 
 ## Handle fork startup errors
 
-If `fork.url` is unreachable or returns a JSON-RPC error during startup, `createZevmEngine` releases the native handle automatically and rejects `tevmReady()` (and any subsequent request) with a `NativeRpcError`:
+Hash-pinned forks check the header before startup finishes. If the header is unavailable, the engine releases its backend and rejects `tevmReady()` and subsequent requests. Number-only forks can defer upstream errors until the first state read.
 
 ```ts
 import { createMemoryClient, NativeRpcError } from 'tevm'
 
-const client = createMemoryClient({
-	fork: { url: 'http://127.0.0.1:1' },
-})
-
-try {
-	await client.tevmReady()
-} catch (error) {
-	if (error instanceof NativeRpcError) {
-		console.error('Fork init failed:', error.code, error.message)
+export async function canReplay(url: string, blockHash: string) {
+	const client = createMemoryClient({ fork: { url, blockHash } })
+	try {
+		await client.tevmReady()
+		return true
+	} catch (error) {
+		if (error instanceof NativeRpcError && error.code === -32016) return false
+		throw error
+	} finally {
+		await client.tevmClose()
 	}
-} finally {
-	await client.tevmClose()
 }
 ```
 
 :::caution[Mock upstream servers in tests]
-ZEVM's native fork backend performs synchronous HTTP requests in Zig. If you test forking against a local mock JSON-RPC server, run the mock server in a separate OS process (`node:child_process`) — never on the same Node.js event loop as the forked client, or the synchronous native call will deadlock waiting for the event loop.
+If a native addon lacks `rpcAsync`, run a local mock JSON-RPC server in a separate process. A synchronous native request can block the JavaScript event loop serving its own response.
 :::
 
 ## Next steps

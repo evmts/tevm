@@ -1,4 +1,3 @@
-import { decodeHardhatConsoleLog } from '@tevm/utils'
 import { NativeRpcError } from './NativeRpcError.js'
 
 /** Requests that execute EVM code and may capture Hardhat `console.log` calls. */
@@ -79,7 +78,9 @@ export const createConsoleLogDrain = ({ consoleLog, execute, events, reportError
 			supported = false
 			return
 		}
-		if (!Array.isArray(entries)) return
+		if (!Array.isArray(entries) || entries.length === 0) return
+		// The decoder brings in viem and the utility barrel. Only load it when there is output.
+		const { decodeHardhatConsoleLog } = await import('@tevm/utils')
 		for (const calldata of entries) {
 			if (typeof calldata !== 'string') continue
 			const decoded = decodeHardhatConsoleLog(/** @type {`0x${string}`} */ (calldata))

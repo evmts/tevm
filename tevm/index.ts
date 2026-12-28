@@ -7,6 +7,7 @@ export type {
 	NativeDealParams,
 	SimulateCall,
 	SimulateCallResult,
+	SimulateInspection,
 	SimulateLog,
 	SimulateParams,
 	SimulateResult,

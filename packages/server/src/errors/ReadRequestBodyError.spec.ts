@@ -18,6 +18,7 @@ describe('ReadRequestBodyError', () => {
 	it('should create an error without optional parameters', () => {
 		const error = new ReadRequestBodyError('Test error message')
 
+		expect(error.kind).toBe('read_error')
 		expect(error.message).toContain('Test error message')
 		expect(error.name).toBe('ReadRequestBodyError')
 		expect(error._tag).toBe('ReadRequestBodyError')

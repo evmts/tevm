@@ -57,9 +57,13 @@ TIMEOUT_SECONDS = 60
 
 POLLER = "packages/node/src/createBlockPoller.js"
 PARSE = "packages/node/src/parseRpcResponse.js"
+FETCHER = "packages/jsonrpc/src/createJsonRpcFetcher.js"
 RESOLVE = "packages/node/src/resolveEngineOptions.js"
 SELECT = "packages/node/src/selectEngineBackend.js"
 CONFIGURE = "packages/node/src/configureEngine.js"
+ENGINE = "packages/node/src/createZevmEngine.js"
+WASM = "packages/node/src/createWasmBackend.js"
+FORK = "packages/node/src/resolveFork.js"
 BODY = "packages/server/src/internal/getRequestBody.js"
 ROLLBACK = "packages/actions/src/withStorageRollback.js"
 SNAPSHOT = "packages/actions/src/withSnapshot.js"
@@ -304,7 +308,10 @@ class Constant:
     what: str
 
 
+PROVIDER_LIMIT = 32
+
 CONSTANTS: Sequence[Constant] = (
+    Constant(FETCHER, r"depth < (\d+) && current instanceof RpcError", PROVIDER_LIMIT, "provider cause depth"),
     Constant(POLLER, r"const MAX_BLOCK_REPLAY = (\d+)n", 64, "MAX_BLOCK_REPLAY"),
     Constant(RESOLVE, r"options\.cacheMb < (\d+)\)", 16, "cacheMb minimum"),
     Constant(BODY, r"receivedBytes -= (\d+)", 2, "split surrogate pair correction"),
@@ -387,6 +394,8 @@ U64 = 2**64
 EMIT = Pin(POLLER, "emitBlocks")
 REPLAY_CONST = Pin(POLLER, "MAX_BLOCK_REPLAY")
 PARSE_FN = Pin(PARSE, "parseRpcResponse")
+PROVIDER_FN = Pin(FETCHER, "providerError")
+RPC_CODE_FN = Pin(FETCHER, "rpcCode")
 
 # parseRpcResponse path conditions over the facts it reads.
 RPC_DECLS = bools("isObject", "version2", "idEq", "idNull", "hasResult", "hasError", "errorOk") + [
@@ -409,7 +418,7 @@ DISK_OPTION_VARS = (
     "optAllowEngineMethods",
 )
 
-SELECT_DECLS = bools("hasBackend", "wasmRequested", "wasmFalse", "hasCreateRequire", "isServer", "fork", *DISK_OPTION_VARS) + [
+SELECT_DECLS = bools("hasBackend", "wasmRequested", "wasmFalse", "hasCreateRequire", "isServer", *DISK_OPTION_VARS) + [
     define("hasDisk", "Bool", f"(or {' '.join(DISK_OPTION_VARS)})"),
     # selectEngineBackend's branches, in order.
     define("pickCustom", "Bool", "hasBackend"),
@@ -421,10 +430,6 @@ SELECT_DECLS = bools("hasBackend", "wasmRequested", "wasmFalse", "hasCreateRequi
     define("pickWasmAuto", "Bool", "(and noNative (not wasmFalse) (not hasDisk))"),
     define("pickWasm", "Bool", "(or pickWasmExplicit pickWasmAuto)"),
     define("selected", "Bool", "(or pickCustom pickWasm pickNative)"),
-    define("forkHandled", "Bool", "pickWasm"),
-    # configureEngine issues anvil_reset; the WASM backend receives `fork` in wasmOptions.
-    define("resetIssued", "Bool", "(and fork (not forkHandled))"),
-    define("backendForks", "Bool", "(and fork pickWasm)"),
 ]
 # resolveEngineOptions rejects these combinations before selection runs.
 SELECT_HYPS = [
@@ -432,6 +437,21 @@ SELECT_HYPS = [
     "(not (and hasBackend (or wasmRequested wasmFalse)))",
     "(not (and hasDisk wasmRequested))",
 ]
+
+# After successful option validation, follow the fork through both initialization paths.
+# wasmSupportsFork is the constructor capability, independent of backend selection.
+FORK_DECLS = SELECT_DECLS + bools("fork", "hasHash", "wasmSupportsFork") + [
+    define("forkHandled", "Bool", "pickWasm"),
+    define("engineConfigures", "Bool", "(and fork (not forkHandled))"),
+    define("constructorFork", "Bool", "(and wasmSupportsFork (not hasHash))"),
+    define("wasmForwards", "Bool", "(and pickWasm fork constructorFork)"),
+    define("wasmResets", "Bool", "(and pickWasm fork (not constructorFork))"),
+    # configureFork skips reset only for an injected, hash-pinned backend.
+    define("engineResets", "Bool", "(and engineConfigures (or (not hasBackend) (not hasHash)))"),
+    define("checksExisting", "Bool", "(and engineConfigures hasBackend hasHash)"),
+    define("checksPin", "Bool", "(and (or engineConfigures wasmResets) hasHash)"),
+]
+FORK_HYPS = SELECT_HYPS + ["selected", "(=> hasHash fork)", "(not (and hasHash optDatadir))"]
 
 # One fetch within emitBlocks. The cursor includes the clamp and any successful
 # prefix. A thrown request exits before assignment, just like a null response.
@@ -525,6 +545,43 @@ THEOREMS: Sequence[Theorem] = (
         claim=exactly_one("returnsResult", "throwsRpcError", "throwsFault"),
     ),
     Theorem(
+        name="rpc_provider_cause_progress",
+        title="Only HTTP or usable coded causes advance, consuming one unit of budget even on cycles.",
+        pins=(PROVIDER_FN, RPC_CODE_FN),
+        declarations=ints("depth", "current", "cause")
+        + bools("readable", "http", "object", "isNull", "hasCode", "usableCode")
+        + [
+            define("limit", "Int", str(PROVIDER_LIMIT)),
+            define("reject", "Bool", "(and (not http) (or (not object) isNull (not hasCode) (not usableCode)))"),
+            define("advance", "Bool", "(and readable (not reject))"),
+            define("nextDepth", "Int", "(ite advance (+ depth 1) depth)"),
+            define("nextRef", "Int", "(ite advance cause current)"),
+        ],
+        hypotheses=["(>= depth 0)", "(< depth limit)"],
+        claim="(and (= advance (and readable (or http (and object (not isNull) hasCode usableCode))))"
+        " (=> advance (and (= nextRef cause) (>= (- limit nextDepth) 0)"
+        " (< (- limit nextDepth) (- limit depth))))"
+        " (=> (not advance) (= nextRef current)))",
+        notes="One RpcError loop body. References may alias. readable means all attempted reads succeed.\n"
+        "http denotes a RpcRequestError cause. usableCode abstracts rpcCode returning a defined number.",
+    ),
+    Theorem(
+        name="rpc_provider_http_boundary",
+        title="An HTTP envelope behind at most 32 traversable wrappers is reached, including at the limit.",
+        pins=(PROVIDER_FN,),
+        declarations=ints("depth", "wrappers")
+        + [
+            define("limit", "Int", str(PROVIDER_LIMIT)),
+            define("loop", "Bool", "(and (< depth limit) (< depth wrappers))"),
+            define("returned", "Int", "(ite (= depth wrappers) (+ depth 1) depth)"),
+        ],
+        hypotheses=["(>= depth 0)", "(<= depth wrappers)", "(<= depth limit)", "(not loop)"],
+        claim="(and (= depth (ite (< wrappers limit) wrappers limit))"
+        " (= returned (ite (<= wrappers limit) (+ wrappers 1) limit)))",
+        notes="Normal exit on a readable chain of RpcError wrappers followed by one RpcRequestError.\n"
+        "All intermediate causes permit advance. The post-loop read returns its envelope one edge farther.",
+    ),
+    Theorem(
         name="request_body_split_surrogate_exact",
         title="A surrogate pair split across two string chunks is counted as its 4 UTF-8 bytes.",
         pins=(Pin(BODY, "onData"),),
@@ -603,17 +660,24 @@ THEOREMS: Sequence[Theorem] = (
     ),
     Theorem(
         name="fork_configured_exactly_once",
-        title="A requested fork is applied by exactly one of anvil_reset and the WASM backend; none is applied unasked.",
+        title="Each requested fork takes one initialization path. Injected hash pins are checked without reset.",
         pins=(
             Pin(SELECT, "selectEngineBackend"),
+            Pin(ENGINE, "createZevmEngine"),
             Pin(CONFIGURE, "configureEngine"),
             Pin(CONFIGURE, "configureFork"),
+            Pin(WASM, "createWasmBackend"),
+            Pin(WASM, "resetWasmFork"),
+            Pin(FORK, "resolveFork"),
             Pin(RESOLVE, "resolveEngineOptions"),
             Pin(RESOLVE, "validateBackendOptions"),
         ),
-        declarations=SELECT_DECLS,
-        hypotheses=SELECT_HYPS + ["selected"],
-        claim="(and (=> fork (xor resetIssued backendForks)) (=> (not fork) (and (not resetIssued) (not backendForks))))",
+        declarations=FORK_DECLS,
+        hypotheses=FORK_HYPS,
+        claim="(and " + exactly_one("(not fork)", "engineResets", "wasmForwards", "wasmResets", "checksExisting")
+        + " (= checksPin hasHash) (= checksExisting (and pickCustom hasHash))"
+        " (=> (and hasHash pickNative) engineResets) (=> (and hasHash pickWasm) wasmResets))",
+        notes="Models routing through successful initialization, not the contents of a backend's confirmation.",
     ),
     Theorem(
         name="backend_selection_total_and_exclusive",
