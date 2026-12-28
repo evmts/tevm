@@ -216,7 +216,7 @@ Note: `bun test` invokes Bun's test runner instead of [Vitest](https://vitest.de
 
 ## Check the published npm quickstart
 
-Run `node scripts/verify-npm-quickstart.mjs` from a trusted checkout in a disposable environment with public npm access and no credentials. It installs the [documented example](docs/node/src/content/docs/start/quickstart.mdx#standalone-npm-example) outside the workspace with install scripts disabled. It checks the exact installed versions, imports the facade, reads the initial block height and removes the temporary project. A nonzero exit means the install, version check or example failed. If an import fails, rerun the documented steps in an empty directory and inspect the dependency tree with `npm ls` before changing a pin.
+Run `node scripts/verify-npm-quickstart.mjs` from a trusted checkout in a disposable environment with public npm access and no credentials. It installs the [documented example](docs/node/src/content/docs/start/quickstart.mdx#standalone-npm-example) outside the workspace with install scripts disabled. It checks the exact installed versions, imports the facade, reads the initial block height, mines a transfer, verifies the receipt and recipient balance, and removes the temporary project. A nonzero exit means the install, version check or example failed. If an import fails, rerun the documented steps in an empty directory and inspect the dependency tree with `npm ls` before changing a pin.
 
 The offline `//scripts:npmQuickstartTest` uses package fixtures and rejects bare installs and floating tags in the READMEs and onboarding pages. It checks the standalone program against the reviewed source in the verifier before running it. Update both copies together.
 
