@@ -113,9 +113,14 @@ test('the default runtime directory produces fresh reports while retained exampl
 	server.listen(0, '127.0.0.1')
 	await once(server, 'listening')
 	t.after(() => new Promise((resolve) => server.close(resolve)))
-	const run = () => promisify(execFile)('bash', [join(alias, 'hive', 'run-hive.sh')], {
-		env: { PATH: process.env.PATH, START_LOCAL_TEVM: 'false', TEVM_RPC_URL: `http://127.0.0.1:${server.address().port}` },
-	})
+	const run = () =>
+		promisify(execFile)('bash', [join(alias, 'hive', 'run-hive.sh')], {
+			env: {
+				PATH: process.env.PATH,
+				START_LOCAL_TEVM: 'false',
+				TEVM_RPC_URL: `http://127.0.0.1:${server.address().port}`,
+			},
+		})
 	const artifacts = join(harness, 'artifacts')
 	const report = async () => JSON.parse(await readFile(join(artifacts, 'tevm-hive-smoke.json'), 'utf8'))
 	await run()

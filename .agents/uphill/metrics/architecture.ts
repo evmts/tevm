@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const out = process.env.UPHILL_METRICS;
@@ -59,42 +59,27 @@ for (const pkgDir of discoverPackages()) {
   outLines.push(`test-ratio ${quote(pkgName)} ${ratio}`);
 }
 
-function resolveExportTarget(entry: unknown): string | null {
-  if (typeof entry === "string") return entry;
-  if (entry && typeof entry === "object") {
-    const rec = entry as Record<string, unknown>;
-    for (const key of ["import", "default", "types", "require"]) {
-      if (key in rec) {
-        const hit = resolveExportTarget(rec[key]);
-        if (hit) return hit;
-      }
-    }
-    for (const val of Object.values(rec)) {
-      const hit = resolveExportTarget(val);
-      if (hit) return hit;
-    }
+function missingExports(entry: unknown, conditions: string[] = []): string[] {
+  if (typeof entry === "string") {
+    if (statSync(join(root, "tevm", entry), { throwIfNoEntry: false })?.isFile()) return [];
+    return [`${conditions.join(".") || "default"} missing ${entry}`];
   }
-  return null;
+  if (!entry || typeof entry !== "object") return [];
+  return Object.entries(entry).flatMap(([condition, value]) => missingExports(value, [...conditions, condition]));
 }
 
-// Verify tevm facade exports resolve to files or directories in tevm/
+// Each conditional branch must resolve to its own declared file.
 const tevmPkgPath = join(root, "tevm", "package.json");
 if (existsSync(tevmPkgPath)) {
   const tevmPkg = JSON.parse(readFileSync(tevmPkgPath, "utf8")) as {
     exports?: Record<string, unknown>;
   };
   for (const [subpath, entry] of Object.entries(tevmPkg.exports ?? {})) {
-    if (subpath === "./package.json") continue;
-    const candidate = resolveExportTarget(entry);
-    if (!candidate) continue;
-    const targetPath = join(root, "tevm", candidate);
-    // Also check corresponding source file if export points to dist/
-    const subDir = subpath === "." ? "index.js" : `${subpath.replace(/^\.\//, "")}/index.js`;
-    const sourceFallback = join(root, "tevm", subDir);
-    if (existsSync(targetPath) || existsSync(sourceFallback)) {
+    const missing = missingExports(entry);
+    if (missing.length === 0) {
       outLines.push(`tevm-facade-exports ${quote(subpath)} pass`);
     } else {
-      outLines.push(`tevm-facade-exports ${quote(subpath)} fail note ${quote(`missing ${candidate}`)}`);
+      outLines.push(`tevm-facade-exports ${quote(subpath)} fail note ${quote(missing.join(", "))}`);
     }
   }
 }

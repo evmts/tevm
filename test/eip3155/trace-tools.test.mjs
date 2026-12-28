@@ -179,7 +179,7 @@ test('a skipped transaction cannot hide a divergence before or after it', (t) =>
 	const actual = join(dir, 'actual.json')
 	const reference = join(dir, 'reference.json')
 	const out = join(dir, 'diff.json')
-	const compare = () => runCli(['compare', `--actual=${actual}`, `--reference=${reference}`, `--out=${out}`])
+	const compare = (...flags) => runCli(['compare', `--actual=${actual}`, `--reference=${reference}`, `--out=${out}`, ...flags])
 	const report = () => JSON.parse(readFileSync(out, 'utf8'))
 	writeFileSync(reference, JSON.stringify({ traces: [transaction(), transaction()] }))
 	for (const index of [0, 1]) {
@@ -187,6 +187,7 @@ test('a skipped transaction cannot hide a divergence before or after it', (t) =>
 		traces[1 - index] = { status: 'skipped' }
 		writeFileSync(actual, JSON.stringify({ traces }))
 		assert.equal(compare(), 0)
+		assert.equal(compare('--require-files=true'), 1)
 		assert.equal(report().status, 'skipped')
 		assert.equal(report().coverage, 'none')
 		traces[index] = transaction({ gas: 4 })

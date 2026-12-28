@@ -67,14 +67,16 @@ const hostSources = S.Filegroup({
 
 // EIP-7939 CLZ, EIP-7883/7823 ModExp, EIP-7825 transaction gas cap, EIP-7934 block size,
 // EIP-4844/7918 blob fees and EIP-7892 blob schedules: Voltaire TS and the native engine.
-const protocol = Shell.Test({
+// Voltaire source, dist and vectors can change without a new addon. Keep
+// these comparisons uncached until the graph can key the sibling checkout.
+const protocol = Shell.Run({
 	command: 'node --test protocol/diff-fuzz.test.mjs',
 	data: [protocolSpec, protocolHarness, oracle, engineSources, nativeAddon],
 })
 
 // Fee market, precompile dispatch, P256VERIFY, checked Uint math and Hex: Voltaire TS,
 // @tevm/utils and ZEVM's strict JSON-RPC quantity and data parsing.
-const primitives = Shell.Test({
+const primitives = Shell.Run({
 	command: 'node --test primitives/diff-fuzz.test.mjs',
 	data: [primitivesSpec, primitivesHarness, oracle, engineSources, nativeAddon],
 })

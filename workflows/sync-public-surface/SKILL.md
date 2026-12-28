@@ -15,8 +15,9 @@ change must be fixed first.
    `export *` and never expose sibling internal helpers.
 3. Find the corresponding `tevm/<entry>/index.ts` facade and add the same named
    export. Confirm `tevm/jsr.json` already maps the entry point; this lane does
-   not create a new package entry point.
-4. Update the written guide only when the symbol is contributor-facing. Reuse
+   not create a new package entry point. Regenerate the matching facade files
+   with `//tevm:dist --write` and `//tevm:types --write`.
+4. Update the written guide in `docs/node/src/content/docs` only when the symbol is contributor-facing. Reuse
    the source JSDoc's executable example, with complete imports and no `...`.
 5. Regenerate TypeDoc/reference output using the repository command. Do not hand
    repair line numbers or merge markers in generated Markdown. Include only the

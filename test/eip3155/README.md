@@ -22,7 +22,8 @@ reported as skipped with `coverage: "none"` unless `--require-files=true` is
 provided.
 
 Explicitly skipped inputs retain no coverage, including when only one side
-skipped execution. A skipped transaction leaves the batch skipped unless
+skipped execution. With `--require-files=true` such a comparison exits with
+status 1. A skipped transaction leaves the batch skipped unless
 another transaction, the transaction count, or the batch summary differs.
 Such a difference fails the comparison. For a batch use `--format=json`. JSON
 retains each transaction's steps and outcome along with the batch summary.

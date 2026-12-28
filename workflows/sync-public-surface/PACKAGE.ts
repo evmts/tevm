@@ -3,20 +3,6 @@ const S = Smithers
 
 import { Package as root } from '../../PACKAGE.js'
 
-const publicSurface = S.Filegroup({
-	srcs: S.glob([
-		'//packages/**/src/**/index.{js,ts}',
-		'//extensions/**/src/**/index.{js,ts}',
-		'//cli/src/**/index.{js,ts}',
-		'//tevm/**/index.ts',
-		'//tevm/jsr.json',
-		'//docs/node/pages/**',
-		'//sites/core/pages/**',
-		'//**/typedoc.json',
-		'//**/package.json',
-	]),
-})
-
 // Public symbols are deliberately explicit and therefore easy to omit from a
 // recursive barrel, facade, guide, or generated reference page. This codegen
 // lane repairs only that fan-out for an already-defined symbol; it cannot
@@ -31,7 +17,7 @@ const syncPublicSurface = S.Agent.Diff({
 			S.Input.String('Why the symbol is public and which contributor-facing guide should mention it'),
 		),
 	},
-	data: [publicSurface, S.file('//CLAUDE.md'), S.file('//factory/pr-history.md')],
+	data: [root.publicSurface, S.file('//CLAUDE.md'), S.file('//factory/pr-history.md')],
 	changes: [
 		'packages/**/src/**/index.js',
 		'packages/**/src/**/index.ts',
@@ -40,15 +26,21 @@ const syncPublicSurface = S.Agent.Diff({
 		'cli/src/**/index.js',
 		'cli/src/**/index.ts',
 		'tevm/**/index.ts',
+		'tevm/**/index.js',
+		'tevm/**/index.cjs',
+		'tevm/**/index.js.map',
+		'tevm/**/index.cjs.map',
+		'tevm/**/index.d.ts',
+		'tevm/**/index.d.cts',
 		'tevm/jsr.json',
 		'packages/**/docs/**',
 		'extensions/**/docs/**',
 		'tevm/docs/**',
-		'docs/node/pages/**',
+		'docs/node/src/content/docs/**',
 		'sites/core/pages/**',
 		'.changeset/**',
 	],
-	gates: [root.allTypes, root.allDocs, root.allPackageLints, root.changesetCandidateCheck],
+	gates: [root.facadeCandidateCheck, root.allTypes, root.allDocs, root.allPackageLints, root.changesetCandidateCheck],
 	maxRounds: 3,
 })
 

@@ -1,0 +1,25 @@
+{
+	"name": "@tevm/contributor",
+	"$schema": "../../node_modules/nx/schemas/project-schema.json",
+	"targets": {
+		"build:dist": {
+			"inputs": [
+				"production",
+				"outputsDist",
+				"{projectRoot}/index.html",
+				"{projectRoot}/public/**/*",
+				"{projectRoot}/src/generated/factory-data.json",
+				"{workspaceRoot}/docs/node/public/tevm-logo-dark.png"
+			],
+			"dependsOn": ["^build:dist", "^build:types"],
+			"outputs": ["{projectRoot}/dist"]
+		},
+		"build:app": {
+			"executor": "nx:noop",
+			"inputs": [],
+			"dependsOn": ["build:dist"],
+			"outputs": [],
+			"cache": false
+		}
+	}
+}

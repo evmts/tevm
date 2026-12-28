@@ -179,3 +179,7 @@ bun.lockb
 **/*.dll
 **/*.node
 **/*.wasm
+
+# The committed portal data is a Vite input.
+!sites/contributor/src/generated/
+!sites/contributor/src/generated/factory-data.json

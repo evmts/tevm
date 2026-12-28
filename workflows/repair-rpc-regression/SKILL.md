@@ -22,7 +22,8 @@ namespace. Work in this order:
    for this method even when only one conversion changes:
    request/params type, result/response type, handler, procedure, namespace
    unions, native dispatch table, memory-client exposure,
-   named barrels, and `tevm` facade.
+   named barrels, and `tevm` facade. If a facade entry changes, regenerate
+   its outputs with `//tevm:dist --write` and `//tevm:types --write`.
 5. Assert the wire shape exactly and prove `JSON.stringify(response)` succeeds.
    JSON-RPC outputs contain no `Promise`, `bigint`, typed array, `Error`, or
    `undefined`. Quantities use minimal hex; byte data is even-length; fixed
@@ -32,7 +33,7 @@ namespace. Work in this order:
    missing transport, manual mining, or state transitions as applicable. Assert
    the stable error class and JSON-RPC numeric code. Do not share mutable clients,
    `Common` instances, caches, or timers between test cases.
-7. Correct JSDoc and guide text only where the repaired public contract was
+7. Correct JSDoc and guides in `docs/node/src/content/docs` only where the repaired public contract was
    wrong. Examples are executable, fully imported, and type-valid.
 8. Add a patch changeset naming every published package whose runtime behavior
    changed. Run all declared gates and keep the diff focused on this method.
