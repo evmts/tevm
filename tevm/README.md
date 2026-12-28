@@ -11,7 +11,7 @@ Thin Ethereum development toolkit wrapping [ZEVM](https://github.com/evmts/zevm)
 
 ## Installation
 
-For a standalone npm project, use the [pinned npm example](https://github.com/evmts/tevm/blob/main/docs/node/src/content/docs/start/quickstart.mdx#standalone-npm-example). It installs the published 1.x prerelease and reads the initial block height.
+For a standalone npm project, use the [pinned npm example](https://github.com/evmts/tevm/blob/main/docs/node/src/content/docs/start/quickstart.mdx#standalone-npm-example). It installs the published 1.x prerelease and verifies a transfer in the first block.
 
 The examples below use the 2.x workspace. Follow the [contributor setup](https://github.com/evmts/tevm/blob/main/CONTRIBUTING.md#quick-start) on Node.js 24, run `mise exec -- pnpm build:native` and `pnpm build:host` at the repository root, and save examples in `tevm/` so imports resolve to the local build.
 
