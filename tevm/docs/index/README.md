@@ -213,12 +213,6 @@ Re-exports [ContractResult](../actions/type-aliases/ContractResult.md)
 
 ***
 
-### createAddress
-
-Re-exports [createAddress](../address/functions/createAddress.md)
-
-***
-
 ### DebugRequestType
 
 Re-exports [DebugRequestType](../actions/type-aliases/DebugRequestType.md)

@@ -8,21 +8,31 @@ import { verifyQuickstart } from './verify-npm-quickstart.mjs'
 
 const guide = readFileSync(new URL('../docs/node/src/content/docs/start/quickstart.mdx', import.meta.url), 'utf8')
 
+const pins = {
+	tevm: '1.0.0-next.149',
+	viem: '2.46.0',
+	'@tevm/actions': '1.0.0-next.149',
+	'@ethereumjs/evm': '10.1.3',
+	'@tevm/memory-client': '1.0.0-next.148',
+}
+
+const fixture = `export const createMemoryClient = () => ({
+	getBlockNumber: async () => 0n,
+	tevmSetAccount: async () => {},
+	tevmCall: async () => ({ txHash: '0x01' }),
+	tevmMine: async () => {},
+	getTransactionReceipt: async () => ({ status: 'success', blockNumber: 1n }),
+	getBalance: async () => 10n ** 18n,
+})`
+
 // Offline fixtures exercise Node's actual module loader. The networked check
 // installs published packages instead and is run explicitly in a clean sandbox.
 function installFixtures(dir) {
-	const { dependencies } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-	for (const name of ['tevm', 'viem']) {
+	for (const [name, version] of Object.entries(pins)) {
 		const path = join(dir, 'node_modules', name)
 		mkdirSync(path, { recursive: true })
-		writeFileSync(
-			join(path, 'package.json'),
-			JSON.stringify({ name, version: dependencies[name], exports: './index.mjs' }),
-		)
-		writeFileSync(
-			join(path, 'index.mjs'),
-			'export const createMemoryClient = () => ({ getBlockNumber: async () => 0n })',
-		)
+		writeFileSync(join(path, 'package.json'), JSON.stringify({ name, version, exports: './index.mjs' }))
+		writeFileSync(join(path, 'index.mjs'), fixture)
 	}
 }
 
@@ -31,16 +41,10 @@ test('run the npm example in an empty directory and remove its installation', ()
 	const result = verifyQuickstart(guide, (dir) => {
 		project = dir
 		assert.equal(existsSync(join(dir, 'node_modules')), false)
-		const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-		assert.deepEqual(manifest.overrides, {
-			viem: '$viem',
-			'@tevm/actions': '1.0.0-next.149',
-			'@ethereumjs/evm': '10.1.3',
-		})
+		assert.deepEqual(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')), { private: true })
 		installFixtures(dir)
 	})
-	assert.equal(result.tevm, '1.0.0-next.149')
-	assert.equal(result.viem, '2.46.0')
+	assert.deepEqual(result, pins)
 	assert.equal(existsSync(project), false)
 })
 
@@ -63,15 +67,18 @@ test('rejects an unpinned dependency, missing example or changed install instruc
 		guide.replace('2.46.0', '^2.46.0'),
 		guide + guide,
 		guide.replace('js title="npm-start.mjs"', 'js'),
-		guide.replace('npm install --ignore-scripts', 'npm install'),
+		guide.replace(' --ignore-scripts --no-audit', ' --no-audit'),
+		guide.replace(' --save-exact', ''),
+		guide.replace(' @tevm/memory-client@1.0.0-next.148', ''),
+		guide.replace('10.1.3', '10.2.0'),
 	]) {
 		assert.notEqual(text, guide)
-		assert.throws(() => verifyQuickstart(text, () => assert.fail('unexpected install')), /Expected|exact version/)
+		assert.throws(() => verifyQuickstart(text, () => assert.fail('unexpected install')), /Expected/)
 	}
 })
 
 test('rejects a different installed version even when the code runs', () => {
-	for (const name of ['tevm', 'viem']) {
+	for (const name of Object.keys(pins)) {
 		assert.throws(
 			() =>
 				verifyQuickstart(guide, (dir) => {
@@ -86,7 +93,11 @@ test('rejects a different installed version even when the code runs', () => {
 test('a missing export, changed behavior or invalid JavaScript fails even after an install', () => {
 	for (const source of [
 		'export const wrong = true',
-		'export const createMemoryClient = () => ({ getBlockNumber: async () => 42n })',
+		fixture.replace('0n,', '42n,'),
+		fixture.replace('tevmMine: async () => {}', 'tevmMine: async () => { throw Error("invalid block stateRoot") }'),
+		fixture.replace("'success'", "'reverted'"),
+		fixture.replace('blockNumber: 1n', 'blockNumber: 0n'),
+		fixture.replace('10n ** 18n', '0n'),
 		'bad code!',
 	]) {
 		let project
@@ -97,7 +108,7 @@ test('a missing export, changed behavior or invalid JavaScript fails even after 
 					installFixtures(dir)
 					writeFileSync(join(dir, 'node_modules', 'tevm', 'index.mjs'), source)
 				}),
-			/npm-start.mjs|block height/,
+			/npm-start\.mjs|transfer result/,
 		)
 		assert.equal(existsSync(project), false)
 	}
@@ -143,6 +154,13 @@ test('rejects floating tags and ranges while permitting exact pins', () => {
 	}
 	assert.doesNotMatch('npm i tevm@1.0.0-next.149 viem', floatingInstall)
 	assert.doesNotMatch('pnpm add "tevm@2.0.0"', floatingInstall)
+})
+
+test('the README uses the exact standalone npm command', () => {
+	const command = guide.split(/\r?\n/).find((line) => line.startsWith('npm install '))
+	assert.ok(command)
+	const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
+	assert.ok(readme.split(/\r?\n/).includes(command))
 })
 
 test('onboarding pages direct npm users to the pinned example', () => {

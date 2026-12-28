@@ -15,7 +15,9 @@ The [README transaction](../README.md#first-transaction-from-the-public-registry
 
 ## Testing packed 2.0 candidates
 
-After the normal [workspace setup](../CONTRIBUTING.md#quick-start), build and pack the runtime dependency closure. You can also pass a directory of archives staged by the existing release smoke test.
+After [workspace setup](../CONTRIBUTING.md#quick-start), run `pnpm exec bash scripts/publish-changesets.sh --verify-only` with Corepack available. This rehearses the coordinated release even during a publication hold. It builds the public packages, checks ZEVM, packs once and checks the README transaction with npm, pnpm and Yarn before recording the manifest digest. It restores the package manifests and removes the temporary archives without launching a publisher. The real release repeats these checks on the exact archives it uploads. A rehearsal cannot clear the fuzz and conformance hold or promote a dist-tag.
+
+For a narrower experiment with only the runtime dependency closure, use
 
 ```sh
 archives=$(mktemp -d)
@@ -24,4 +26,17 @@ pnpm -r --filter 'tevm...' --workspace-concurrency=4 exec pnpm pack --pack-desti
 node scripts/factory/registry-consumers.mjs candidate "$archives"
 ```
 
-The root package comes from its tarball. A temporary loopback registry serves only the packed `@tevm` scope so each package manager resolves the declared dependency ranges itself. In this disposable project Yarn preapproves the local scope for its package age check. The remaining dependencies, including viem 2.58.15 and ZEVM 0.2.0 with its platform binary, must resolve from npm. These are in-memory checks. Passing them does not qualify full-client storage, change release gates or move any dist-tags.
+The root package comes from its tarball. A temporary loopback registry serves only the packed `@tevm` scope so each package manager resolves the declared dependency ranges itself. In this disposable project Yarn preapproves the local scope for its package age check. The remaining dependencies, including viem 2.58.15 and the exact ZEVM version pinned by the packed `@tevm/node` with its platform binary, must resolve from npm. These are in-memory checks. They do not qualify full-client storage.
+
+The candidate check is required before publishing the staged archives. It records each archive's SHA-512 integrity and the SHA-256 digests of the loaded native addon and WebAssembly reactor. Each manager runs the README transaction, then checks block height, timestamp, base fee, parent hash, storage overrides, and an empty-return write followed by a read. The selected head, original slot and bytecode must survive the simulation unchanged. A backend without inline inspection still has to prove the write through the second call in the bundle.
+
+To repeat the same simulation in a real browser worker and in Cloudflare's local Workers runtime on Linux x64, supply a separate tools directory. These tools stay outside the clean consumer, which imports only the staged SDK and its declared dependencies.
+
+```sh
+tools=$(mktemp -d)
+npm install --prefix "$tools" --ignore-scripts --no-audit --no-fund esbuild@0.28.2 playwright@1.64.1 workerd@1.20261217.1
+"$tools/node_modules/.bin/playwright" install chromium
+node scripts/factory/registry-consumers.mjs candidate "$archives" "$tools"
+```
+
+The browser worker hashes the reactor bytes before instantiation. The Workers check binds those bytes as a compiled module. The host checks fail on a digest or result mismatch. They run once against npm's install. All three managers still exercise both engines in Node. The publication hold remains in effect. These checks do not move dist-tags or publish packages.

@@ -5,6 +5,9 @@ const transferTopic = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4
 /** Pseudo-address of native value transfer logs emitted by `eth_simulateV1` with `traceTransfers`. */
 const nativeLogAddress = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
 
+// EIP-7708 emits real protocol logs. Keep them in the event stream.
+const protocolLogAddress = '0xfffffffffffffffffffffffffffffffffffffffe'
+
 /**
  * Decode a Transfer log, using the last topic for ERC-721 token IDs.
  * @param {import('./SimulateResult.js').SimulateLog} log
@@ -17,7 +20,12 @@ function fromTransferLog({ address, topics, data }, traceTransfers) {
 	if (!addressTopic.test(fromTopic) || !addressTopic.test(toTopic)) return undefined
 	const from = getAddress(slice(fromTopic, 12))
 	const to = getAddress(slice(toTopic, 12))
-	if (traceTransfers && address.toLowerCase() === nativeLogAddress && topics.length === 3 && data.length === 66) {
+	const emitter = address.toLowerCase()
+	if (
+		(emitter === protocolLogAddress || (traceTransfers && emitter === nativeLogAddress)) &&
+		topics.length === 3 &&
+		data.length === 66
+	) {
 		return { type: 'native', from, to, amount: hexToBigInt(slice(data, 0, 32)) }
 	}
 	if (idTopic !== undefined)
@@ -40,7 +48,7 @@ export function extractAssetChanges(call, outcome, traceTransfers) {
 	const changes = []
 	for (const log of outcome.logs) {
 		const change = fromTransferLog(log, traceTransfers)
-		if (change?.type !== 'native') logs.push(log)
+		if (change?.type !== 'native' || log.address.toLowerCase() !== nativeLogAddress) logs.push(log)
 		if (change !== undefined) changes.push(change)
 	}
 	const hasNativeLogs = changes.some((change) => change.type === 'native')

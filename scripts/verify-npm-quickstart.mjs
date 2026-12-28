@@ -9,11 +9,38 @@ import { pathToFileURL } from 'node:url'
 // requires a built workspace and runs separately from released-package checks.
 // The offline lane must never execute arbitrary Markdown content. Review
 // edits to the standalone program here alongside the guide.
-const reviewedProgram = `import { createMemoryClient } from 'tevm'
+const reviewedProgram = `import assert from 'node:assert/strict'
+import { createMemoryClient } from 'tevm'
 
-const client = createMemoryClient()
-console.log(await client.getBlockNumber())`
-const installArgs = ['install', '--ignore-scripts', '--no-audit', '--no-fund']
+const client = createMemoryClient({ mining: { auto: false } })
+const from = '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266'
+const to = '0x1111111111111111111111111111111111111111'
+const value = 10n ** 18n
+
+assert.equal(await client.getBlockNumber(), 0n)
+await client.tevmSetAccount({ address: from, balance: 10n * value })
+const { txHash } = await client.tevmCall({ from, to, value, addToMempool: true })
+await client.tevmMine({ blocks: 1 })
+const receipt = await client.getTransactionReceipt({ hash: txHash })
+assert.equal(receipt.status, 'success')
+assert.equal(receipt.blockNumber, 1n)
+assert.equal(await client.getBalance({ address: to }), value)
+console.log('Transferred 1 ETH in block 1')`
+const pins = {
+	tevm: '1.0.0-next.149',
+	viem: '2.46.0',
+	'@tevm/actions': '1.0.0-next.149',
+	'@ethereumjs/evm': '10.1.3',
+	'@tevm/memory-client': '1.0.0-next.148',
+}
+const installArgs = [
+	'install',
+	'--save-exact',
+	'--ignore-scripts',
+	'--no-audit',
+	'--no-fund',
+	...Object.entries(pins).map(([name, version]) => `${name}@${version}`),
+]
 
 function loadExample(guide) {
 	const parts = guide.replaceAll('\r\n', '\n').split('\n## Standalone npm example\n')
@@ -22,17 +49,13 @@ function loadExample(guide) {
 	const blocks = Array.from(section.matchAll(/^\x60{3}([^\n]*)\n([\s\S]*?)\n\x60{3}$/gm))
 	assert.deepEqual(
 		blocks.map(([, title]) => title),
-		['json title="package.json"', 'js title="npm-start.mjs"', 'bash'],
-		'Expected the manifest, code and commands',
+		['bash', 'js title="npm-start.mjs"', 'bash'],
+		'Expected the install command, code and run command',
 	)
-	assert.equal(blocks[2][2], `npm ${installArgs.join(' ')}\nnode npm-start.mjs`, 'Expected the checked npm commands')
+	assert.equal(blocks[0][2], `npm ${installArgs.join(' ')}`, 'Expected the checked npm command')
 	assert.equal(blocks[1][2], reviewedProgram, 'Expected reviewed program')
-	const manifest = JSON.parse(blocks[0][2])
-	assert.deepEqual(Object.keys(manifest.dependencies).sort(), ['tevm', 'viem'])
-	for (const [name, version] of Object.entries(manifest.dependencies)) {
-		assert.match(version, /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/, `${name} needs an exact version`)
-	}
-	return { manifest, code: blocks[1][2] }
+	assert.equal(blocks[2][2], 'node npm-start.mjs', 'Expected the checked run command')
+	return reviewedProgram
 }
 
 function installFromRegistry(dir, env) {
@@ -40,19 +63,19 @@ function installFromRegistry(dir, env) {
 }
 
 /**
- * Run the documented JS with the same npm manifest in a disposable consumer directory.
+ * Run the documented JS with the same npm command in a disposable consumer directory.
  * @param {string} guide The quickstart MDX source.
  * @param {typeof installFromRegistry} [install] Installer for the clean project.
- * @returns {{tevm: string, viem: string}} The verified versions.
+ * @returns {typeof pins} The verified versions.
  */
 export function verifyQuickstart(guide, install = installFromRegistry) {
-	const { manifest, code } = loadExample(guide)
+	const code = loadExample(guide)
 	const dir = mkdtempSync(join(tmpdir(), 'tevm-npm-'))
 	try {
 		const env = { HOME: dir, PATH: process.env.PATH, npm_config_cache: join(dir, '.npm-cache') }
-		writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest))
+		writeFileSync(join(dir, 'package.json'), JSON.stringify({ private: true }))
 		install(dir, env)
-		for (const [name, version] of Object.entries(manifest.dependencies)) {
+		for (const [name, version] of Object.entries(pins)) {
 			const path = join(dir, 'node_modules', name, 'package.json')
 			const actual = JSON.parse(readFileSync(path, 'utf8'))
 			assert.equal(actual.name, name)
@@ -66,8 +89,8 @@ export function verifyQuickstart(guide, install = installFromRegistry) {
 			timeout: 30_000,
 			stdio: 'pipe',
 		})
-		assert.equal(output.trim(), '0n', 'unexpected initial block height')
-		return manifest.dependencies
+		assert.equal(output.trim(), 'Transferred 1 ETH in block 1', 'unexpected transfer result')
+		return pins
 	} finally {
 		rmSync(dir, { recursive: true, force: true })
 	}
@@ -76,5 +99,5 @@ export function verifyQuickstart(guide, install = installFromRegistry) {
 if (import.meta.main ?? (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url)) {
 	const url = new URL('../docs/node/src/content/docs/start/quickstart.mdx', import.meta.url)
 	const { tevm, viem } = verifyQuickstart(readFileSync(url, 'utf8'))
-	console.log(`Verified npm quickstart with tevm@${tevm} and viem@${viem}, initial block 0n`)
+	console.log(`Verified npm quickstart with tevm@${tevm} and viem@${viem}, 1 ETH transferred in block 1`)
 }

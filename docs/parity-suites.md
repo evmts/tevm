@@ -16,6 +16,12 @@ Ticket-sized parity entry points for CI, local runs, and Smithers.
 
 EIP-3155 flags: `--input=<tevm-trace.json> --out=artifacts/eip3155/trace.jsonl` (convert); `--actual=<actual.jsonl> --reference=<reference.jsonl> --out=artifacts/eip3155/trace-diff.json` (compare).
 
+## Replaying blockchain fixtures on the native release pin
+
+Run `pnpm test:conformance:execspec:all` with the native checkouts from `node scripts/factory/checkout-native.mjs`. ZEVM still builds with Zig 0.15.2. Mini fixed branch replay [after its Zig upgrade](https://github.com/evmts/guillotine-mini/commit/ccb8e82048f7f826a7662f951962ddba31b8b6a5). The gate exports Mini at `695bd57` and the `ethereum-tests` corpus at `c67e485` from Git, then applies the two fixture-reader changes in a temporary directory. It checks the resulting file hashes, runs the pinned VM against the original fixtures, then removes the copy. The sibling checkout stays untouched.
+
+The full run requires the same 1,404 passing test names from 1,488 cases as upstream, with the same 84 skipped names. A filtered, empty or substituted run fails. When ZEVM moves to a Mini revision containing the fix, remove the adapter and its patch together and recheck the case list against the new corpus.
+
 ## RPC namespace policy
 
 - `tevm_*` is the canonical namespace for Tevm-specific RPCs.
