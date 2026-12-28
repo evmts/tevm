@@ -25,6 +25,8 @@ const packageJson = S.file('package.json')
 const tsconfig = S.file('tsconfig.json')
 const tsupConfig = S.file('tsup.config.js')
 const typedocConfig = S.file('typedoc.json')
+const actionsTypedocConfig = S.file('typedoc.actions.json')
+const actionsReadme = S.file('actions-reference.md')
 const jsrJson = S.file('jsr.json')
 const biomeConfig = S.file('biome.json')
 const rootBiomeConfig = S.file('//biome.json')
@@ -101,10 +103,17 @@ const typecheck = Shell.Test({
 	data: [srcs, deps, typeDeps, tsconfig],
 })
 
+// The second run gives tevm/actions its own index with the migration note.
 const docs = Shell.Build({
-	bin: S.NodeModule.Bin('typedoc'),
-	data: [srcs, deps, typedocConfig, packageJson],
+	command: 'pnpm exec typedoc && pnpm exec typedoc --options typedoc.actions.json',
+	data: [srcs, deps, typedocConfig, actionsTypedocConfig, actionsReadme, packageJson],
 	outDirs: ['docs'],
+})
+
+const actionsReferenceTest = Shell.Test({
+	bin: S.Runtime.bin,
+	args: ['--test', 'actions-reference.test.mjs'],
+	data: [srcs, typeDeps, tsconfig, S.file('actions-reference.test.mjs'), S.glob(['docs/actions/**'])],
 })
 
 // The `generate` script: both emits, then docs.
@@ -196,7 +205,7 @@ const clean = S.Clean({
 })
 
 const check = S.Suite({
-	tests: [lint, typecheck, dist, types, depsLint, packageLint],
+	tests: [lint, typecheck, actionsReferenceTest, dist, types, depsLint, packageLint],
 })
 
 const bench = vitestBench('tevm', {
@@ -205,6 +214,7 @@ const bench = vitestBench('tevm', {
 
 export const Package = S.Package({
 	targets: {
+		actionsReferenceTest,
 		bench,
 		benches,
 		apiCompat,
