@@ -315,6 +315,25 @@ const registryConsumers = S.Github.Workflow({
 	],
 })
 
+// Run the offline tests behind the onboarding pages, then fail when a mapped
+// test in .smithers/doc-tests.json changes without its page.
+const documentation = S.Github.Workflow({
+	name: 'documentation',
+	on: { push: { branches: ['main'] }, pullRequest: true },
+	permissions: { contents: 'read' },
+	concurrency: { group: 'documentation-${{ github.ref }}', cancelInProgress: 'pull_request' },
+	setup,
+	steps: [
+		{ uses: 'actions/checkout@v5', with: { 'fetch-depth': '0', 'persist-credentials': 'false' } },
+		{ uses: 'actions/setup-node@v5', with: { 'node-version-file': '.nvmrc' } },
+		{ run: 'node --test scripts/verify-npm-quickstart.test.mjs scripts/factory/registry-consumers.test.mjs' },
+		{
+			uses: 'smithersai/action/docs/native@9ffe28243c293febcd2731bfdc5abe06d56b2dc0',
+			with: { base: '${{ github.event.pull_request.base.sha || github.event.before }}' },
+		},
+	],
+})
+
 // Native sibling sources must exist before the shared pnpm installation.
 const nightlyConformance = S.Github.Workflow({
 	name: 'cron-nightlyConformance',
@@ -389,6 +408,7 @@ export const Package = S.Package({
 		benchmarks,
 		ci,
 		docsPublish,
+		documentation,
 		fuzz,
 		github,
 		jsrPublish,
