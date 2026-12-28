@@ -1,6 +1,7 @@
-# See https://containers.dev/
-ARG VARIANT="bullseye"
-FROM mcr.microsoft.com/vscode/devcontainers/javascript-node:18-${VARIANT}
+# Pin the multi-architecture image to the Node release in .nvmrc.
+FROM mcr.microsoft.com/devcontainers/javascript-node:24-bookworm@sha256:3c8ce4987c62687416c86d803e2bef2a193ed25b370ed4378992c3b154dd65d5
+
+RUN test "$(node --version)" = "v24.22.3"
 
 # https://code.visualstudio.com/remote/advancedcontainers/reduce-docker-warnings
 ENV APT_KEY_DONT_WARN_ON_DANGEROUS_USAGE=DontWarn
@@ -25,10 +26,11 @@ RUN forge build
 
 SHELL ["/bin/bash", "-c"]
 
-# Install dependencies
-RUN npm install --global pnpm@8.6.0 && \
-  SHELL=bash pnpm setup && \
-  source /root/.bashrc && \
-  pnpm config set store-dir /root/.local/share/pnpm/store && \
+# Use the packageManager pin from package.json without sourcing an interactive shell.
+ENV PNPM_HOME="/root/.local/share/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+RUN corepack enable && \
+  corepack prepare pnpm@10.33.4 --activate && \
+  test "$(pnpm --version)" = "10.33.4" && \
+  pnpm config set store-dir "$PNPM_HOME/store" && \
   pnpm add --global nx
-
