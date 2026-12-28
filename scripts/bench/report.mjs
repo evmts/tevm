@@ -38,6 +38,7 @@ if (existsSync(baselinePath)) {
 
 const packages = []
 const rows = []
+const seen = new Set()
 let totalBenchmarks = 0
 let regressions = 0
 let improvements = 0
@@ -48,10 +49,16 @@ for (const rel of benchPaths) {
 		throw new Error(`Missing benchmark artifact: ${rel}`)
 	}
 	const data = JSON.parse(readFileSync(abs, 'utf8'))
+	if (!Array.isArray(data.benchmarks) || data.benchmarks.length === 0) {
+		throw new Error(`No benchmarks in artifact: ${rel}`)
+	}
 	packages.push(data)
-	for (const b of data.benchmarks ?? []) {
-		totalBenchmarks += 1
+	for (const b of data.benchmarks) {
 		const key = `${data.package}::${b.suite}::${b.name}`
+		if (!Number.isFinite(b.hz) || b.hz <= 0) throw new Error(`Invalid throughput for ${key} in ${rel}`)
+		if (seen.has(key)) throw new Error(`Duplicate benchmark ${key} in ${rel}`)
+		seen.add(key)
+		totalBenchmarks += 1
 		const base = baselineMap.get(key)
 		let deltaPct = null
 		let status = 'new'
