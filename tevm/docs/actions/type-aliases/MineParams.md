@@ -1,49 +1,16 @@
-[**tevm**](../../README.md)
+[**tevm/actions**](../README.md)
 
 ***
 
-[tevm](../../modules.md) / [actions](../README.md) / MineParams
+[tevm/actions](../README.md) / MineParams
 
-# Type Alias: MineParams\<TThrowOnFail\>
+# Type Alias: MineParams
 
-> **MineParams**\<`TThrowOnFail`\> = [`BaseParams`](../../index/type-aliases/BaseParams.md)\<`TThrowOnFail`\> & [`MineEvents`](MineEvents.md) & `object`
+> **MineParams** = `object`
 
-Tevm params to mine one or more blocks.
+## Properties
 
-## Type Declaration
-
-### blockCount?
-
-> `readonly` `optional` **blockCount?**: `number`
-
-Number of blocks to mine. Defaults to 1.
-
-### interval?
-
-> `readonly` `optional` **interval?**: `number`
-
-Interval between block timestamps. Defaults to 1.
-
-### tx?
-
-> `readonly` `optional` **tx?**: [`Hex`](Hex.md)
-
-The txHash to mine if only mining one tx
-
-## Type Parameters
-
-| Type Parameter | Default type |
+| Property | Type |
 | ------ | ------ |
-| `TThrowOnFail` *extends* `boolean` | `boolean` |
-
-## Example
-
-```typescript
-const mineParams: import('@tevm/actions').MineParams = {
-  blockCount: 5,
-  onBlock: (block, next) => {
-    console.log(`Block mined: ${block.header.number}`)
-    next()
-  }
-}
-```
+| <a id="blocks"></a> `blocks?` | `number` |
+| <a id="interval"></a> `interval?` | `number` |
