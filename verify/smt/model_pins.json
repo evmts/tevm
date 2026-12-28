@@ -20,7 +20,7 @@
   "packages/node/src/resolveEngineOptions.js::validateIntegers": "954da6875ad568d0",
   "packages/node/src/resolveFork.js::resolveFork": "960283147fc81ffa",
   "packages/node/src/selectEngineBackend.js::DISK_CONFIG_KEYS": "658dc78c2c64b984",
-  "packages/node/src/selectEngineBackend.js::selectEngineBackend": "35d34a37e076ece8",
+  "packages/node/src/selectEngineBackend.js::selectEngineBackend": "cf7576d9aa22a8d6",
   "packages/server/src/internal/getRequestBody.js::onData": "f653f67befa9db96",
   "packages/server/src/internal/getRequestBody.js::onEnd": "16a4c8e27742570f",
   "specs/lean/protocol/ProtocolSpec.lean::calcExcessBlobGasOsaka": "66d0688a97d24357",

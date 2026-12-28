@@ -150,6 +150,26 @@ class FailClosed(unittest.TestCase):
                 path.write_text(text)
                 self.assertEqual(suite.solve(path)[0], "sat")
 
+    def test_dispatch_routes_are_reachable(self):
+        theorem = next(t for t in suite.THEOREMS if t.name == "synchronous_dispatch_requires_local_native")
+        for scenario in (
+            "(and syncDispatch hasCreateRequire (not isServer) pickNative)",
+            "(and syncDispatch (not hasCreateRequire) isServer wasmFalse pickNative)",
+            "(and syncDispatch (not wasmFalse) throwsUnavailable)",
+            "(and invalidDispatch throwsDispatch)",
+            "(and hasBackend (not validBackend) throwsBackend)",
+            "(and (not syncDispatch) pickWasmAuto)",
+            "(and (not syncDispatch) throwsDisk)",
+            *(f"(and syncDispatch {key} throwsDispatch)" for key in (
+                "fork", "wasmRequested", "hasBackend", *suite.DISK_OPTION_VARS
+            )),
+        ):
+            with self.subTest(scenario=scenario):
+                path = self.tmp / "dispatch.smt2"
+                text = theorem.vacuity_text().replace("(check-sat)", f"(assert {scenario})\n(check-sat)")
+                path.write_text(text)
+                self.assertEqual(suite.solve(path)[0], "sat")
+
     def test_lexer_aware_span_handles_strings_comments_and_multiline_params(self):
         fake = "fake/multiline.js"
         suite._source_cache[fake] = (
