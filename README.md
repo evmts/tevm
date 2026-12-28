@@ -8,7 +8,17 @@ TEVM (`tevm@2.0.0`) is a TypeScript/JavaScript Ethereum execution node and devel
 
 This checkout documents TEVM 2.0. The npm `latest` tag still points to `1.0.0-next.149` as of December 27, 2026. An unconstrained installation can mix incompatible prereleases. For a working 1.x project, retain your lockfile and follow the [migration guide](docs/node/src/content/docs/guides/migration.mdx) before switching engines.
 
-To reproduce a transfer with published 1.x packages, start in an empty directory outside this workspace with Node.js 24. The following time cutoff selects dependencies available together on October 7, 2025. Use it only for this isolated example. It excludes subsequent security updates. Review and audit the resulting lockfile before reusing it.
+In an empty project with Node.js 24 and npm 11, install all five packages together. Keep the resulting lockfile.
+
+```sh
+npm install --save-exact --ignore-scripts --no-audit --no-fund tevm@1.0.0-next.149 viem@2.46.0 @tevm/actions@1.0.0-next.149 @ethereumjs/evm@10.1.3 @tevm/memory-client@1.0.0-next.148
+```
+
+Run the [pinned npm example](docs/node/src/content/docs/start/quickstart.mdx#standalone-npm-example) to mine a transfer, or skip to `example.mjs` below to also exercise contract calls and reverts.
+
+### Historical install for npm, pnpm and Yarn
+
+To replay the original 1.x installation, start in a separate empty directory outside this workspace with Node.js 24. The following time cutoff selects dependencies available together on October 7, 2025. Use it only for this isolated example. It excludes subsequent security updates. Review and audit the resulting lockfile before reusing it.
 
 Save as `package.json`.
 
@@ -213,7 +223,7 @@ TEVM is the viem-compatible TypeScript execution node in the **[Tevm](https://te
 | **Primitives & Crypto** | **[Voltaire](https://voltaire.tevm.sh)** ([`evmts/voltaire`](https://github.com/evmts/voltaire)) | Ethereum primitives, state structures, and native Zig/Rust/TS cryptography |
 | **EVM Engines** | **[Guillotine](https://guillotine.tevm.sh)** ([`evmts/guillotine`](https://github.com/evmts/guillotine)), **[guillotine-mini](https://mini.tevm.sh)** ([`evmts/guillotine-mini`](https://github.com/evmts/guillotine-mini)) | High-performance 3-tier Zig `0.17.1` EVM (JIT, Block-STM, OP Stack/Base Denim, Polygon PoS) and minimal spec-first Zig/WASM reference EVM |
 | **Execution Nodes** | **[ZEVM](https://zevm.sh)** ([`evmts/zevm`](https://github.com/evmts/zevm)) + `ape-zevm`, **[Tevm](https://tevm.sh)** (`evmts/tevm`, this repo), **[tevm-effect](https://github.com/evmts/tevm-effect)** (`@tevm/effect`) | Embeddable Zig full (`flat_lsm`) & light-client node; viem-compatible TypeScript node & toolkit; Effect 4 dependency-injected node |
-| **App Frameworks & Apps** | **[Stax](https://stack.tevm.sh)** ([`evmts/stax`](https://github.com/evmts/stax)), **[Tevm Games](https://games.tevm.sh)** ([`evmts/tevm-games`](https://github.com/evmts/tevm-games)) | Local-first full-stack Ethereum framework, Simulator Studio, and trustless wallet browser; local-first browser arcade with verifiable state channels on Base |
+| **App Frameworks & Apps** | **[Stax](https://github.com/evmts/stax)**, **[Tevm Games](https://games.tevm.sh)** ([`evmts/tevm-games`](https://github.com/evmts/tevm-games)) | Local-first full-stack Ethereum framework, Simulator Studio, and trustless wallet browser; local-first browser arcade with verifiable state channels on Base |
 | **Benchmarks** | **[benchmark-methodology](https://github.com/evmts/benchmark-methodology)**, **[evm-client-benchmarks](https://github.com/evmts/evm-client-benchmarks)** | Reproducible cross-client EVM benchmarking methodology and runner |
 
 ## Repository map

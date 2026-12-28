@@ -1,5 +1,6 @@
 const HEX_BYTES_RE = /^0x(?:[\da-fA-F]{2})*$/
 const REVERT_MSG_RE = /^execution reverted\b/i
+const VM_ERROR_RE = /^vm execution error(?::|$)/i
 const HALT_MSG_RE =
 	/^(?:out of gas|invalid opcode|invalid jump|stack underflow|stack overflow|stack limit reached|write protection|state change during static call|max code size exceeded|return data out of bounds|contract creation code storage out of gas)\b/i
 
@@ -65,7 +66,9 @@ export function readExecutionRevert(error, { includeHalts = false } = {}) {
 		const code = node['code']
 		const messages = nodeMessages(node)
 		const revertMessage = messages.find((msg) => REVERT_MSG_RE.test(msg))
-		const haltMessage = includeHalts ? messages.find((msg) => HALT_MSG_RE.test(msg)) : undefined
+		const haltMessage = includeHalts
+			? messages.find((msg) => HALT_MSG_RE.test(msg) || (code === -32015 && VM_ERROR_RE.test(msg)))
+			: undefined
 		if (code === 3 || ((code === -32000 || code === -32015) && revertMessage !== undefined)) {
 			const message = revertMessage ?? messages[0] ?? 'execution reverted'
 			return { message, data: bestData ?? '0x', isHalt: false }

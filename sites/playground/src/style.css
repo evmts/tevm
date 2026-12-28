@@ -70,6 +70,15 @@ body {
 .btn-run { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
 .btn:disabled { opacity: 0.6; cursor: wait; }
 
+.copy-status:not(:empty) { padding: 10px 12px 0; font-size: 14px; }
+.copy-fallback { padding: 8px 12px 12px; border-bottom: 1px solid var(--border); }
+.copy-value {
+	display: block; width: 100%; margin-bottom: 8px; padding: 8px; resize: vertical;
+	background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 6px;
+	font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.copy-value:focus { outline: 2px solid var(--accent); }
+
 .editor { height: 420px; overflow: auto; }
 .editor .cm-editor { height: 100%; font-size: 13px; }
 .pane:has(.cm-focused) { border-color: var(--accent); }
