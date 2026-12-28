@@ -6,6 +6,15 @@ import { parseAbi } from 'viem'
 import { expect, it } from 'vitest'
 import { createHttpClient } from './createHttpClient.js'
 
+/** Stops accepting HTTP requests before closing the client that serves them. */
+const closeServerThenClient = async (
+	server: { close: (callback: () => void) => unknown },
+	local: { tevmClose: () => unknown },
+) => {
+	await new Promise<void>((resolve) => server.close(() => resolve()))
+	await local.tevmClose()
+}
+
 it('executes native calls and account/state helpers through a real HTTP server', async () => {
 	const local = createMemoryClient()
 	const server = createServer(local)
@@ -36,8 +45,7 @@ it('executes native calls and account/state helpers through a real HTTP server',
 		expect(await client.getBlockNumber()).toBe(1n)
 		await expect(client.request({ method: 'missing' as never })).rejects.toThrow('Method not found')
 	} finally {
-		await new Promise<void>((resolve) => server.close(() => resolve()))
-		await local.tevmClose()
+		await closeServerThenClient(server, local)
 	}
 })
 
@@ -58,8 +66,7 @@ it('supports custom client name, raw calls, and contract deployment', async () =
 		const callResult = await client.tevm.call({ to: deployed.createdAddress! })
 		expect(callResult.rawData).toMatch(/2a$/)
 	} finally {
-		await new Promise<void>((resolve) => server.close(() => resolve()))
-		await local.tevmClose()
+		await closeServerThenClient(server, local)
 	}
 })
 
