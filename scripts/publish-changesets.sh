@@ -67,6 +67,7 @@ node scripts/prepare-changeset-publish.mjs --apply --ordered "${checks[@]}"
 if [[ ${checks[1]} == --check-registry ]]; then
 	node scripts/verify-published-zevm.mjs
 	node scripts/factory/verify-publish-smoke.mjs --pack --archive-dir "$archives"
+	node scripts/factory/registry-consumers.mjs candidate "$archives"
 	TEVM_PUBLISH_MANIFEST_SHA256="$(node scripts/factory/verify-publish-smoke.mjs --archive-digest "$archives")"
 	export TEVM_PUBLISH_MANIFEST_SHA256
 fi

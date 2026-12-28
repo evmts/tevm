@@ -46,16 +46,30 @@ test('follows pnpm symlinks, detects missing engine and terminates on cycles', (
 
 test('candidate registry serves scoped packages and never supplies a local engine', async (t) => {
 	const root = fixture(t)
-	for (const name of ['tevm', '@tevm/actions', '@evmts/zevm']) {
+	for (const name of ['tevm', '@tevm/actions', '@tevm/node', '@evmts/zevm']) {
 		manifest(join(root, 'package'), name, '2.0.0', { '@tevm/actions': '^2.0.0' })
+		if (name === '@tevm/node') {
+			writeFileSync(
+				join(root, 'package/package.json'),
+				JSON.stringify({
+					name,
+					version: '2.0.0',
+					optionalDependencies: { '@evmts/zevm': '0.3.0' },
+				}),
+			)
+		}
 		execFileSync('tar', ['-czf', `${name.replace('/', '-')}.tgz`, 'package'], { cwd: root })
 	}
 	const registry = await candidateRegistry(root)
 	t.after(registry.close)
+	assert.equal(registry.expected['@evmts/zevm'], '0.3.0')
 	const response = await fetch(`${registry.url}/@tevm%2factions`)
 	const pkg = await response.json()
 	const { dist } = pkg.versions['2.0.0']
 	assert.match(dist.integrity, /^sha512-/)
+	assert.equal(registry.integrities['@tevm/actions'], dist.integrity)
+	assert.match(registry.integrities.tevm, /^sha512-/)
+	assert.equal(registry.integrities['@evmts/zevm'], undefined)
 	assert.equal((await fetch(dist.tarball)).status, 200)
 	rmSync(join(root, '@tevm-actions.tgz'))
 	await assert.rejects(fetch(dist.tarball, { signal: AbortSignal.timeout(5000) }), /fetch failed/)
@@ -113,4 +127,22 @@ test('a report write failure cleans each install and lets all remaining managers
 		['npm', 'pnpm', 'yarn'],
 	)
 	assert.deepEqual(readdirSync(root), ['registry-consumers.json'])
+})
+
+test('candidate registry refuses an unpinned native dependency before serving archives', async (t) => {
+	const root = fixture(t)
+	manifest(join(root, 'package'), 'tevm', '2.0.0', { '@tevm/node': '^2.0.0' })
+	execFileSync('tar', ['-czf', 'tevm.tgz', 'package'], { cwd: root })
+	for (const pin of [undefined, 'workspace:*', '^0.2.0', 'latest']) {
+		writeFileSync(
+			join(root, 'package/package.json'),
+			JSON.stringify({
+				name: '@tevm/node',
+				version: '2.0.0',
+				optionalDependencies: { '@evmts/zevm': pin },
+			}),
+		)
+		execFileSync('tar', ['-czf', 'node.tgz', 'package'], { cwd: root })
+		await assert.rejects(candidateRegistry(root), /exact @evmts\/zevm version/)
+	}
 })

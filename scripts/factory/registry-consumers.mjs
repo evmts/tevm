@@ -1,17 +1,18 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { candidateRegistry } from './candidate-registry.mjs'
+import { verifyHosts } from './consumer-hosts.mjs'
 import { knownDiagnostics, verifyVersions, versions } from './consumer-versions.mjs'
 
 const modes = ['legacy', 'latest', 'voltaire']
-const [mode, archives] = process.argv.slice(2)
+const [mode, archives, tools] = process.argv.slice(2)
 if (mode === 'candidate' ? !archives : archives || (mode && ![...modes, 'monitor'].includes(mode))) {
 	throw new Error(
-		'Usage: node scripts/factory/registry-consumers.mjs [legacy | latest | voltaire | candidate <archives> | monitor]',
+		'Usage: node scripts/factory/registry-consumers.mjs [legacy | latest | voltaire | candidate <archives> [host-tools] | monitor]',
 	)
 }
 const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8')
@@ -64,7 +65,9 @@ async function check(kind, manager) {
 		return stdout.trim()
 	}
 	try {
-		result.managerVersion = await run(manager, '--version')
+		const useCorepack = kind === 'candidate' && manager === 'yarn' && process.env.TEVM_PUBLISH_ARCHIVE_DIR
+		const install = (...args) => (useCorepack ? run('corepack', 'yarn@4.19.0', ...args) : run(manager, ...args))
+		result.managerVersion = await install('--version')
 		let dependencies = { tevm: 'latest', viem: 'latest' }
 		const args = ['install']
 		if (manager !== 'yarn') args.push('--ignore-scripts')
@@ -76,6 +79,7 @@ async function check(kind, manager) {
 			if (manager === 'pnpm') writeFileSync(join(cwd, 'pnpm-workspace.yaml'), `minimumReleaseAge: ${minutes}\n`)
 			if (manager === 'yarn') env.YARN_NPM_MINIMAL_AGE_GATE = String(minutes)
 		} else if (kind === 'candidate') {
+			result.archives = registry.integrities
 			dependencies = { tevm: `file:${registry.root}`, viem: '2.58.15' }
 			writeFileSync(join(cwd, '.npmrc'), `@tevm:registry=${registry.url}\n`)
 			writeFileSync(
@@ -91,12 +95,12 @@ async function check(kind, manager) {
 		}
 		writeFileSync(join(cwd, 'package.json'), JSON.stringify({ private: true, dependencies }))
 		result.stage = 'install'
-		await run(manager, ...args)
+		await install(...args)
 		result.resolved = versions(cwd)
 		result.stage = 'versions'
 		if (kind === 'legacy') verifyVersions(result.resolved, legacy)
 		if (kind === 'candidate') {
-			const expected = { ...registry.expected, viem: dependencies.viem, '@evmts/zevm': '0.2.0' }
+			const expected = { ...registry.expected, viem: dependencies.viem }
 			for (const name of Object.keys(result.resolved)) {
 				if (name.startsWith('@tevm/')) expected[name] = expected.tevm
 			}
@@ -110,6 +114,21 @@ async function check(kind, manager) {
 			throw new Error(result.diagnostics[0])
 		}
 		result.output = output
+		if (kind === 'candidate') {
+			result.stage = 'simulation'
+			for (const name of ['consumer-native.mjs', 'consumer-simulation.mjs']) {
+				copyFileSync(new URL(name, import.meta.url), join(cwd, name))
+			}
+			const { wasmFile, ...observation } = JSON.parse(await run(process.execPath, 'consumer-native.mjs'))
+			result.simulation = observation
+			const reference = report.find((entry) => entry.simulation)?.simulation
+			if (reference)
+				assert.deepEqual(observation, reference, 'Candidate engines or simulation results differ by manager')
+			if (tools && manager === 'npm') {
+				result.stage = 'workers'
+				result.hosts = await verifyHosts(cwd, resolve(tools), wasmFile, observation)
+			}
+		}
 		result.stage = 'passed'
 	} catch (error) {
 		const lines = (error.stderr || error.stdout || error.message).split('\n')
