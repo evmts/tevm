@@ -12,5 +12,5 @@
 
 | Type Parameter | Default type |
 | ------ | ------ |
-| `status` | `"success"` \| `"reverted"` |
-| `type` | [`ZkSyncTransactionType`](ZkSyncTransactionType.md) |
+| <a id="type-parameter-status"></a> `status` | `"success"` \| `"reverted"` |
+| <a id="type-parameter-type"></a> `type` | [`ZkSyncTransactionType`](ZkSyncTransactionType.md) |

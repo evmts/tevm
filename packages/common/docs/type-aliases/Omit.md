@@ -14,5 +14,5 @@ Strict version of built-in Omit type
 
 | Type Parameter |
 | ------ |
-| `type` |
-| `keys` *extends* keyof `type` |
+| <a id="type-parameter-type"></a> `type` |
+| <a id="type-parameter-keys"></a> `keys` *extends* keyof `type` |

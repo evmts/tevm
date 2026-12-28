@@ -8,6 +8,13 @@
 
 > **ZkSyncTransactionRequest\_internal**\<`quantity`, `index`\> = `TransactionRequest_`\<`quantity`, `index`\> & `object`
 
+## Type Parameters
+
+| Type Parameter | Default type |
+| ------ | ------ |
+| <a id="type-parameter-quantity"></a> `quantity` | `bigint` |
+| <a id="type-parameter-index"></a> `index` | `number` |
+
 ## Type Declaration
 
 ### customSignature?
@@ -29,10 +36,3 @@
 ### paymasterInput?
 
 > `optional` **paymasterInput?**: `undefined`
-
-## Type Parameters
-
-| Type Parameter | Default type |
-| ------ | ------ |
-| `quantity` | `bigint` |
-| `index` | `number` |

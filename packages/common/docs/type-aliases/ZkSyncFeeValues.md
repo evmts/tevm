@@ -12,7 +12,7 @@
 
 | Type Parameter | Default type |
 | ------ | ------ |
-| `quantity` | `bigint` |
+| <a id="type-parameter-quantity"></a> `quantity` | `bigint` |
 
 ## Properties
 

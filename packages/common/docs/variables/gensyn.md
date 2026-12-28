@@ -24,11 +24,11 @@
 
 #### blockExplorers.default.name
 
-> `readonly` **name**: `"Blockscout"`
+> `readonly` **name**: `"Gensyn Mainnet Explorer"`
 
 #### blockExplorers.default.url
 
-> `readonly` **url**: `"https://gensyn-mainnet.explorer.alchemy.com"`
+> `readonly` **url**: `"https://explorer-gensyn-mainnet.t.conduit.xyz"`
 
 ### blockTime?
 
@@ -106,7 +106,7 @@
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -122,7 +122,7 @@
 
 #### rpcUrls.default.http
 
-> `readonly` **http**: readonly \[`"https://gensyn-mainnet.g.alchemy.com/public"`\]
+> `readonly` **http**: readonly \[`"https://rpc-gensyn-mainnet.t.conduit.xyz"`\]
 
 ### serializers?
 
@@ -132,9 +132,17 @@
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet?
 
 > `optional` **testnet?**: `boolean`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

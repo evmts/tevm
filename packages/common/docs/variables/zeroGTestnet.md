@@ -24,7 +24,7 @@
 
 #### blockExplorers.default.name
 
-> `readonly` **name**: `"0G BlockChain Explorer"`
+> `readonly` **name**: `"0G Chainscan"`
 
 #### blockExplorers.default.url
 
@@ -104,15 +104,15 @@
 
 #### nativeCurrency.name
 
-> `readonly` **name**: `"A0GI"`
+> `readonly` **name**: `"0G"`
 
 #### nativeCurrency.symbol
 
-> `readonly` **symbol**: `"A0GI"`
+> `readonly` **symbol**: `"0G"`
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -138,9 +138,17 @@
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet
 
 > **testnet**: `true`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

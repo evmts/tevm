@@ -34,35 +34,29 @@
 
 > `readonly` **url**: `"https://explorer.somnia.network"`
 
-### blockTime?
+### blockTime
 
-> `optional` **blockTime?**: `number`
+> **blockTime**: `100`
 
-### contracts?
+### contracts
 
-> `optional` **contracts?**: `object`
+> **contracts**: `object`
 
 #### Type Declaration
 
-#### Index Signature
+#### contracts.multicall3
 
-\[`x`: `string`\]: `ChainContract` \| \{\[`sourceId`: `number`\]: `ChainContract` \| `undefined`; \} \| `undefined`
+> `readonly` **multicall3**: `object`
 
-#### contracts.ensRegistry?
+##### Type Declaration
 
-> `optional` **ensRegistry?**: `ChainContract`
+#### contracts.multicall3.address
 
-#### contracts.ensUniversalResolver?
+> `readonly` **address**: `"0x5e44F178E8cF9B2F5409B6f18ce936aB817C5a11"`
 
-> `optional` **ensUniversalResolver?**: `ChainContract`
+#### contracts.multicall3.blockCreated
 
-#### contracts.erc6492Verifier?
-
-> `optional` **erc6492Verifier?**: `ChainContract`
-
-#### contracts.multicall3?
-
-> `optional` **multicall3?**: `ChainContract`
+> `readonly` **blockCreated**: `38516341`
 
 ### custom?
 
@@ -116,7 +110,7 @@
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -142,9 +136,17 @@
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet
 
 > **testnet**: `false`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

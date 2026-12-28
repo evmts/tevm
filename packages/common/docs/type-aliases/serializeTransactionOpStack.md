@@ -6,7 +6,7 @@
 
 # Type Alias: serializeTransactionOpStack
 
-> **serializeTransactionOpStack** = (`transaction`, `signature?`) => `` `0x02${string}` `` \| `` `0x01${string}` `` \| `` `0x03${string}` `` \| `` `0x04${string}` `` \| `TransactionSerializedLegacy` \| `` `0x7e${string}` ``
+> **serializeTransactionOpStack** = (`transaction`, `signature?`) => `` `0x02${string}` `` \| `` `0x01${string}` `` \| `` `0x03${string}` `` \| `` `0x04${string}` `` \| `TransactionSerializedLegacy` \| `` `0x7e${string}` `` \| `` `0x7d${string}` ``
 
 ## Parameters
 
@@ -17,4 +17,4 @@
 
 ## Returns
 
-`` `0x02${string}` `` \| `` `0x01${string}` `` \| `` `0x03${string}` `` \| `` `0x04${string}` `` \| `TransactionSerializedLegacy` \| `` `0x7e${string}` ``
+`` `0x02${string}` `` \| `` `0x01${string}` `` \| `` `0x03${string}` `` \| `` `0x04${string}` `` \| `TransactionSerializedLegacy` \| `` `0x7e${string}` `` \| `` `0x7d${string}` ``

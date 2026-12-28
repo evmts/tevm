@@ -12,5 +12,5 @@
 
 | Type Parameter | Default type |
 | ------ | ------ |
-| `includeTransactions` *extends* `boolean` | `boolean` |
-| `blockTag` *extends* `BlockTag` | `BlockTag` |
+| <a id="type-parameter-includetransactions"></a> `includeTransactions` *extends* `boolean` | `boolean` |
+| <a id="type-parameter-blocktag"></a> `blockTag` *extends* `BlockTag` | `BlockTag` |

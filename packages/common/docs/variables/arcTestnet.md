@@ -24,15 +24,15 @@
 
 #### blockExplorers.default.apiUrl
 
-> `readonly` **apiUrl**: `"https://testnet.arcscan.app/api"`
+> `readonly` **apiUrl**: `"https://explorer.testnet.arc.io/api"`
 
 #### blockExplorers.default.name
 
-> `readonly` **name**: `"ArcScan"`
+> `readonly` **name**: `"Arc Explorer"`
 
 #### blockExplorers.default.url
 
-> `readonly` **url**: `"https://testnet.arcscan.app"`
+> `readonly` **url**: `"https://explorer.testnet.arc.io"`
 
 ### blockTime?
 
@@ -110,7 +110,7 @@
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -126,11 +126,11 @@
 
 #### rpcUrls.default.http
 
-> `readonly` **http**: readonly \[`"https://rpc.testnet.arc.network"`, `"https://rpc.quicknode.testnet.arc.network"`, `"https://rpc.blockdaemon.testnet.arc.network"`\]
+> `readonly` **http**: readonly \[`"https://rpc.testnet.arc.io"`, `"https://rpc.blockdaemon.testnet.arc.io"`, `"https://rpc.drpc.testnet.arc.io"`, `"https://rpc.quicknode.testnet.arc.io"`\]
 
 #### rpcUrls.default.webSocket
 
-> `readonly` **webSocket**: readonly \[`"wss://rpc.testnet.arc.network"`, `"wss://rpc.quicknode.testnet.arc.network"`\]
+> `readonly` **webSocket**: readonly \[`"wss://rpc.testnet.arc.io"`, `"wss://rpc.blockdaemon.testnet.arc.io:443/websocket"`, `"wss://rpc.drpc.testnet.arc.io"`, `"wss://rpc.quicknode.testnet.arc.io"`\]
 
 ### serializers?
 
@@ -140,9 +140,17 @@
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet
 
 > **testnet**: `true`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

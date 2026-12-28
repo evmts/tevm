@@ -4,13 +4,13 @@
 
 [@tevm/common](../globals.md) / areonNetwork
 
-# Variable: areonNetwork
+# ~~Variable: areonNetwork~~
 
 > `const` **areonNetwork**: `object`
 
 ## Type Declaration
 
-### blockExplorers
+### ~~blockExplorers~~
 
 > **blockExplorers**: `object`
 
@@ -30,11 +30,11 @@
 
 > `readonly` **url**: `"https://areonscan.com"`
 
-### blockTime?
+### ~~blockTime?~~
 
 > `optional` **blockTime?**: `number`
 
-### contracts
+### ~~contracts~~
 
 > **contracts**: `object`
 
@@ -54,39 +54,39 @@
 
 > `readonly` **blockCreated**: `353286`
 
-### custom?
+### ~~custom?~~
 
 > `optional` **custom?**: `Record`\<`string`, `unknown`\>
 
-### ensTlds?
+### ~~ensTlds?~~
 
 > `optional` **ensTlds?**: readonly `string`[]
 
-### experimental\_preconfirmationTime?
+### ~~experimental\_preconfirmationTime?~~
 
 > `optional` **experimental\_preconfirmationTime?**: `number`
 
-### extendSchema?
+### ~~extendSchema?~~
 
 > `optional` **extendSchema?**: `Record`\<`string`, `unknown`\>
 
-### fees?
+### ~~fees?~~
 
 > `optional` **fees?**: `ChainFees`
 
-### formatters?
+### ~~formatters?~~
 
 > `optional` **formatters?**: `undefined`
 
-### id
+### ~~id~~
 
 > **id**: `463`
 
-### name
+### ~~name~~
 
 > **name**: `"Areon Network"`
 
-### nativeCurrency
+### ~~nativeCurrency~~
 
 > **nativeCurrency**: `object`
 
@@ -104,11 +104,11 @@
 
 > `readonly` **symbol**: `"AREA"`
 
-### prepareTransactionRequest?
+### ~~prepareTransactionRequest?~~
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
-### rpcUrls
+### ~~rpcUrls~~
 
 > **rpcUrls**: `object`
 
@@ -122,25 +122,33 @@
 
 #### rpcUrls.default.http
 
-> `readonly` **http**: readonly \[`"https://mainnet-rpc.areon.network"`\]
+> `readonly` **http**: readonly \[`"https://mainnet-rpc.areum.network"`\]
 
 #### rpcUrls.default.webSocket
 
-> `readonly` **webSocket**: readonly \[`"wss://mainnet-ws.areon.network"`\]
+> `readonly` **webSocket**: readonly \[`"wss://mainnet-ws.areum.network"`\]
 
-### serializers?
+### ~~serializers?~~
 
 > `optional` **serializers?**: `ChainSerializers`
 
-### sourceId?
+### ~~sourceId?~~
 
 > `optional` **sourceId?**: `number`
 
-### testnet
+### ~~supportsTransactionReplacementDetection?~~
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
+### ~~testnet~~
 
 > **testnet**: `false`
 
-### verifyHash?
+### ~~transactionReplacement?~~
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
+
+### ~~verifyHash?~~
 
 > `optional` **verifyHash?**: (`client`, `parameters`) => `Promise`\<`VerifyHashActionReturnType`\>
 
@@ -154,3 +162,7 @@
 #### Returns
 
 `Promise`\<`VerifyHashActionReturnType`\>
+
+## Deprecated
+
+Use `areum` instead.

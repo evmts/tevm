@@ -6,4 +6,4 @@
 
 # Type Alias: OpStackTransactionType
 
-> **OpStackTransactionType** = `TransactionType` \| `"deposit"`
+> **OpStackTransactionType** = `TransactionType` \| `"deposit"` \| `"postExec"`

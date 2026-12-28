@@ -8,6 +8,13 @@
 
 > **ZkSyncTransactionSerializableEIP712**\<`quantity`, `index`\> = `Omit`\<`TransactionSerializableEIP1559`\<`quantity`, `index`\>, `"type"`\> & `object`
 
+## Type Parameters
+
+| Type Parameter | Default type |
+| ------ | ------ |
+| <a id="type-parameter-quantity"></a> `quantity` | `bigint` |
+| <a id="type-parameter-index"></a> `index` | `number` |
+
 ## Type Declaration
 
 ### customSignature?
@@ -37,10 +44,3 @@
 ### type?
 
 > `optional` **type?**: `"eip712"`
-
-## Type Parameters
-
-| Type Parameter | Default type |
-| ------ | ------ |
-| `quantity` | `bigint` |
-| `index` | `number` |

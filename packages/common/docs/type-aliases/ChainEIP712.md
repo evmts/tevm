@@ -12,6 +12,6 @@
 
 | Type Parameter | Default type |
 | ------ | ------ |
-| `formatters` *extends* `ChainFormatters` \| `undefined` | `ChainFormatters` \| `undefined` |
-| `TransactionSignable` | `object` |
-| `transactionSerializable` *extends* [`ZkSyncTransactionSerializable`](ZkSyncTransactionSerializable.md) | `formatters` *extends* `ChainFormatters` ? `formatters`\[`"transactionRequest"`\] *extends* `ChainFormatter` ? [`ZkSyncTransactionSerializable`](ZkSyncTransactionSerializable.md) & `Parameters`\<`formatters`\[`"transactionRequest"`\]\[`"format"`\]\>\[`0`\] : [`ZkSyncTransactionSerializable`](ZkSyncTransactionSerializable.md) : [`ZkSyncTransactionSerializable`](ZkSyncTransactionSerializable.md) |
+| <a id="type-parameter-formatters"></a> `formatters` *extends* `ChainFormatters` \| `undefined` | `ChainFormatters` \| `undefined` |
+| <a id="type-parameter-transactionsignable"></a> `TransactionSignable` | `object` |
+| <a id="type-parameter-transactionserializable"></a> `transactionSerializable` *extends* [`ZkSyncTransactionSerializable`](ZkSyncTransactionSerializable.md) | `formatters` *extends* `ChainFormatters` ? `formatters`\[`"transactionRequest"`\] *extends* `ChainFormatter` ? [`ZkSyncTransactionSerializable`](ZkSyncTransactionSerializable.md) & `Parameters`\<`formatters`\[`"transactionRequest"`\]\[`"format"`\]\>\[`0`\] : [`ZkSyncTransactionSerializable`](ZkSyncTransactionSerializable.md) : [`ZkSyncTransactionSerializable`](ZkSyncTransactionSerializable.md) |

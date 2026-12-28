@@ -24,11 +24,11 @@
 
 #### blockExplorers.default.name
 
-> `readonly` **name**: `"HashKey Chain Testnet explorer"`
+> `readonly` **name**: `"HSKChain Testnet explorer"`
 
 #### blockExplorers.default.url
 
-> `readonly` **url**: `"https://testnet-explorer.hsk.xyz"`
+> `readonly` **url**: `"https://testnet-explorer.hskchain.net"`
 
 ### blockTime?
 
@@ -90,7 +90,7 @@
 
 ### name
 
-> **name**: `"HashKey Chain Testnet"`
+> **name**: `"HSKChain Testnet"`
 
 ### nativeCurrency
 
@@ -104,7 +104,7 @@
 
 #### nativeCurrency.name
 
-> `readonly` **name**: `"HashKey EcoPoints"`
+> `readonly` **name**: `"HashKey Platform Token"`
 
 #### nativeCurrency.symbol
 
@@ -112,7 +112,7 @@
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -138,9 +138,17 @@
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet
 
 > **testnet**: `true`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

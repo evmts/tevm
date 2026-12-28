@@ -8,6 +8,12 @@
 
 > **ZkSyncRpcTransactionPriority**\<`pending`\> = `TransactionBase`\<`Quantity`, `Index`, `pending`\> & [`ZkSyncFeeValues`](ZkSyncFeeValues.md)\<`Quantity`\> & `RpcTransactionOverrides` & `object`
 
+## Type Parameters
+
+| Type Parameter | Default type |
+| ------ | ------ |
+| <a id="type-parameter-pending"></a> `pending` *extends* `boolean` | `boolean` |
+
 ## Type Declaration
 
 ### accessList?
@@ -21,9 +27,3 @@
 ### type
 
 > **type**: `PriorityType`
-
-## Type Parameters
-
-| Type Parameter | Default type |
-| ------ | ------ |
-| `pending` *extends* `boolean` | `boolean` |

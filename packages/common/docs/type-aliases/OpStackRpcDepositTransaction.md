@@ -8,6 +8,12 @@
 
 > **OpStackRpcDepositTransaction**\<`pending`\> = `Omit`\<`TransactionBase`\<`Quantity`, `Index`, `pending`\>, `"typeHex"`\> & `FeeValuesEIP1559`\<`Quantity`\> & `object`
 
+## Type Parameters
+
+| Type Parameter | Default type |
+| ------ | ------ |
+| <a id="type-parameter-pending"></a> `pending` *extends* `boolean` | `boolean` |
+
 ## Type Declaration
 
 ### isSystemTx?
@@ -25,9 +31,3 @@
 ### type
 
 > **type**: `"0x7e"`
-
-## Type Parameters
-
-| Type Parameter | Default type |
-| ------ | ------ |
-| `pending` *extends* `boolean` | `boolean` |

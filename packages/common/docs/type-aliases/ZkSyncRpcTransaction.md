@@ -12,4 +12,4 @@
 
 | Type Parameter | Default type |
 | ------ | ------ |
-| `pending` *extends* `boolean` | `boolean` |
+| <a id="type-parameter-pending"></a> `pending` *extends* `boolean` | `boolean` |

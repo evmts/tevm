@@ -8,6 +8,14 @@
 
 > **TransactionRequestEIP712**\<`quantity`, `index`, `transactionType`\> = `TransactionRequestBase`\<`quantity`, `index`\> & `ExactPartial`\<`FeeValuesEIP1559`\<`quantity`\>\> & `object`
 
+## Type Parameters
+
+| Type Parameter | Default type |
+| ------ | ------ |
+| <a id="type-parameter-quantity"></a> `quantity` | `bigint` |
+| <a id="type-parameter-index"></a> `index` | `number` |
+| <a id="type-parameter-transactiontype"></a> `transactionType` | `"eip712"` |
+
 ## Type Declaration
 
 ### accessList?
@@ -37,11 +45,3 @@
 ### type?
 
 > `optional` **type?**: `transactionType`
-
-## Type Parameters
-
-| Type Parameter | Default type |
-| ------ | ------ |
-| `quantity` | `bigint` |
-| `index` | `number` |
-| `transactionType` | `"eip712"` |
