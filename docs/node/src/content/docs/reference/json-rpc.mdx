@@ -63,7 +63,7 @@ Native JSON-RPC enforces strict Ethereum JSON-RPC wire encoding:
 
 - **Quantities** (block numbers, balances, nonces, gas, chain ID) must be lowercase unpadded `0x`-prefixed hex strings (`'0x0'`, `'0x7a69'`, `'0x2a'`). Never pass decimal strings or `bigint` values directly to `engine.request()`.
 - **Data** (addresses, hashes, bytecode, storage values) must be `0x`-prefixed hex strings.
-- **Missing lookups** (`eth_getTransactionByHash`, `eth_getTransactionReceipt` for unknown or unmined hashes) return `null`.
+- **Missing lookups** (`eth_getTransactionByHash` for unknown hashes, `eth_getTransactionReceipt` for unknown or unmined hashes) return `null`.
 
 High-level helpers (`MemoryClient`, `@tevm/actions`) convert `bigint` values to canonical hex quantities automatically.
 

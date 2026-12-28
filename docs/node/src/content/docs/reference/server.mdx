@@ -11,8 +11,8 @@ description: API reference for @tevm/server (createServer, createHttpHandler, cr
 
 - `createServer(client, serverOptions?, handlerOptions?): http.Server` — Node.js HTTP server with WebSocket upgrade support on the same port.
 - `createHttpHandler(client, options?): http.RequestListener` — standalone request handler for custom Node.js HTTP/HTTPS servers.
-- `createWebSocketServer(client, options?)` — attach WebSocket `eth_subscribe` handling to an existing `http.Server` or standalone port.
-- `createIpcServer(client): net.Server` — newline-delimited JSON-RPC server over Unix domain sockets or TCP.
+- `createWebSocketServer(client, httpServer, options?)` — attach WebSocket `eth_subscribe` handling to an existing `http.Server`.
+- `createIpcServer(client, serverOptions?, limits?): net.Server` — newline-delimited JSON-RPC server over Unix domain sockets or TCP.
 - `createExpressMiddleware(client, options?)` — Express middleware mounting the JSON-RPC handler at any route.
 - `createNextApiHandler(client, options?)` — Next.js Pages API route handler.
 
@@ -35,7 +35,7 @@ Accepted by `createServer` (3rd argument), `createHttpHandler`, `createExpressMi
 | JSON-RPC batch array (within `maxBatchSize`) | `200` | JSON-RPC batch response array |
 | JSON-RPC notification (no `id`) | `204` | Empty |
 | `OPTIONS` preflight (with `cors: true`) | `204` | CORS headers |
-| Non-`POST` method (e.g. `GET`) | `405` | Empty (`Allow: POST`) |
+| Non-`POST` method (e.g. `GET`) | `405` | Empty (`Allow: POST`, or `Allow: POST, OPTIONS` with `cors: true`) |
 | Invalid request encoding | `400` | Empty |
 | Body exceeds `maxBodySize` or batch exceeds `maxBatchSize` | `413` | Empty |
 | Engine closed or unavailable | `503` | `{"jsonrpc":"2.0","id":null,"error":{"code":-32603,"message":"Native engine unavailable"}}` |

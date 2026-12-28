@@ -25,9 +25,9 @@ Extends [`ZevmEngineOptions`](/reference/engine/#zevmengineoptions):
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `chainId` | `number` | `common?.id ?? 31337` | Unsigned safe integer chain ID. Throws if it disagrees with `common.id`. |
+| `chainId` | `number` | `common?.id ?? 31337` | Positive safe integer chain ID. Throws if it disagrees with `common.id`. |
 | `common` | `Chain` (viem) | `foundry` *(with `chainId`)* | Viem `Chain` metadata attached as `client.chain`. With an injected `backend` or `engine` and neither `common` nor `chainId`, `client.chain` is `undefined`. |
-| `hardfork` | `'osaka' \| 'amsterdam' \| 'bogota' \| string` | `'osaka'` | Execution hardfork selector (`'bogota'` / `'hegota'` enables EIP-8141 by default). |
+| `hardfork` | `'osaka' \| 'amsterdam' \| 'bogota' \| string` | `'auto'` | Execution hardfork selector (`'bogota'` / `'hegota'` enables EIP-8141 by default). |
 | `postQuantum` | `{ enableEip8141?: boolean; enablePqPrecompiles?: boolean }` | `undefined` | Post-quantum EIP-8141 and PQ precompile (`0x0200`–`0x0204`) flags. |
 | `mining` | `{ auto?: boolean; interval?: number }` | `{ auto: true }` | Automine flag and optional background interval in whole seconds (`0` disables timer). |
 | `fork` | `{ url: string; blockNumber?: number; blockHash?: string; cacheDir?: string }` | `undefined` | Select a height or use [strict hash replay](/guides/forking/#replay-an-exact-block). Set `blockHash` when creating the engine. Native `cacheDir` requires `@evmts/zevm >= 0.2.0`. |
@@ -129,6 +129,6 @@ try {
 
 ## Troubleshooting
 
-- **Synchronous `TypeError` on construction**: `chainId`, `mining.interval`, `fork.blockNumber`, and `historyRetention` must be unsigned safe integers; `cacheMb` must be a safe integer `>= 16`; `storageEngine` must be `'flat_lsm'` or `'legacy_disk'`; `createFullClient` requires a non-empty `datadir`; and disk storage options cannot be combined with `wasm: true`.
+- **Synchronous `TypeError` on construction**: `chainId` must be a positive safe integer; `mining.interval`, `fork.blockNumber`, and `historyRetention` must be unsigned safe integers; `cacheMb` must be a safe integer `>= 16`; `storageEngine` must be `'flat_lsm'` or `'legacy_disk'`; `createFullClient` requires a non-empty `datadir`; and disk storage options cannot be combined with `wasm: true`.
 - **Viem action throws `MethodNotFound` (`-32601`)**: `createMemoryClient` attaches viem's full public, wallet, and Anvil action sets, but exact RPC method support is governed by ZEVM. See [JSON-RPC reference](/reference/json-rpc/).
 - **Process hangs on exit**: You left an open client (especially with interval mining enabled) or an active `'block'` listener without calling `await client.tevmClose()`.

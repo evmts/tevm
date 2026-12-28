@@ -44,7 +44,7 @@ try {
 
 ### Storage slot padding
 
-Storage keys and values in `tevmSetAccount({ storage })` accept hex strings up to 32 bytes; TEVM left-pads them to full 32-byte EVM words on the wire automatically.
+Storage keys and values in `tevmSetAccount({ storage })` accept non-empty hex strings up to 32 bytes; TEVM left-pads them to full 32-byte EVM words on the wire automatically.
 
 To read a specific slot back:
 

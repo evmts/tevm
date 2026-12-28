@@ -8,7 +8,7 @@ TEVM supports three block-production modes controlled by ZEVM's native miner: **
 | Mode | Configuration | When blocks are produced | Best for |
 | --- | --- | --- | --- |
 | **Automine** *(default)* | `{ mining: { auto: true } }` or omitted | Immediately after each submitted transaction | Fast scripts, simple unit tests, interactive flows |
-| **Manual** | `{ mining: { auto: false } }` | Only when you call `tevmMine()`, `client.mine()`, or `evm_mine` | Batching multiple transactions in one block, txpool inspection |
+| **Manual** | `{ mining: { auto: false } }` | When you call `tevmMine()`, `client.mine()`, or `evm_mine`, or when a TEVM action mines for you (`tevmCall` with `addToBlockchain: true`, or `tevmDeploy` without `addToMempool: true`) | Batching multiple transactions in one block, txpool inspection |
 | **Interval** | `{ mining: { auto: false, interval: 2 } }` | Automatically every `N` whole seconds on a background Zig thread | Local dev servers simulating live block cadence |
 
 ## Manual mining and txpool batching
