@@ -53,10 +53,10 @@ function project(t) {
 	const write = (name, text) => writeFileSync(join(dir, name), text)
 	const source = (name) => {
 		const path = relative(dir, fileURLToPath(new URL(`../../src/${name}.js`, root))).replaceAll('\\', '/')
-		return path.startsWith('../') ? path : `./${path}`
+		return JSON.stringify(path.startsWith('../') ? path : `./${path}`)
 	}
 	write('package.json', '{"type":"module"}')
-	write('abitype.ts', `export type { Hex } from '${source('abitype')}'`)
+	write('abitype.ts', `export type { Hex } from ${source('abitype')}`)
 	write(
 		'tsconfig.json',
 		JSON.stringify({
@@ -87,7 +87,7 @@ function project(t) {
 
 test('484 exhaustive and 128 seeded Lean wire shapes agree with the production type in a strict NodeNext consumer', (t) => {
 	const { compile, source } = project(t)
-	const imports = `import type { SerializeToJson } from '${source('SerializeToJson')}'`
+	const imports = `import type { SerializeToJson } from ${source('SerializeToJson')}`
 	const checks = model().map(
 		([raw, wire], index) => `type Case${index} = Assert<Equal<SerializeToJson<${raw}>, ${wire}>>`,
 	)
@@ -112,7 +112,7 @@ test('historical snapshots isolate the set conversion and nested interface regre
 		write(`stage${i}.ts`, bytes)
 		lines.push(`import type { SerializeToJson as Stage${i} } from './stage${i}.js'`)
 	}
-	lines.push(`import type { SerializeToJson as Stage3 } from '${source('SerializeToJson')}'`)
+	lines.push(`import type { SerializeToJson as Stage3 } from ${source('SerializeToJson')}`)
 	for (let i = 0; i <= 3; i++) {
 		if (i === 0) lines.push('// @ts-expect-error bigint elements survived set conversion before ca2e4c3a')
 		lines.push(`type Set${i} = Assert<Equal<Stage${i}<Set<bigint>>, ReadonlyArray<Hex>>>`)
