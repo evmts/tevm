@@ -10,6 +10,7 @@ import { tevmViemActions } from './tevmViemActions.js'
  * `backend` or `engine` and neither `common` nor `chainId`, `client.chain` is `undefined`
  * and viem reads the ID with `eth_chainId`.
  * @param {import('./MemoryClientOptions.js').MemoryClientOptions} [options]
+ * @throws {TypeError} When `chainId` conflicts with `common.id`.
  * @returns {import('./MemoryClient.js').MemoryClient}
  * @example
  * import { createMemoryClient } from '@tevm/memory-client'

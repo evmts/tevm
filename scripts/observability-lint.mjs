@@ -51,6 +51,61 @@ function collectPackageTs(dir, out = []) {
   add("smithers_cache_hygiene", failures);
 }
 
+// Keep the bootstrap check independent of installed dependencies. Normalize
+// a uniformly indented root mapping before checking its fields.
+function workflowRoot(content) {
+  const lines = content.split(/\r?\n/);
+  const root = lines.find((line) => !/^\s*(?:#|$|---\s*$|%)/.test(line));
+  const indent = root?.search(/\S/) ?? 0;
+  return lines.map((line) => line.slice(0, indent).trim() ? line : line.slice(indent)).join("\n");
+}
+
+// Split the immediate flow entries without treating commas, braces or
+// event names in quoted strings or nested filters as new triggers.
+function flowHasPR(flow) {
+  let depth = 0;
+  let quote = "";
+  let start = 1;
+  for (let i = 1; i < flow.length; i++) {
+    const char = flow[i];
+    if (quote) {
+      if (quote === '"' && char === "\\") i++;
+      else if (char === quote) quote = "";
+    } else if (char === '"' || char === "'") quote = char;
+    else if (char === "{" || char === "[") depth++;
+    else if (depth && (char === "}" || char === "]")) depth--;
+    else if (!depth && (char === "," || char === "}" || char === "]")) {
+      const entry = flow.slice(start, i).trim();
+      const key = flow[0] === "{" ? entry.split(":", 1)[0].trim() : entry;
+      if (/^(["']?)pull_request(?:_target)?\1$/.test(key)) return true;
+      if (char !== ",") break;
+      start = i + 1;
+    }
+  }
+  return false;
+}
+
+// Inspect only the workflow's top-level "on" field. Job names and event filters can also contain pull_request.
+function hasPullRequestTrigger(content) {
+  const lines = content.split(/\r?\n/).map((line) => line.replace(/(^|\s)#.*$/, "").trimEnd());
+  const header = /^(?:on|'on'|"on")\s*:\s*/;
+  const start = lines.findIndex((line) => header.test(line));
+  if (start < 0) return false;
+  const value = lines[start].replace(header, "").replace(/^&[^\s,{}[\]]+\s*/, "");
+  const children = [];
+  for (const line of lines.slice(start + 1)) {
+    if (!line) continue;
+    if (!/^(?:\s|-\s)/.test(line)) break;
+    children.push(line);
+  }
+  const flow = [value, ...children].join(" ").trimStart();
+  if (flow.startsWith("[") || flow.startsWith("{")) return flowHasPR(flow);
+  const event = /^(?:-\s+)?["']?pull_request(?:_target)?["']?\s*(?::|$)/;
+  if (value) return event.test(value);
+  const indent = children[0]?.search(/\S/);
+  return children.some((line) => line.search(/\S/) === indent && event.test(line.trimStart()));
+}
+
 // 3. Hand-written PR workflow hygiene (never touch .github/PACKAGE.ts generated workflows)
 {
   const failures = [];
@@ -59,8 +114,8 @@ function collectPackageTs(dir, out = []) {
     for (const f of fs.readdirSync(wfDir).sort()) {
       if (!f.startsWith("claude") && !f.startsWith("factory-")) continue;
       if (!f.endsWith(".yml") && !f.endsWith(".yaml")) continue;
-      const content = fs.readFileSync(path.join(wfDir, f), "utf8");
-      if (/^\s*pull_request(?:_target)?:/m.test(content)) {
+      const content = workflowRoot(fs.readFileSync(path.join(wfDir, f), "utf8"));
+      if (hasPullRequestTrigger(content)) {
         const concMatch = /^concurrency:\s*\n((?:[ \t]+.*\n?)*)/m.exec(content);
         if (!concMatch) {
           failures.push(`.github/workflows/${f}: hand-written PR workflow missing concurrency group`);
@@ -81,7 +136,7 @@ function collectPackageTs(dir, out = []) {
     if (!fs.existsSync(docPath)) continue;
     const text = fs.readFileSync(docPath, "utf8");
     const refs = new Set();
-    for (const m of text.matchAll(/\b((?:scripts|evals)\/[A-Za-z0-9_.\-/]+\.(?:sh|mjs|ts|py|js))\b/g)) {
+    for (const m of text.matchAll(/(?<![\w./@:-])(?:\.\/)?((?:[\w-][\w.-]*\/)*(?:scripts|evals)\/[\w./-]+\.(?:sh|mjs|ts|py|js))\b/g)) {
       refs.add(m[1]);
     }
     for (const rel of refs) {

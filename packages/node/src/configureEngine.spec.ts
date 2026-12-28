@@ -98,3 +98,32 @@ describe('configureEngine', () => {
 		}
 	})
 })
+
+it('skips anvil_reset but still configures mining when the fork is already handled', async () => {
+	const handled = recorder()
+	await configureEngine(
+		handled.execute,
+		{ fork: { url: 'http://upstream', blockNumber: 3 }, mining: { auto: false, interval: 5 } },
+		undefined,
+		true,
+	)
+	expect(handled.sent).toEqual([
+		{ method: 'evm_setAutomine', params: [false] },
+		{ method: 'evm_setIntervalMining', params: [5] },
+	])
+})
+
+it('preserves block zero when a fork cache directory is set', async () => {
+	const cached = recorder()
+	await configureEngine(
+		cached.execute,
+		{ fork: { url: 'http://upstream', blockNumber: 0, cacheDir: '/tmp/fork' } },
+		undefined,
+	)
+	expect(cached.sent).toEqual([
+		{
+			method: 'anvil_reset',
+			params: [{ forking: { jsonRpcUrl: 'http://upstream', blockNumber: 0, cacheDir: '/tmp/fork' } }],
+		},
+	])
+})

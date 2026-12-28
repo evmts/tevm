@@ -17,7 +17,7 @@ import { createContract } from '@tevm/contract'
 
 const Counter = createContract({
 	name: 'Counter',
-	humanReadableAbi: ['function count() view returns (uint256)', 'function increment()'],
+	humanReadableAbi: ['function count() view returns (uint256)', 'function increment()'] as const,
 	address: '0x0000000000000000000000000000000000000123',
 })
 

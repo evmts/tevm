@@ -8,10 +8,8 @@
 
 > **createTevmTransport**(`options?`): `Transport`\<`"tevm"`, \{ `tevm`: `ZevmEngine`; \}, `EIP1193RequestFn`\>
 
-Defined in: [packages/memory-client/src/createTevmTransport.js:16](https://github.com/evmts/tevm/blob/main/packages/memory-client/src/createTevmTransport.js#L16)
-
-Create a viem transport over one isolated native engine. Retries are disabled
-because replaying a mutation after a transport failure can execute it twice.
+Create a viem transport over one isolated ZEVM engine (native or pluggable WASM backend).
+Retries are disabled because replaying a mutation after a transport failure can execute it twice.
 
 ## Parameters
 
@@ -22,6 +20,10 @@ because replaying a mutation after a transport failure can execute it twice.
 ## Returns
 
 `Transport`\<`"tevm"`, \{ `tevm`: `ZevmEngine`; \}, `EIP1193RequestFn`\>
+
+## Throws
+
+When `chainId` conflicts with `common.id`.
 
 ## Example
 

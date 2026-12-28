@@ -4,7 +4,8 @@ import { rpc } from './rpc.js'
 
 const balanceOfAbi = parseAbi(['function balanceOf(address) view returns (uint256)'])
 const maxUint256 = 2n ** 256n - 1n
-const probeSlots = 20
+// Match the 0 through 20 range in @tevm/actions erc20BalanceSlotCandidates.
+const probeSlots = 21
 
 /**
  * Computes a mapping entry's storage key for Solidity (`keccak(key . slot)`) or Vyper (`keccak(slot . key)`).
@@ -59,6 +60,8 @@ const describeDiscovery = async (client, { token, holder, data }, storageKey) =>
 	for (let slot = 0; slot < probeSlots; slot++) {
 		for (const layout of /** @type {const} */ (['solidity', 'vyper'])) {
 			if (mappingKey(holder, BigInt(slot), layout).toLowerCase() === targetKey) {
+				// A holder equal to the slot produces identical keys in both layouts.
+				if (BigInt(holder) === BigInt(slot)) return { method: 'probe', mappingSlot: String(slot) }
 				return { method: 'probe', mappingSlot: String(slot), layout }
 			}
 		}
@@ -104,7 +107,7 @@ export const dealErc20 = async (client, input) => {
 					storageKey: dealt.slot,
 					method: 'override',
 					mappingSlot: input.slot,
-					layout,
+					...(BigInt(input.holder) === slot ? {} : { layout }),
 					previousBalance,
 					balance: dealt.amount,
 				}

@@ -8,24 +8,23 @@
 
 > **createSessionManager**(`options?`): `object`
 
-Defined in: packages/mcp/src/createSessionManager.js:94
+Creates an isolated Tevm session manager with idle expiration and per-session serialization.
 
-Creates an isolated Tevm session manager with idle expiration.
+Set `idleTtlMs` (default 30 minutes), `maximumSessions` (default 32) or a custom `now` clock.
+Configure fork hosts with `allowedForkHosts` and `allowPrivateForkUrls`.
+Expiry timestamps beyond the JavaScript Date range are reported as the last valid ISO date.
 
 ## Parameters
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options?` | \{ `idleTtlMs?`: `number`; `maximumSessions?`: `number`; `now?`: () => `number`; \} | Session limits. |
-| `options.idleTtlMs?` | `number` | - |
-| `options.maximumSessions?` | `number` | - |
-| `options.now?` | () => `number` | - |
+| `options?` | `SessionManagerOptions` | Session limits and fork URL policy. |
 
 ## Returns
 
 `object`
 
-A manager whose handles expire after the configured idle lifetime.
+A manager whose handles serialize exclusive tool calls and expire after the configured idle lifetime.
 
 ### close
 
@@ -96,6 +95,27 @@ A manager whose handles expire after the configured idle lifetime.
 
 `number`
 
+### withSession
+
+> **withSession**: \<`T`\>(`handle`, `work`) => `Promise`\<`T`\>
+
+#### Type Parameters
+
+| Type Parameter |
+| ------ |
+| `T` |
+
+#### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `handle` | `string` |
+| `work` | (`client`) => `Promise`\<`T`\> |
+
+#### Returns
+
+`Promise`\<`T`\>
+
 ## Example
 
 ```js
@@ -103,6 +123,6 @@ import { createSessionManager } from '@tevm/mcp'
 
 const sessions = createSessionManager()
 const { handle } = await sessions.createLocal()
-const client = sessions.get(handle)
-console.log(await client.getBlockNumber())
+const blockNumber = await sessions.withSession(handle, (client) => client.getBlockNumber())
+console.log(blockNumber)
 ```

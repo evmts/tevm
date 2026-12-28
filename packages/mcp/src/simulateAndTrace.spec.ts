@@ -4,7 +4,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { compileSolidity } from './compileSolidity.js'
 import { createSessionManager } from './createSessionManager.js'
 import { executeTool } from './executeTool.js'
+import { mineCall } from './mineCall.js'
+import { rpc } from './rpc.js'
 import { SnapshotRestoreError } from './SnapshotRestoreError.js'
+import { withSnapshot } from './withSnapshot.js'
 
 const tokenSource = readFileSync(new URL('./__fixtures__/AgentTokens.sol', import.meta.url), 'utf8')
 const alice = '0x00000000000000000000000000000000000A11cE'
@@ -198,6 +201,18 @@ describe('evm_simulate_bundle and evm_trace_call tracers', () => {
 		// The replay is fee-free like debug_traceCall, so the sender's balance does not move.
 		expect(diff.result.post[alice.toLowerCase()].balance).toBeUndefined()
 		expect(await balanceOf(bob)).toBe('1')
+	})
+
+	it.each([0n, 1n])('settles only the credit applied with %s wei of balance headroom', async (headroom) => {
+		const client = sessions.get(session)
+		const balance = (1n << 256n) - 1n - headroom
+		await withSnapshot(client, async () => {
+			await rpc(client, 'anvil_setBalance', [alice, `0x${balance.toString(16)}`])
+			const { receipt } = await mineCall(client, { from: alice, to: bob, data: '0x' })
+			expect(receipt.status).toBe('0x1')
+			const after = await rpc(client, 'eth_getBalance', [alice, 'latest'])
+			expect(BigInt(String(after))).toBe(balance)
+		})
 	})
 
 	it('simulates and replays calls from a sender with no ETH', async () => {

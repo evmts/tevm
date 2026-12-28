@@ -25,12 +25,10 @@ export type ValueOf<T> = T[keyof T]
  *
  * @example
  * ```typescript
- * // Assuming we have a contract with a 'balanceOf' method
- * const balanceAction = MyContract.read.balanceOf('0x1234...')
+ * import { ERC20 } from '@tevm/contract'
  *
- * // Use the action with tevm
- * const balance = await tevm.contract(balanceAction)
- * console.log('Balance:', balance)
+ * const token = ERC20.withAddress('0x2222222222222222222222222222222222222222')
+ * const balance = token.read.balanceOf('0x1111111111111111111111111111111111111111')
  * ```
  */
 export type ReadActionCreator<

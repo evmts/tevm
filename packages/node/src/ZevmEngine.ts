@@ -27,6 +27,14 @@ export type ZevmStorageEngine = 'flat_lsm' | 'legacy_disk'
 /** Engine configuration. Each engine owns independent state. */
 export type ZevmEngineOptions = {
 	/**
+	 * Native RPC scheduling. The default ('async') uses the addon's worker pool when available.
+	 * Choose 'sync' only in a dedicated test worker with short, local in-memory calls. A call
+	 * blocks the JS thread until it finishes. Do not use with network requests or shared servers.
+	 * The public API still returns promises, serializes requests and drains the queue on close.
+	 * Sync requires the built-in native backend without a configured fork or disk storage.
+	 */
+	nativeDispatch?: 'async' | 'sync'
+	/**
 	 * Unsigned safe integer chain ID. Defaults to `common.id`, then 31337.
 	 * With an injected `backend`, initialization fails when the backend's `eth_chainId` differs.
 	 */
@@ -51,10 +59,13 @@ export type ZevmEngineOptions = {
 	/** Automine defaults to true. Interval is whole seconds; zero disables the timer. */
 	mining?: { auto?: boolean; interval?: number }
 	/**
-	 * Fork upstream state into a local chain at height zero. Pin `blockNumber` for stable reads.
+	 * Fork upstream state. A height alone can resolve to another block after a reorg.
+	 * Set `blockHash` to a 32-byte 0x-prefixed hash for strict historical replay. If provided,
+	 * `blockNumber` must match. Initialization fails unless ZEVM confirms the requested pin.
+	 * An injected backend must already have the requested hash pinned. The SDK will not reset it.
 	 * Native on-disk fork caching with `cacheDir` requires `@evmts/zevm` >= 0.2.0.
 	 */
-	fork?: { url: string; blockNumber?: number; cacheDir?: string }
+	fork?: { url: string; blockNumber?: number; blockHash?: string; cacheDir?: string }
 	/**
 	 * `fetch` implementation forwarded to the `@evmts/zevm/browser` WASM backend for loading
 	 * `zevm.wasm` and for upstream requests. Ignored by the native and injected backends.
@@ -96,8 +107,9 @@ export type ZevmEngineOptions = {
 	/**
 	 * Print Hardhat `console.log` output from Solidity. `true` writes each message with
 	 * `console.info`; a function receives each message instead. Messages are drained after
-	 * `eth_call`, `eth_estimateGas`, `eth_sendTransaction` and `eth_sendRawTransaction`,
-	 * including failed calls, and also emitted as `consoleLog` events. Disabled by default.
+	 * `eth_call`, `eth_estimateGas`, `eth_sendTransaction`, `eth_sendRawTransaction`,
+	 * `eth_simulateV1`, `evm_mine`, `anvil_mine` and `hardhat_mine`, including failed calls.
+	 * Messages are also emitted as `consoleLog` events. Disabled by default.
 	 * A backend without `tevm_drainConsoleLogs` produces no messages. A drain failure or a throwing
 	 * handler is emitted as an `error` event and never changes the RPC result.
 	 */
@@ -129,6 +141,7 @@ export type ZevmEngine = {
 	 * @returns The backend's JSON-RPC result. A successful response event carries the captured request.
 	 */
 	request: (request: EngineRequest) => Promise<JsonValue>
+	/** Return the raw wire response, or null for valid notifications. The native backend replies to malformed request objects with an error. */
 	rpc: (json: string) => Promise<string | null>
 	close: () => Promise<void>
 }

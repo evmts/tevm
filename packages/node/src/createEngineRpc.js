@@ -98,10 +98,11 @@ export const createEngineRpc = ({
 			return enqueue(async () => {
 				if (!isReady?.()) await ready()
 				if (isClosed()) throw new Error('engine is closed')
-				// Serialize before any observer runs: a listener cannot change the dispatched request.
+				// A request observer may itself subscribe to blocks. Record the head before dispatch.
+				if (events.listenerCount('request') > 0) notify(() => events.emit('request', parseJson(submittedJson)))
+				if (blocks.needsBaseline()) await blocks.poll()
 				const requestId = nextId()
 				const json = `{"jsonrpc":"2.0","id":${requestId},${tail}`
-				if (events.listenerCount('request') > 0) notify(() => events.emit('request', parseJson(submittedJson)))
 				// Drain even when execution fails: Hardhat prints logs emitted before a revert.
 				// Observer work in `finally` never throws, so it cannot replace the result or mask the error.
 				try {
@@ -127,6 +128,7 @@ export const createEngineRpc = ({
 			return enqueue(async () => {
 				if (!isReady?.()) await ready()
 				if (isClosed()) throw new Error('engine is closed')
+				if (blocks.needsBaseline()) await blocks.poll()
 				try {
 					const response = await getBackend().rpc(json)
 					if (events.listenerCount('block') > 0) await blocks.poll()

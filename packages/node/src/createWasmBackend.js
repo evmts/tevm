@@ -1,6 +1,7 @@
 import { configureFork } from './configureEngine.js'
 import { guardNulBytes } from './guardNulBytes.js'
 import { parseRpcResponse } from './parseRpcResponse.js'
+import { resolveFork } from './resolveFork.js'
 
 /**
  * Return whether `value` is a valid WebAssembly binary source or compiled module.
@@ -30,7 +31,7 @@ const resolveWasmCapabilities = (mod) => {
 }
 
 /**
- * Create a {@link import('./ZevmEngine.js').ZevmBackend} backed by `@evmts/zevm`'s compiled WebAssembly reactor.
+ * Create a {@link ZevmBackend} backed by `@evmts/zevm`'s compiled WebAssembly reactor.
  * Requires no Node built-ins and runs in browsers, edge workers, Deno, Bun, and Node.js.
  *
  * When `wasm` is omitted in a browser or worker, `@evmts/zevm/browser` automatically fetches its bundled
@@ -60,6 +61,7 @@ export async function createWasmBackend(options = {}) {
 	if (options.fetch !== undefined && typeof options.fetch !== 'function') {
 		throw new TypeError('fetch must be a function')
 	}
+	const fork = resolveFork(options.fork)
 	let mod
 	try {
 		mod = await import('@evmts/zevm/browser')
@@ -86,10 +88,12 @@ export async function createWasmBackend(options = {}) {
 	for (const key of /** @type {const} */ (['chainId', 'wasm', 'fetch', 'hardfork', 'postQuantum'])) {
 		if (options[key] !== undefined) Object.assign(forwarded, { [key]: options[key] })
 	}
-	const constructorFork = capabilities?.fork === true
-	if (constructorFork && options.fork !== undefined) forwarded.fork = options.fork
+	// The 0.2.0 constructor accepts "fork" but drops unknown nested options.
+	// Never let it silently turn a hash pin into a number or latest fork.
+	const constructorFork = capabilities?.fork === true && fork?.blockHash === undefined
+	if (constructorFork && fork !== undefined) forwarded.fork = fork
 	const inner = await mod.createWasmBackend(forwarded)
-	if (options.fork && !constructorFork) await resetWasmFork(inner, options.fork)
+	if (fork && !constructorFork) await resetWasmFork(inner, fork)
 	return {
 		// Reject raw NUL bytes up front for parity with the native C-string boundary (RFC 8259).
 		rpc: guardNulBytes((json) => inner.rpc(json)),
@@ -104,10 +108,11 @@ export async function createWasmBackend(options = {}) {
  * @param {NonNullable<import('./ZevmWasmOptions.js').ZevmWasmOptions['fork']>} fork
  */
 const resetWasmFork = async (backend, fork) => {
+	let id = 0
 	try {
 		await configureFork(async (request) => {
-			const response = await backend.rpc(JSON.stringify({ ...request, jsonrpc: '2.0', id: 1 }))
-			return parseRpcResponse(response, 1)
+			const response = await backend.rpc(JSON.stringify({ ...request, jsonrpc: '2.0', id: ++id }))
+			return parseRpcResponse(response, id)
 		}, fork)
 	} catch (error) {
 		try {

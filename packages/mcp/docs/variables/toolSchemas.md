@@ -8,8 +8,6 @@
 
 > `const` **toolSchemas**: `Record`\<`string`, `ZodType`\<`any`, `any`, `$ZodTypeInternals`\<`any`, `any`\>\>\>
 
-Defined in: packages/mcp/src/toolSchemas.js:24
-
 Runtime Zod schemas for every exposed MCP tool.
 
 ## Example

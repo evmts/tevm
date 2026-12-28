@@ -577,4 +577,7 @@ test('definePredeploy rejects non-object contracts, invalid addresses, and inval
 		deployedBytecode: '0x600',
 	})
 	expect(() => definePredeploy(oddBytecode)).toThrow(/deployedBytecode/i)
+
+	const nonHexBytecode = { ...oddBytecode, deployedBytecode: '0xzz' as const }
+	expect(() => definePredeploy(nonHexBytecode)).toThrow(/deployedBytecode/i)
 })

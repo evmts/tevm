@@ -4,13 +4,87 @@ TEVM (`tevm@2.0.0`) is a TypeScript/JavaScript Ethereum execution node and devel
 
 > Migrating from TEVM 1.x's EthereumJS engine? See the [TEVM 2.0 migration guide](docs/node/src/content/docs/guides/migration.mdx) and [native engine notes](docs/native-engine-migration.md).
 
-## Install
+## First transaction from the public registry
 
-Requires Node.js `^24.0.0` (pinned in `.nvmrc` and `package.json`; published packages also support modern Node `>=22.12.0` and any modern browser/edge runtime for WebAssembly).
+This checkout documents TEVM 2.0. The npm `latest` tag still points to `1.0.0-next.149` as of December 27, 2026. An unconstrained installation can mix incompatible prereleases. For a working 1.x project, retain your lockfile and follow the [migration guide](docs/node/src/content/docs/guides/migration.mdx) before switching engines.
+
+We schedule [daily checks of published packages](https://github.com/evmts/tevm/actions/workflows/registry-consumers.yml) and [check staged archives](docs/registry-consumers.md#testing-packed-20-candidates) separately. If you maintain a library that embeds TEVM, [replay the Deployoor failure](docs/registry-consumers.md#replaying-deployoors-install) through its published client, including a comparison with the EDR release.
+
+In an empty project with Node.js 24 and npm 11, install all five packages together. Keep the resulting lockfile.
 
 ```sh
-pnpm add tevm viem
+npm install --save-exact --ignore-scripts --no-audit --no-fund tevm@1.0.0-next.149 viem@2.46.0 @tevm/actions@1.0.0-next.149 @ethereumjs/evm@10.1.3 @tevm/memory-client@1.0.0-next.148
 ```
+
+Run the [pinned npm example](docs/node/src/content/docs/start/quickstart.mdx#standalone-npm-example) to mine a transfer, or skip to `example.mjs` below to also exercise contract calls and reverts.
+
+### Historical install for npm, pnpm and Yarn
+
+To replay the original 1.x installation, start in a separate empty directory outside this workspace with Node.js 24. The following time cutoff selects dependencies available together on October 7, 2025. Use it only for this isolated example. It excludes subsequent security updates. Review and audit the resulting lockfile before reusing it.
+
+Save as `package.json`.
+
+```json
+{
+  "private": true,
+  "dependencies": { "tevm": "1.0.0-next.149", "viem": "2.37.13" }
+}
+```
+
+Choose one installation command. The pnpm and Yarn age settings take minutes.
+
+```sh
+# npm 11
+npm install --before=2025-10-07T00:00:00Z --ignore-scripts --no-audit --no-fund
+
+# pnpm 10.33.4
+minutes=$(node -p 'Math.floor((Date.now() - Date.parse("2025-10-07T00:00:00Z")) / 60000)')
+printf 'minimumReleaseAge: %s\n' "$minutes" > pnpm-workspace.yaml
+pnpm install --ignore-scripts
+
+# Yarn 4.19.0 with the node-modules linker
+minutes=$(node -p 'Math.floor((Date.now() - Date.parse("2025-10-07T00:00:00Z")) / 60000)')
+YARN_NPM_MINIMAL_AGE_GATE="$minutes" YARN_NODE_LINKER=node-modules YARN_ENABLE_SCRIPTS=false YARN_ENABLE_IMMUTABLE_INSTALLS=false yarn install
+```
+
+Save this as `example.mjs` and run `node example.mjs`. It mines a transfer, calls a contract returning 42, verifies a revert and checks that the recipient still has 1 ETH. No RPC endpoint is required.
+
+<!-- registry-example -->
+```js
+import assert from 'node:assert/strict'
+import { createMemoryClient } from 'tevm'
+import { parseEther } from 'viem'
+
+const client = createMemoryClient({ mining: { auto: false } })
+try {
+	const from = '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266'
+	const to = '0x1111111111111111111111111111111111111111'
+	const value = parseEther('1')
+	await client.tevmSetAccount({ address: from, balance: value * 10n })
+	const { txHash } = await client.tevmCall({ from, to, value, addToMempool: true })
+	await client.tevmMine({ blocks: 1 })
+	const receipt = await client.getTransactionReceipt({ hash: txHash })
+	assert.equal(receipt.status, 'success')
+	assert.equal(await client.getBalance({ address: to }), value)
+
+	const address = '0x2222222222222222222222222222222222222222'
+	await client.tevmSetAccount({ address, deployedBytecode: '0x602a60005260206000f3' })
+	const result = await client.request({ method: 'eth_call', params: [{ to: address }, 'latest'] })
+	assert.equal(BigInt(result), 42n)
+	await client.tevmSetAccount({ address, deployedBytecode: '0x60006000fd' })
+	await assert.rejects(client.request({ method: 'eth_call', params: [{ to: address }, 'latest'] }), /revert/i)
+	assert.equal(await client.getBalance({ address: to }), value)
+	console.log({ status: receipt.status, balance: value, answer: BigInt(result) })
+} finally {
+	await client.tevmClose?.()
+}
+```
+
+The same example runs against the 2.0 candidate in isolation. Only 2.0 needs `tevmClose`. [Run the consumer checks](docs/registry-consumers.md) to see the resolved versions for each manager.
+
+## Install
+
+The remaining examples use the 2.0 source checkout. Follow the [contributor setup](CONTRIBUTING.md#quick-start) with Node.js 24, run `mise exec -- pnpm build:native` and `pnpm build:host`, and run the examples from `tevm/`.
 
 With `@evmts/zevm` installed, `createZevmEngine()` and `createMemoryClient()` load the native Node-API addon in Node.js, Bun, and Deno, and automatically load the compiled `zevm.wasm` reactor from `@evmts/zevm/browser` in browsers. Use a browser bundler that serves the WASM asset referenced by the ZEVM browser module.
 
@@ -52,30 +126,9 @@ try {
 
 Viem public, wallet, and Anvil test actions are attached alongside TEVM actions (`tevmCall`, `tevmContract`, `tevmDeploy`, `tevmSimulate`, `tevmDeal` for ETH and ERC-20 balances, `tevmGetAccount`, `tevmSetAccount`, `tevmMine`, `tevmDumpState`, `tevmLoadState`). Default chain ID is `31337`; each client owns isolated state unless given an existing `engine`.
 
-## Persistent full client (`createFullClient` & `flat_lsm`)
+## Full-client storage
 
-Use `createFullClient` (native Node-API with `@evmts/zevm >= 0.2.0`) to persist state to disk with ZEVM's Nethermind-inspired FlatDB + PathTrie + NativeFlatKv LSM storage (`storageEngine: 'flat_lsm'`) and Engine API methods enabled by default:
-
-```js
-import { createFullClient } from 'tevm'
-
-const client = createFullClient({
-	datadir: './.zevm-data',
-	storageEngine: 'flat_lsm', // default; or 'legacy_disk'
-	cacheMb: 512, // minimum 16
-	historyRetention: 128,
-	allowEngineMethods: true, // default
-})
-
-try {
-	await client.tevmReady()
-	console.log(await client.getBlockNumber())
-} finally {
-	await client.tevmClose()
-}
-```
-
-`createFullClient` throws a `TypeError` if `datadir` is empty. Full-client disk options (`datadir`, `storageEngine`, `cacheMb`, `historyRetention`, `era1Dir`, `genesisAllocPath`, `allowEngineMethods`) require the native backend and throw a `TypeError` when combined with `wasm: true`.
+The [ZEVM changelog](https://github.com/evmts/zevm/blob/main/CHANGELOG.md) places full-client storage in 0.3.0. The published `@evmts/zevm@0.2.0` used by the 2.0 candidate has no verified close-and-reopen path. Use the in-memory client for the registry examples.
 
 ## Consensus-verifying light client (`createLightClient`)
 
@@ -172,7 +225,7 @@ TEVM is the viem-compatible TypeScript execution node in the **[Tevm](https://te
 | **Primitives & Crypto** | **[Voltaire](https://voltaire.tevm.sh)** ([`evmts/voltaire`](https://github.com/evmts/voltaire)) | Ethereum primitives, state structures, and native Zig/Rust/TS cryptography |
 | **EVM Engines** | **[Guillotine](https://guillotine.tevm.sh)** ([`evmts/guillotine`](https://github.com/evmts/guillotine)), **[guillotine-mini](https://mini.tevm.sh)** ([`evmts/guillotine-mini`](https://github.com/evmts/guillotine-mini)) | High-performance 3-tier Zig `0.17.1` EVM (JIT, Block-STM, OP Stack/Base Denim, Polygon PoS) and minimal spec-first Zig/WASM reference EVM |
 | **Execution Nodes** | **[ZEVM](https://zevm.sh)** ([`evmts/zevm`](https://github.com/evmts/zevm)) + `ape-zevm`, **[Tevm](https://tevm.sh)** (`evmts/tevm`, this repo), **[tevm-effect](https://github.com/evmts/tevm-effect)** (`@tevm/effect`) | Embeddable Zig full (`flat_lsm`) & light-client node; viem-compatible TypeScript node & toolkit; Effect 4 dependency-injected node |
-| **App Frameworks & Apps** | **[Stax](https://stack.tevm.sh)** ([`evmts/stax`](https://github.com/evmts/stax)), **[Tevm Games](https://games.tevm.sh)** ([`evmts/tevm-games`](https://github.com/evmts/tevm-games)) | Local-first full-stack Ethereum framework, Simulator Studio, and trustless wallet browser; local-first browser arcade with verifiable state channels on Base |
+| **App Frameworks & Apps** | **[Stax](https://github.com/evmts/stax)**, **[Tevm Games](https://games.tevm.sh)** ([`evmts/tevm-games`](https://github.com/evmts/tevm-games)) | Local-first full-stack Ethereum framework, Simulator Studio, and trustless wallet browser; local-first browser arcade with verifiable state channels on Base |
 | **Benchmarks** | **[benchmark-methodology](https://github.com/evmts/benchmark-methodology)**, **[evm-client-benchmarks](https://github.com/evmts/evm-client-benchmarks)** | Reproducible cross-client EVM benchmarking methodology and runner |
 
 ## Repository map
