@@ -8,6 +8,8 @@
  * error with different data. `handled` lists failed calls whose caller carried on.
  */
 
+const OUT_OF_GAS = /out of gas/i
+
 /** @param {import('./types.js').CallFrame} frame @returns {import('./types.js').CallFrame[]} */
 const failedInside = (frame) =>
 	(frame.calls ?? []).flatMap((call) => [...(call.error ? [call] : []), ...failedInside(call)])
@@ -40,7 +42,9 @@ export const findRootCause = (root) => {
 		const output = frame.output ?? '0x'
 		const last = calls.at(-1)
 		const bubbled = output === '0x' ? undefined : calls.findLast((call) => call.error && call.output === output)
-		const next = bubbled ?? (last?.error ? last : undefined)
+		// A caller that ran out of gas failed on its own, unless its last call used the gas up.
+		const isCause = last?.error && (!OUT_OF_GAS.test(frame.error ?? '') || OUT_OF_GAS.test(last.error))
+		const next = bubbled ?? (isCause ? last : undefined)
 		if (!next) break
 		if ((next.output ?? '0x') !== output) masked = true
 		path.push(next)

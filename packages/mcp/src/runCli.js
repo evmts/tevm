@@ -1,3 +1,5 @@
+import { existsSync, statSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import manifest from '../package.json' with { type: 'json' }
 import { createSessionManager } from './createSessionManager.js'
@@ -18,7 +20,7 @@ Options for explain
   --rpc <url>      RPC endpoint. Default: the ETH_RPC_URL environment variable.
   --out <file>     Save the replay. Use .json, or .html to open it in a browser. Repeat to save both.
   --abi <file>     Contract ABI, or a Foundry or Hardhat artifact, to name custom errors.
-  --no-lookup      Do not send contract addresses to sourcify.dev for verified ABIs.
+  --no-lookup      Do not send contract addresses and selectors to sourcify.dev for names.
   --force          Replace an existing --out file.
 
 Options for explain and replay
@@ -35,6 +37,18 @@ const readAbi = async (path) => {
 	const abi = Array.isArray(parsed) ? parsed : parsed?.abi
 	if (!Array.isArray(abi)) throw new Error(`${path} does not contain an ABI.`)
 	return abi
+}
+
+/**
+ * Rejects an output path before the slow part of the command runs.
+ * @param {string} path @param {boolean} force
+ */
+const checkOutput = (path, force) => {
+	if (!/\.(json|html)$/.test(path)) throw new Error(`--out ${path} must end in .json or .html.`)
+	if (!existsSync(dirname(resolve(path)))) throw new Error(`The directory of ${path} does not exist.`)
+	if (!existsSync(path)) return
+	if (statSync(path).isDirectory()) throw new Error(`${path} is a directory.`)
+	if (!force) throw new Error(`${path} already exists. Pass --force to replace it.`)
 }
 
 /** @typedef {{out: (text: string) => void, env: Record<string, string | undefined>}} CliHost */
@@ -58,8 +72,8 @@ const explain = async (args, host) => {
 	if (!transactionHash || extra.length > 0)
 		throw new Error('Pass one transaction hash: tevm-mcp explain <hash> --rpc <url>')
 	if (!url) throw new Error('Pass --rpc <url> or set ETH_RPC_URL.')
-	const unsupported = values.out.find((path) => !/\.(json|html)$/.test(path))
-	if (unsupported) throw new Error(`--out ${unsupported} must end in .json or .html.`)
+	const outputs = [...new Map(values.out.map((path) => [resolve(path), path])).values()]
+	for (const path of outputs) checkOutput(path, values.force)
 	const sessions = createSessionManager({ maximumSessions: 1 })
 	const explanation = /** @type {Record<string, any>} */ (
 		await executeTool(
@@ -75,24 +89,22 @@ const explain = async (args, host) => {
 	)
 	/** @type {Array<Record<string, any>>} */
 	const files = []
-	for (const path of values.out)
-		files.push(
-			/** @type {Record<string, any>} */ (
-				await executeTool(
-					'evm_export_replay',
-					{
-						replayId: explanation['replayId'],
-						path,
-						format: path.endsWith('.html') ? 'html' : 'json',
-						overwrite: values.force,
-					},
-					sessions,
-					// The user typed this path, so any directory is allowed.
-					{ allowedProjectRoots: [process.cwd(), '/'] },
-				)
-			),
-		)
+	/** @type {unknown} */
+	let failure
+	for (const path of outputs) {
+		const format = path.endsWith('.html') ? 'html' : 'json'
+		const target = { replayId: explanation['replayId'], path, format, overwrite: values.force }
+		try {
+			// The user typed this path, so any directory is allowed.
+			const roots = { allowedProjectRoots: [process.cwd(), '/'] }
+			files.push(/** @type {Record<string, any>} */ (await executeTool('evm_export_replay', target, sessions, roots)))
+		} catch (error) {
+			failure ??= error
+		}
+	}
 	host.out(values.json ? JSON.stringify({ ...explanation, files }, null, 2) : formatExplanation(explanation, files))
+	// The explanation is already printed, so a full disk does not lose it.
+	if (failure) throw failure
 	return explanation['status'] === 'inconclusive' ? 1 : 0
 }
 
@@ -113,6 +125,7 @@ const replay = async (args, host) => {
 					result['reproduced'] ? 'Reproduced offline' : 'Not reproduced',
 					`  ${result['summary']}`,
 					`  ${result['status']}, ${result['gasUsed']} gas, chain ${result['chainId']}, block ${result['blockNumber']}`,
+					...(result['receiptMatch'] ? [`  When exported: ${result['receiptMatch'].detail}`] : []),
 					.../** @type {string[]} */ (result['differences'] ?? []).map((line) => `  ${line}`),
 				].join('\n'),
 	)

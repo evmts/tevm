@@ -93,3 +93,24 @@ export const decodeError = (data, abi) => {
 		return undefined
 	}
 }
+
+/**
+ * Names an error from verified ABIs first, and then from names that a public signature list suggests. The text of a
+ * suggested name says where it comes from.
+ * @param {import('viem').Hex} data - Revert data.
+ * @param {import('viem').Abi} abi - Verified and common ABI.
+ * @param {import('viem').Abi} [guesses] - Suggested ABI.
+ * @returns {(NonNullable<ReturnType<typeof decodeError>> & {isGuess?: true}) | undefined} Decoded error.
+ * @example
+ * ```js
+ * import { nameError } from './decodeCall.js'
+ *
+ * nameError('0x', [], []) // undefined
+ * ```
+ */
+export const nameError = (data, abi, guesses = []) => {
+	const known = decodeError(data, abi)
+	if (known) return known
+	const guess = decodeError(data, guesses)
+	return guess && { ...guess, text: `${guess.text} (name from a public signature list)`, isGuess: true }
+}

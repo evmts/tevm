@@ -1,31 +1,34 @@
-import { createRpcStateReader } from './createRpcStateReader.js'
-
 /**
- * Wraps the open engine as a state reader and records every account and slot that is read through it. Earlier
- * transactions are already applied, so the record is the exact state before the replayed transaction, and it holds
- * nothing that a replay did not ask for.
+ * Records every account and storage slot that a run reads, so the run can be repeated without the original source.
  *
- * @param {Awaited<ReturnType<typeof import('./openReplayEngine.js').openReplayEngine>>} engine - Engine from `reconcileCase`.
- * @returns {{reader: import('./types.js').StateReader, state: () => Record<import('viem').Address, import('./types.js').ReplayAccount>}} Recording reader.
+ * @param {import('./types.js').StateReader} source - State before the transaction.
+ * @returns {{reader: import('./types.js').StateReader, state: () => import('./types.js').ReplayBundle['state']}} Recording
+ *   reader, and a copy of what it recorded so far.
  *
  * @example
  * ```js
  * import { captureState } from './captureState.js'
  *
- * const { reader, state } = captureState(run.engine)
+ * const { reader, state } = captureState(replayCase.reader)
  * ```
  */
-export const captureState = (engine) => {
-	const source = createRpcStateReader((method, params) => engine.request(method, params), 'latest')
+export const captureState = (source) => {
 	/** @type {Map<import('viem').Address, import('./types.js').ReplayAccount>} */
 	const accounts = new Map()
-	/** @param {import('viem').Address} address */
-	const account = async (address) => {
-		const known = accounts.get(address)
+	/** @type {Map<import('viem').Address, Promise<import('./types.js').ReplayAccount>>} */
+	const loading = new Map()
+	/** Runs that share this reader get the same object, so none of them loses a slot. @param {import('viem').Address} address */
+	const account = (address) => {
+		const known = loading.get(address)
 		if (known) return known
-		/** @type {import('./types.js').ReplayAccount} */
-		const loaded = { ...(await source.account(address)), storage: {} }
-		accounts.set(address, loaded)
+		const loaded = source.account(address).then((values) => {
+			/** @type {import('./types.js').ReplayAccount} */
+			const entry = { ...values, storage: {} }
+			accounts.set(address, entry)
+			return entry
+		})
+		loading.set(address, loaded)
+		loaded.catch(() => loading.delete(address))
 		return loaded
 	}
 	return {
@@ -36,7 +39,8 @@ export const captureState = (engine) => {
 				storage[slot] ??= await source.storage(address, slot)
 				return storage[slot]
 			},
+			known: () => [...accounts].map(([address, { storage }]) => [address, storage]),
 		},
-		state: () => Object.fromEntries([...accounts].sort(([a], [b]) => (a < b ? -1 : 1))),
+		state: () => structuredClone(Object.fromEntries([...accounts].sort(([a], [b]) => (a < b ? -1 : 1)))),
 	}
 }

@@ -4,7 +4,9 @@ import { expect, it } from 'vitest'
 import { loadAuthorization } from './loadAuthorization.js'
 import { loadEngineWasm } from './loadEngineWasm.js'
 import { parseReplay } from './parseReplay.js'
+import { resolveAuthorization } from './resolveAuthorization.js'
 import { runReplay } from './runReplay.js'
+import type { MinedTransaction } from './types.js'
 
 const chainId = 1
 const target = `0x${'11'.repeat(20)}` as const
@@ -25,39 +27,69 @@ it.each([
 	expect(BigInt(result.outcome.gasUsed)).toBe(gasUsed)
 })
 
-it('keeps only authorizations that take effect', async () => {
-	const account = { balance: '0x1', nonce: '0x5', code: '0x' } as const
-	const reader = { account: async () => account, storage: async () => '0x0' as const }
-	const wire = async (item: ReturnType<typeof delegate>) => {
-		const { address, chainId, nonce, r, s, yParity } = await item
-		return {
-			address,
-			chainId: `0x${chainId.toString(16)}`,
-			nonce: `0x${nonce.toString(16)}`,
-			r,
-			s,
-			yParity: `0x${yParity}`,
-		}
+const wire = async (item: ReturnType<typeof delegate>) => {
+	const { address, chainId, nonce, r, s, yParity } = await item
+	return {
+		address,
+		chainId: `0x${chainId.toString(16)}`,
+		nonce: `0x${nonce.toString(16)}`,
+		r,
+		s,
+		yParity: `0x${yParity}`,
 	}
-	const tx = async (...items: ReturnType<typeof delegate>[]) => ({
-		from: target,
-		nonce: '0x0',
-		authorizationList: await Promise.all(items.map(wire)),
-	})
-	expect(await loadAuthorization({}, chainId, reader)).toBeUndefined()
-	expect(await loadAuthorization(await tx(delegate(4)), chainId, reader)).toEqual({
-		gas: '0x61a8',
-		refund: '0x0',
-		warm: [authority.address.toLowerCase()],
-		accounts: [],
-	})
-	expect(await loadAuthorization(await tx(delegate(5)), chainId + 1, reader)).toMatchObject({ warm: [], accounts: [] })
-	expect(await loadAuthorization(await tx(delegate(5), delegate(6, `0x${'0'.repeat(40)}`)), chainId, reader)).toEqual({
+}
+const signer = authority.address.toLowerCase()
+
+/** Applies authorizations to an account, as the engine holds it when the transaction starts. */
+const apply = async (
+	account: { balance: string; nonce: string; code: string },
+	items: ReturnType<typeof delegate>[],
+	{ from = target, chain = chainId }: { from?: string; chain?: number } = {},
+) => {
+	const signed = await loadAuthorization({ nonce: '0x0', authorizationList: await Promise.all(items.map(wire)) }, chain)
+	const values: Record<string, string> = {
+		eth_getBalance: account.balance,
+		eth_getTransactionCount: account.nonce,
+		eth_getCode: account.code,
+	}
+	const transaction = { from, data: '0x', value: '0x0', gas: '0x1', ...(signed ? { signed } : {}) } as MinedTransaction
+	return (await resolveAuthorization({ request: async (method) => values[method] }, transaction)).authorization
+}
+const funded = { balance: '0x1', nonce: '0x5', code: '0x' }
+
+it('ignores a transaction without authorizations', async () => {
+	expect(await loadAuthorization({}, chainId)).toBeUndefined()
+	expect(await apply(funded, [])).toBeUndefined()
+})
+
+it.each([
+	['used', 4],
+	['future', 6],
+])('charges for an authorization with a %s nonce but does not apply it', async (_name, nonce) => {
+	expect(await apply(funded, [delegate(nonce)])).toEqual({ gas: '0x61a8', refund: '0x0', warm: [signer], accounts: [] })
+})
+
+it('applies authorizations in order', async () => {
+	expect(await apply(funded, [delegate(5), delegate(6, `0x${'0'.repeat(40)}`)])).toEqual({
 		gas: '0xc350',
 		refund: '0x61a8',
-		warm: [authority.address.toLowerCase()],
-		accounts: [{ address: authority.address.toLowerCase(), code: '0x', nonce: '0x7' }],
+		warm: [signer],
+		accounts: [{ address: signer, code: '0x', nonce: '0x7' }],
 	})
-	const contract = { ...reader, account: async () => ({ ...account, code: '0x6000' as const }) }
-	expect(await loadAuthorization(await tx(delegate(5)), chainId, contract)).toMatchObject({ accounts: [] })
+})
+
+it('refunds the second authorization of an account that the first one created', async () => {
+	const empty = { balance: '0x0', nonce: '0x0', code: '0x' }
+	expect(await apply(empty, [delegate(0), delegate(1)])).toMatchObject({ gas: '0xc350', refund: '0x30d4' })
+})
+
+it('uses the nonce of the sender after the transaction started', async () => {
+	expect(await apply(funded, [delegate(1)], { from: authority.address })).toMatchObject({
+		accounts: [{ address: signer, nonce: '0x2' }],
+	})
+})
+
+it('ignores authorizations for another chain and for accounts with code', async () => {
+	expect(await apply(funded, [delegate(5)], { chain: chainId + 1 })).toMatchObject({ warm: [], accounts: [] })
+	expect(await apply({ ...funded, code: '0x6000' }, [delegate(5)])).toMatchObject({ accounts: [] })
 })

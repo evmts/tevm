@@ -20,6 +20,7 @@ const schema = z.object({
 	transactionHash: word.optional(),
 	block: z.object({
 		number: quantity.refine((value) => BigInt(value) > 0n && BigInt(value) <= BigInt(Number.MAX_SAFE_INTEGER)),
+		height: quantity.optional(),
 		timestamp: quantity.refine((value) => BigInt(value) > 0n),
 		coinbase: address,
 		gasLimit: quantity,
@@ -46,6 +47,7 @@ const schema = z.object({
 			})
 			.optional(),
 		accessList: z.array(z.object({ address, storageKeys: z.array(word) })).optional(),
+		blobVersionedHashes: z.array(word).max(128).optional(),
 	}),
 	state: z.record(
 		address,
@@ -57,8 +59,12 @@ const schema = z.object({
 		returnData: bytes,
 		logs: z.array(log),
 	}),
+	receiptMatch: z
+		.object({ level: z.enum(['exact', 'outcome', 'diverged', 'unverified']), detail: z.string().max(500) })
+		.optional(),
 	abis: z.record(address, z.array(z.record(z.string(), z.unknown()))),
 	names: z.record(address, z.string().max(100)),
+	guesses: z.array(z.record(z.string(), z.unknown())).max(20).optional(),
 	digest: z.string(),
 })
 

@@ -36,6 +36,15 @@ describe('findRootCause', () => {
 		expect(findRootCause(root)?.handled).toHaveLength(1)
 	})
 
+	it('blames a caller that ran out of gas itself, unless its last call used the gas up', () => {
+		const rejected = frame({ error: 'execution reverted' })
+		const caller = frame({ error: 'out of gas', calls: [rejected] })
+		expect(findRootCause(caller)?.path).toEqual([caller])
+		const drained = frame({ error: 'out of gas: not enough gas for reentrancy sentry' })
+		const starved = frame({ error: 'out of gas', calls: [drained] })
+		expect(findRootCause(starved)?.path).toEqual([starved, drained])
+	})
+
 	it('handles very deep call trees', () => {
 		let node = frame({ error: 'execution reverted', output: '0xdeadbeef' })
 		for (let depth = 0; depth < 1024; depth++)
@@ -65,6 +74,32 @@ it('selects forks from schedules and header fields', () => {
 	expect(hardforkForBlock(8453, { parentBeaconBlockRoot: '0x1' }).hardfork).toBe('cancun')
 	expect(hardforkForBlock(8453, { withdrawalsRoot: '0x1' }).hardfork).toBe('shanghai')
 	expect(hardforkForBlock(8453, {}).hardfork).toBe('berlin')
+})
+
+it('selects Polygon forks by block, because its headers do not show them', () => {
+	const at = (number: number, chainId = 137) => hardforkForBlock(chainId, { number: `0x${number.toString(16)}` })
+	expect(at(99_853_830)).toEqual({ hardfork: 'osaka', alternates: [] })
+	expect(at(80_084_799).hardfork).toBe('prague')
+	expect(at(1).hardfork).toBe('berlin')
+	expect(at(28_899_616, 80002).hardfork).toBe('osaka')
+})
+
+it('selects Arbitrum forks by the ArbOS version in the header', () => {
+	const at = (version: number) =>
+		hardforkForBlock(42161, {
+			l1BlockNumber: '0x197e3ee',
+			mixHash: `0x0000000000029538000000000197e3ee${version.toString(16).padStart(16, '0')}0001000000000000`,
+		})
+	expect(at(61)).toEqual({ hardfork: 'osaka', alternates: [] })
+	expect([10, 11, 20, 32, 40, 41, 50].map((version) => at(version).hardfork)).toEqual([
+		'paris',
+		'shanghai',
+		'cancun',
+		'cancun',
+		'prague',
+		'prague',
+		'osaka',
+	])
 })
 
 it('cleans text without splitting emoji', () => {

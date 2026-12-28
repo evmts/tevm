@@ -62,9 +62,11 @@ export const pageTemplate = ({ facts, replayJson, engineBase64, runtime }) => `<
 <body>
 <main>
 <p class="kicker">Tevm revert replay</p>
-<h1 id="verdict" role="status">Running the transaction…</h1>
+<div role="status">
+<h1 id="verdict">Running the transaction…</h1>
 <p id="where"></p>
 <p id="proof">The engine and chain state are inside this file.</p>
+</div>
 <dl id="values"></dl>
 <section><h2>Calls</h2><ol id="calls"></ol></section>
 <section>

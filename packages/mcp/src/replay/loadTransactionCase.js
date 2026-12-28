@@ -2,37 +2,44 @@ import { toHex } from 'viem'
 import { createAccessListReader } from './createAccessListReader.js'
 import { createCachedReader } from './createCachedReader.js'
 import { createRpcStateReader } from './createRpcStateReader.js'
+import { createTracedReader } from './createTracedReader.js'
 import { hardforkForBlock } from './hardforkForBlock.js'
 import { loadAuthorization } from './loadAuthorization.js'
+import { loadReportedCalls } from './loadReportedCalls.js'
 import { pickParentHeader } from './pickParentHeader.js'
 
 /**
- * @typedef {{status: string, gasUsed: string, effectiveGasPrice?: string, from: string, to?: string | null, logs: Array<{address: string, topics: string[], data: string}>}} Receipt
- * @typedef {{load: () => Promise<import('./types.js').ReplayTransaction>, addresses: Set<string>}} EarlierTransaction
+ * @typedef {{status: string, gasUsed: string, effectiveGasPrice?: string, from: string, to?: string | null, gasUsedForL1?: string, logs: Array<{address: string, topics: string[], data: string}>}} Receipt
+ * @typedef {{load: () => Promise<import('./types.js').MinedTransaction>, addresses: Set<string>}} EarlierTransaction
  * @typedef {{
  *   chainId: number,
  *   block: import('./types.js').BlockEnvironment,
- *   transaction: import('./types.js').ReplayTransaction,
+ *   transaction: import('./types.js').MinedTransaction,
  *   transactionHash?: import('viem').Hex,
  *   hardfork: string,
  *   alternates: string[],
  *   reader: ReturnType<typeof createCachedReader>,
  *   accessList: ReturnType<typeof createAccessListReader>,
  *   receipt?: Receipt,
+ *   postingGas?: bigint,
  *   loadEarlier?: () => Promise<EarlierTransaction[]>,
+ *   loadTraced?: () => Promise<ReturnType<typeof createCachedReader> | undefined>,
+ *   loadReportedCalls?: () => ReturnType<typeof loadReportedCalls>,
  *   warnings: string[]
  * }} ReplayCase
  */
 
-/** @param {any} tx @param {Receipt} [receipt] @returns {import('./types.js').ReplayTransaction} */
+/** @param {any} tx @param {Receipt} [receipt] @returns {import('./types.js').MinedTransaction} */
 const toReplayTransaction = (tx, receipt) => ({
 	from: tx.from,
 	...(tx.to ? { to: tx.to } : {}),
 	data: tx.input,
 	value: tx.value,
-	gas: tx.gas,
+	// Arbitrum takes its posting charge out of the gas limit before the call starts.
+	gas: toHex(BigInt(tx.gas) - BigInt(receipt?.gasUsedForL1 ?? 0)),
 	gasPrice: receipt?.effectiveGasPrice ?? tx.gasPrice ?? '0x0',
 	...(tx.accessList?.length ? { accessList: tx.accessList } : {}),
+	...(tx.blobVersionedHashes?.length ? { blobVersionedHashes: tx.blobVersionedHashes } : {}),
 })
 
 /**
@@ -47,16 +54,39 @@ const toReplayTransaction = (tx, receipt) => ({
  * const block = toBlockEnvironment(header, parent)
  * ```
  */
-export const toBlockEnvironment = (header, parent) => ({
-	number: header.number,
-	timestamp: header.timestamp,
-	coinbase: header.miner,
-	gasLimit: header.gasLimit,
-	baseFeePerGas: header.baseFeePerGas ?? '0x0',
-	prevRandao: header.mixHash ?? `0x${'0'.repeat(64)}`,
-	parentHash: header.parentHash,
-	parent: pickParentHeader(parent),
-})
+export const toBlockEnvironment = (header, parent) => {
+	const block = {
+		number: header.number,
+		timestamp: header.timestamp,
+		coinbase: header.miner,
+		gasLimit: header.gasLimit,
+		baseFeePerGas: header.baseFeePerGas ?? '0x0',
+		prevRandao: header.mixHash ?? `0x${'0'.repeat(64)}`,
+		parentHash: header.parentHash,
+		parent: pickParentHeader(parent),
+	}
+	const seen = BigInt(header.l1BlockNumber ?? 0)
+	if (seen === 0n) return block
+	// On Arbitrum, contracts read the number of the parent chain's block, and the random value is always 1.
+	return {
+		...block,
+		number: toHex(seen),
+		height: header.number,
+		prevRandao: toHex(1n, { size: 32 }),
+		parent: { ...block.parent, number: toHex(seen - 1n) },
+	}
+}
+
+/**
+ * Reads a receipt from the receipts of its block. Some public endpoints refuse single receipts and serve these.
+ * @param {(method: string, params: unknown[]) => Promise<any>} request
+ * @param {any} tx
+ * @returns {Promise<Receipt | undefined>}
+ */
+const receiptFromBlock = async (request, tx) => {
+	const receipts = await request('eth_getBlockReceipts', [tx.blockNumber]).catch(() => undefined)
+	return Array.isArray(receipts) ? receipts.find((item) => item?.transactionHash === tx.hash) : undefined
+}
 
 /**
  * Loads a mined transaction, its block and its receipt, and prepares lazy access to the state before the block.
@@ -75,14 +105,23 @@ export const toBlockEnvironment = (header, parent) => ({
  * ```
  */
 export const loadTransactionCase = async (request, hash, hardfork) => {
-	const [chainIdHex, tx, receipt] = await Promise.all([
+	/** @type {unknown} */
+	let refusal
+	const [chainIdHex, tx, single] = await Promise.all([
 		request('eth_chainId', []),
 		request('eth_getTransactionByHash', [hash]),
-		request('eth_getTransactionReceipt', [hash]).catch(() => null),
+		request('eth_getTransactionReceipt', [hash]).catch((error) => {
+			refusal = error
+		}),
 	])
 	if (!tx)
 		throw new Error(`Transaction ${hash} was not found on chain ${Number(chainIdHex)}. Check the hash and the RPC URL.`)
-	if (!receipt || !tx.blockNumber) throw new Error(`Transaction ${hash} is not mined yet.`)
+	if (!tx.blockNumber) throw new Error(`Transaction ${hash} is not mined yet.`)
+	const receipt = single ?? (await receiptFromBlock(request, tx))
+	if (!receipt)
+		throw new Error(
+			`The endpoint did not return the receipt of ${hash}${refusal instanceof Error ? `. ${refusal.message}` : ''}. Try another RPC URL.`,
+		)
 	const index = Number(tx.transactionIndex)
 	if (BigInt(tx.blockNumber) === 0n) throw new Error('Transactions in the genesis block cannot be replayed.')
 	const parentNumber = toHex(BigInt(tx.blockNumber) - 1n)
@@ -97,8 +136,8 @@ export const loadTransactionCase = async (request, hash, hardfork) => {
 	const reader = createCachedReader(createRpcStateReader(request, parentNumber))
 	/** @param {any} mined @param {Receipt} [minedReceipt] */
 	const convert = async (mined, minedReceipt) => {
-		const authorization = await loadAuthorization(mined, Number(chainIdHex), reader)
-		return { ...toReplayTransaction(mined, minedReceipt), ...(authorization ? { authorization } : {}) }
+		const signed = await loadAuthorization(mined, Number(chainIdHex))
+		return { ...toReplayTransaction(mined, minedReceipt), ...(signed ? { signed } : {}) }
 	}
 	const chosen = hardforkForBlock(Number(chainIdHex), header)
 	const loadEarlier = async () => {
@@ -106,14 +145,17 @@ export const loadTransactionCase = async (request, hash, hardfork) => {
 			request('eth_getBlockByNumber', [tx.blockNumber, true]),
 			request('eth_getBlockReceipts', [tx.blockNumber]).catch(() => []),
 		])
-		return /** @type {any[]} */ (full.transactions).slice(0, index).map((earlier, position) => {
+		const before = /** @type {any[]} */ (full.transactions).slice(0, index).map(async (earlier, position) => {
 			const mined = receipts[position]?.transactionHash === earlier.hash ? receipts[position] : undefined
+			// An authorization changes the code of an account that the transaction itself may never call.
+			const signed = await loadAuthorization(earlier, Number(chainIdHex))
 			return {
 				load: () => convert(earlier, mined),
 				addresses: new Set(
 					[
 						earlier.from,
 						earlier.to,
+						...(signed?.entries ?? []).map((entry) => entry.signer),
 						mined?.contractAddress,
 						...(mined?.logs ?? []).map((/** @type {any} */ log) => log.address),
 					]
@@ -122,6 +164,7 @@ export const loadTransactionCase = async (request, hash, hardfork) => {
 				),
 			}
 		})
+		return Promise.all(before)
 	}
 	return {
 		chainId: Number(chainIdHex),
@@ -133,7 +176,13 @@ export const loadTransactionCase = async (request, hash, hardfork) => {
 		reader,
 		accessList: createAccessListReader(request, parentNumber),
 		receipt,
+		postingGas: BigInt(receipt.gasUsedForL1 ?? 0),
 		...(index > 0 ? { loadEarlier } : {}),
+		loadTraced: async () => {
+			const traced = await createTracedReader(request, hash, reader, header.miner)
+			return traced && createCachedReader(traced)
+		},
+		loadReportedCalls: () => loadReportedCalls(request, hash),
 		warnings,
 	}
 }

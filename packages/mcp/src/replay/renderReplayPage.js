@@ -45,11 +45,12 @@ export const renderReplayPage = async (bundle, directories = defaultDirectories(
 	/** @type {Array<readonly [string, string]>} */
 	const facts = [
 		['Chain ID', String(bundle.chainId)],
-		['Block', BigInt(bundle.block.number).toString()],
+		['Block', BigInt(bundle.block.height ?? bundle.block.number).toString()],
 		...(bundle.transactionHash ? [/** @type {const} */ (['Hash', bundle.transactionHash])] : []),
 		['From', bundle.transaction.from],
 		['To', bundle.transaction.to ?? 'contract creation'],
 		['Rules', bundle.hardfork],
+		...(bundle.receiptMatch ? [/** @type {const} */ (['Receipt check', bundle.receiptMatch.detail])] : []),
 		['Accounts stored', String(Object.keys(bundle.state).length)],
 		['Digest', bundle.digest],
 	]

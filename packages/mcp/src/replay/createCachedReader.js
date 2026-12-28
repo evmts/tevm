@@ -23,6 +23,8 @@ export const createCachedReader = (source) => {
 	const cache = new Map()
 	/** @type {string[]} */
 	const failures = []
+	/** @type {Map<import('viem').Address, Record<import('viem').Hex, import('viem').Hex>>} */
+	const loaded = new Map(source.known?.().map(([address, storage]) => [address, { ...storage }]))
 	/**
 	 * @template T
 	 * @param {string} key
@@ -44,6 +46,7 @@ export const createCachedReader = (source) => {
 	}
 	return {
 		failures,
+		known: () => [...loaded],
 		reads: () => cache.size,
 		forgetFailures: () => {
 			failures.length = 0
@@ -57,7 +60,13 @@ export const createCachedReader = (source) => {
 		},
 		storage: (address, slot) => {
 			const key = /** @type {import('viem').Address} */ (address.toLowerCase())
-			return once(`${key}:${slot}`, `storage ${key} slot ${slot}`, () => source.storage(key, slot))
+			return once(`${key}:${slot}`, `storage ${key} slot ${slot}`, async () => {
+				const value = await source.storage(key, slot)
+				const storage = loaded.get(key) ?? {}
+				storage[slot] = value
+				loaded.set(key, storage)
+				return value
+			})
 		},
 	}
 }

@@ -1,9 +1,9 @@
-import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { startUpstream } from '../__fixtures__/upstream.js'
+import { contracts, startUpstream } from '../__fixtures__/upstream.js'
 import { createSessionManager } from '../createSessionManager.js'
 import { executeTool } from '../executeTool.js'
 import { runCli } from '../runCli.js'
@@ -142,6 +142,20 @@ describe('export paths', () => {
 		expect(readFileSync(join(root, 'mine.json'), 'utf8')).toBe('keep')
 	})
 
+	it('leaves no draft behind when the target is a directory', async () => {
+		mkdirSync(join(root, 'folder.json'))
+		await expect(tool('evm_export_replay', { replayId, path: 'folder.json', overwrite: true })).rejects.toThrow(
+			/folder\.json is a directory/,
+		)
+		expect(readdirSync(root).filter((name) => name.endsWith('.tmp'))).toEqual([])
+	})
+
+	it('quotes the replay command for a shell and leaves only the finished file', async () => {
+		const { run } = await tool('evm_export_replay', { replayId, path: "it's $(date).json" })
+		expect(run).toBe(`npx -y @tevm/mcp replay '${relative(process.cwd(), join(root, "it'\\''s $(date).json"))}'`)
+		expect(readdirSync(root).filter((name) => name.endsWith('.tmp'))).toEqual([])
+	})
+
 	it('refuses paths outside the allowed root, including symlinks', async () => {
 		const outside = mkdtempSync(join(tmpdir(), 'tevm-outside-'))
 		symlinkSync(outside, join(root, 'link'))
@@ -215,6 +229,62 @@ describe('command line', () => {
 		expect(output.join('\n')).toMatch(/Call path[\s\S]+✗ CALL[\s\S]+Tested changes[\s\S]+Saved /)
 		expect(await cli('replay', file)).toBe(0)
 		expect(output.at(-1)).toMatch(/^Reproduced offline/)
+	})
+
+	it('rejects an unusable output path before it calls the endpoint', async () => {
+		const taken = join(root, 'taken.json')
+		writeFileSync(taken, 'keep')
+		const before = chain.state.requests.length
+		await expect(cli('explain', hash, '--out', taken)).rejects.toThrow(/taken\.json already exists\. Pass --force/)
+		await expect(cli('explain', hash, '--out', join(root, 'none', 'a.json'))).rejects.toThrow(/does not exist/)
+		expect(chain.state.requests.length).toBe(before)
+		expect(await cli('explain', hash, '--no-lookup', '--out', taken, '--force')).toBe(0)
+		expect(readFileSync(taken, 'utf8')).toContain('tevm-replay')
+	})
+
+	it('saves once when two output paths name the same file', async () => {
+		const file = join(root, 'twice.json')
+		const other = `${root}/./twice.json`
+		expect(await cli('explain', hash, '--no-lookup', '--out', file, '--out', other)).toBe(0)
+		expect(output.join('\n').match(/Saved /g)).toHaveLength(1)
+	})
+
+	it('prints the explanation when the file cannot be saved', async () => {
+		const late = join(root, 'late.json')
+		chain.state.intercept = () => {
+			writeFileSync(late, 'keep')
+			return undefined
+		}
+		try {
+			await expect(cli('explain', hash, '--no-lookup', '--out', late)).rejects.toThrow(/already exists/)
+		} finally {
+			chain.state.intercept = undefined
+		}
+		expect(output.join('\n')).toContain('Call path')
+		expect(readFileSync(late, 'utf8')).toBe('keep')
+	})
+
+	it('keeps the names from --abi in the file', async () => {
+		const [abi, file] = [join(root, 'abi.json'), join(root, 'named.json')]
+		writeFileSync(abi, JSON.stringify(contracts.Vault.abi))
+		expect(await cli('explain', hash, '--no-lookup', '--abi', abi, '--out', file)).toBe(0)
+		expect(await cli('replay', file)).toBe(0)
+		expect(output.at(-1)).toContain('.redeem: InsufficientShares(')
+	})
+
+	it('says when the exported run did not match the chain', async () => {
+		const file = join(root, 'unsure.json')
+		chain.state.intercept = async (method, _params, run) =>
+			method === 'eth_getTransactionReceipt'
+				? { body: { result: { ...((await run()) as object), gasUsed: '0x5208' } } }
+				: undefined
+		try {
+			await cli('explain', hash, '--no-lookup', '--out', file)
+		} finally {
+			chain.state.intercept = undefined
+		}
+		expect(await cli('replay', file)).toBe(0)
+		expect(output.at(-1)).toMatch(/When exported: Status matches the receipt\. Gas used differs/)
 	})
 
 	it('returns 1 when a replay differs', async () => {

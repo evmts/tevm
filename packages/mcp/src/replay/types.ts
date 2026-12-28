@@ -10,6 +10,8 @@ export type ReplayAccount = AccountState & { storage: Record<Hex, Hex> }
 export type StateReader = {
 	account: (address: Address) => Promise<AccountState>
 	storage: (address: Address, slot: Hex) => Promise<Hex>
+	/** Storage that is already in memory. The engine takes it at once instead of asking for one slot at a time. */
+	known?: () => Array<[Address, Record<Hex, Hex>]>
 }
 
 /** Block values visible to a contract. */
@@ -20,6 +22,8 @@ export type BlockEnvironment = {
 	gasLimit: Hex
 	baseFeePerGas: Hex
 	prevRandao: Hex
+	/** Number of the block on its own chain. Only set on chains where contracts read another one. */
+	height?: Hex
 	/** Hash of block `number - 1`, returned by `BLOCKHASH`. */
 	parentHash: Hex
 	/** Header fields of block `number - 1`. */
@@ -44,8 +48,26 @@ export type ReplayTransaction = {
 	gas: Hex
 	gasPrice?: Hex
 	accessList?: Array<{ address: Address; storageKeys: Hex[] }>
+	/** Values of `BLOBHASH`. */
+	blobVersionedHashes?: Hex[]
 	authorization?: ReplayAuthorization
 }
+
+/**
+ * EIP-7702 authorizations before the transaction runs. Their effect depends on the state at that moment, so
+ * `resolveAuthorization` turns them into a `ReplayAuthorization`.
+ */
+export type SignedAuthorizations = {
+	/** Entries in the transaction. Each one costs gas, including invalid ones. */
+	count: number
+	/** Nonce of the sender while the authorizations are applied. */
+	senderNonce: Hex
+	/** Entries with a valid signature for this chain. */
+	entries: Array<{ signer: Address; delegate: Address; nonce: Hex }>
+}
+
+/** A transaction as the chain holds it. */
+export type MinedTransaction = Omit<ReplayTransaction, 'authorization'> & { signed?: SignedAuthorizations }
 
 export type CallLog = { address: Address; topics: Hex[]; data: Hex }
 
@@ -78,10 +100,14 @@ export type ReplayBundle = {
 	transaction: ReplayTransaction
 	state: Record<Address, ReplayAccount>
 	expected: ReplayOutcome
+	/** How closely the recorded run matched the chain. */
+	receiptMatch?: { level: Fidelity; detail: string }
 	/** ABIs that decoded the explanation, keyed by lowercase code address. */
 	abis: Record<Address, Abi>
 	/** Verified contract names, keyed by lowercase code address. */
 	names: Record<Address, string>
+	/** Errors and functions named from a public signature list. They are less certain than `abis`. */
+	guesses?: Abi
 	/** sha256 of the canonical JSON of every other field. */
 	digest: string
 }

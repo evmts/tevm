@@ -1,14 +1,16 @@
 import { randomUUID } from 'node:crypto'
-import { rename, writeFile } from 'node:fs/promises'
+import { existsSync, statSync } from 'node:fs'
+import { link, rename, rm, writeFile } from 'node:fs/promises'
 import { relative } from 'node:path'
 import { resolveFunction } from '../resolveFunction.js'
 import { rpc } from '../rpc.js'
 import { validateForkUrl } from '../validateForkUrl.js'
 import { commonAbi } from './commonAbi.js'
 import { createRpcRequester } from './createRpcRequester.js'
-import { decodeCall, decodeError } from './decodeCall.js'
+import { decodeCall, nameError } from './decodeCall.js'
 import { classifyFailure } from './describeFailure.js'
-import { explainRevert } from './explainRevert.js'
+import { explainRevert, TRACE_ADVICE } from './explainRevert.js'
+import { fetchSignatures } from './fetchSignatures.js'
 import { fetchVerifiedAbi } from './fetchVerifiedAbi.js'
 import { findRootCause } from './findRootCause.js'
 import { loadCallCase } from './loadCallCase.js'
@@ -27,6 +29,22 @@ const TIME_BUDGET_MS = 50_000
 /** Leaves time to capture state, run probes and verify the replay after earlier transactions. */
 const RECONCILE_BUDGET_MS = 35_000
 
+/** The caller gets an answer before it stops waiting, whatever the endpoint does. */
+const HARD_LIMIT_MS = 57_000
+
+/** @template T @param {Promise<T>} work @param {number} limitMs @returns {Promise<T>} */
+const withDeadline = (work, limitMs) => {
+	/** @type {ReturnType<typeof setTimeout> | undefined} */
+	let timer
+	/** @type {Promise<never>} */
+	const late = new Promise((_resolve, reject) => {
+		timer = setTimeout(() => {
+			reject(new Error(`No answer within ${limitMs / 1000} seconds. ${TRACE_ADVICE}`))
+		}, limitMs)
+	})
+	return Promise.race([work, late]).finally(() => clearTimeout(timer))
+}
+
 /**
  * @typedef {{
  *   allowedProjectRoots?: readonly string[],
@@ -34,6 +52,30 @@ const RECONCILE_BUDGET_MS = 35_000
  *   replays: ReturnType<typeof import('./createReplayStore.js').createReplayStore>
  * }} ReplayContext
  */
+
+const NO_LINKS = new Set(['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS'])
+
+/**
+ * Writes a file completely or not at all.
+ * @param {string} path @param {string} contents @param {boolean} overwrite
+ */
+const writeReplay = async (path, contents, overwrite) => {
+	// Both steps are atomic and never write through a symlink. A link fails when the path exists, and a rename replaces it.
+	const draft = `${path}.${randomUUID()}.tmp`
+	try {
+		await writeFile(draft, contents, { flag: 'wx' })
+		await (overwrite ? rename(draft, path) : link(draft, path))
+	} catch (error) {
+		// Some file systems have no links.
+		if (overwrite || !NO_LINKS.has(/** @type {NodeJS.ErrnoException} */ (error).code ?? '')) throw error
+		await writeFile(path, contents, { flag: 'wx' })
+	} finally {
+		await rm(draft, { force: true })
+	}
+}
+
+/** Quotes a path for a shell. @param {string} path */
+const quote = (path) => (/^[\w@%+=:,./\\ -]+$/.test(path) ? `"${path}"` : `'${path.replaceAll("'", `'\\''`)}'`)
 
 /**
  * Runs one replay file and summarizes the result.
@@ -52,18 +94,19 @@ export const replayText = async (text) => {
 	const run = await runReplay(bundle, await loadEngineWasm())
 	const failing = findRootCause(run.frame)?.path.at(-1)
 	const abi = /** @type {import('viem').Abi} */ ([...Object.values(bundle.abis).flat(), ...commonAbi])
-	const call = failing && decodeCall(failing.input, abi)
+	const call = failing && (decodeCall(failing.input, abi) ?? decodeCall(failing.input, bundle.guesses ?? []))
 	return {
 		reproduced: run.reproduced,
 		summary: failing
-			? `${failing.to ?? 'contract creation'}${call ? `.${call.name}` : ''}: ${classifyFailure(failing, decodeError(failing.output ?? '0x', abi)).text}`
+			? `${failing.to ?? 'contract creation'}${call ? `.${call.name}` : ''}: ${classifyFailure(failing, nameError(failing.output ?? '0x', abi, bundle.guesses)).text}`
 			: 'The transaction did not revert.',
 		status: run.outcome.status,
 		gasUsed: BigInt(run.outcome.gasUsed).toString(),
 		...(run.differences.length > 0 ? { differences: run.differences } : {}),
 		...(bundle.transactionHash ? { transactionHash: bundle.transactionHash } : {}),
 		chainId: bundle.chainId,
-		blockNumber: BigInt(bundle.block.number).toString(),
+		blockNumber: BigInt(bundle.block.height ?? bundle.block.number).toString(),
+		...(bundle.receiptMatch ? { receiptMatch: bundle.receiptMatch } : {}),
 		digest: bundle.digest,
 		networkRequests: 0,
 	}
@@ -86,7 +129,8 @@ export const replayTools = {
 		/** @type {any} */ sessions,
 		/** @type {ReplayContext} */ context,
 	) => {
-		const signal = AbortSignal.timeout(TIME_BUDGET_MS)
+		const finished = new AbortController()
+		const signal = AbortSignal.any([AbortSignal.timeout(TIME_BUDGET_MS), finished.signal])
 		const reconcile = AbortSignal.timeout(RECONCILE_BUDGET_MS)
 		/** @param {(method: string, params: unknown[]) => Promise<any>} request @param {boolean} publicChain */
 		const explain = async (request, publicChain) => {
@@ -112,7 +156,10 @@ export const replayTools = {
 				signal: reconcile,
 				...(args.abi ? { abi: args.abi } : {}),
 				...(publicChain && args.abiLookup === 'sourcify'
-					? { lookupAbi: (chainId, address) => fetchVerifiedAbi(chainId, address, { signal }) }
+					? {
+							lookupAbi: (chainId, address) => fetchVerifiedAbi(chainId, address, { signal }),
+							lookupSignatures: (unknown) => fetchSignatures(unknown, { signal }),
+						}
 					: {}),
 			})
 			return { ...explanation, replayId: context.replays.add(bundle) }
@@ -122,7 +169,9 @@ export const replayTools = {
 				explain((method, params) => rpc(client, method, /** @type {import('../rpc.js').RpcParams} */ (params)), false),
 			)
 		validateForkUrl(args.url, context.forkPolicy ?? { allowPrivateForkUrls: true })
-		return explain(stopPendingRequests(createRpcRequester(args.url, { signal }), reconcile), true)
+		const request = stopPendingRequests(createRpcRequester(args.url, { signal }), reconcile)
+		// Reads that nobody waits for anymore must not keep a command running.
+		return withDeadline(explain(request, true), HARD_LIMIT_MS).finally(() => finished.abort())
 	},
 	evm_export_replay: async (
 		/** @type {{replayId: string, path: string, format: 'json' | 'html', overwrite: boolean}} */ args,
@@ -133,26 +182,24 @@ export const replayTools = {
 		const suffix = args.format === 'html' ? '.html' : '.json'
 		if (!args.path.endsWith(suffix)) throw new Error(`A ${args.format} replay path must end in ${suffix}.`)
 		const path = resolveReplayPath(args.path, context.allowedProjectRoots ?? [process.cwd()])
+		if (existsSync(path) && (!args.overwrite || statSync(path).isDirectory()))
+			throw new Error(
+				statSync(path).isDirectory()
+					? `${args.path} is a directory.`
+					: `${args.path} already exists. Pass overwrite: true to replace it.`,
+			)
 		const contents = args.format === 'html' ? await renderReplayPage(bundle) : `${JSON.stringify(bundle, null, '\t')}\n`
-		try {
-			if (args.overwrite) {
-				// Renaming replaces the file in one step and never writes through a symlink.
-				const draft = `${path}.${randomUUID()}.tmp`
-				await writeFile(draft, contents, { flag: 'wx' })
-				await rename(draft, path)
-			} else await writeFile(path, contents, { flag: 'wx' })
-		} catch (error) {
-			if (/** @type {{code?: string}} */ (error).code === 'EEXIST')
-				throw new Error(`${args.path} already exists. Pass overwrite: true to replace it.`)
+		await writeReplay(path, contents, args.overwrite).catch((error) => {
+			if (error.code === 'EEXIST') throw new Error(`${args.path} already exists. Pass overwrite: true to replace it.`)
 			throw error
-		}
+		})
 		const shown = relative(process.cwd(), path) || path
 		return {
 			path,
 			format: args.format,
 			bytes: Buffer.byteLength(contents),
 			digest: bundle.digest,
-			run: args.format === 'html' ? `Open ${shown} in a browser.` : `npx -y @tevm/mcp replay ${JSON.stringify(shown)}`,
+			run: args.format === 'html' ? `Open ${shown} in a browser.` : `npx -y @tevm/mcp replay ${quote(shown)}`,
 			contains: 'Public chain state, calldata and ABIs. It does not contain the RPC URL.',
 		}
 	},

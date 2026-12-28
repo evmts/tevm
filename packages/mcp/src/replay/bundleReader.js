@@ -28,6 +28,8 @@ export const bundleReader = (state) => {
 	}
 	return {
 		missing,
+		known: () =>
+			[...accounts].map(([address, { storage }]) => [/** @type {import('viem').Address} */ (address), storage]),
 		strict: () => {
 			strict = true
 		},

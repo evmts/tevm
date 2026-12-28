@@ -53,6 +53,9 @@ export const openReplayEngine = async ({ chainId, hardfork, block, transaction, 
 			transaction,
 			earlier?.map((item) => item.transaction),
 		])
+		// The engine stops and asks for each slot it lacks. For a call with thousands of slots that takes a minute.
+		for (const [address, storage] of reader.known?.() ?? [])
+			for (const [slot, value] of Object.entries(storage)) await request('anvil_setStorageAt', [address, slot, value])
 	} catch (error) {
 		backend.close()
 		throw error

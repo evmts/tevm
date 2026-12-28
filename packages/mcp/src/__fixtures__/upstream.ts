@@ -15,6 +15,7 @@ export const contracts = {
 	Router: compile('Router'),
 	Proxy: compile('Proxy'),
 	OldToken: compile('OldToken', 'OldToken.sol'),
+	Probe: compile('Probe', 'Probe.sol'),
 }
 
 type Reply = { status?: number; body?: unknown } | undefined
@@ -27,22 +28,51 @@ export const startUpstream = async () => {
 	// biome-ignore lint/suspicious/noExplicitAny: a JSON-RPC result has no static type.
 	const rpc = (method: string, params: unknown[] = []): Promise<any> =>
 		client.transport.tevm.request({ method, params } as never)
-	const state: { intercept?: Intercept | undefined; requests: string[] } = { requests: [] }
+	// Most public endpoints do not trace transactions, so tests turn that on.
+	const state: {
+		intercept?: Intercept | undefined
+		requests: string[]
+		traces: boolean
+		batches: number[]
+		batchLimit: number
+	} = {
+		requests: [],
+		traces: false,
+		batches: [],
+		batchLimit: 1_000,
+	}
 	const server = createServer(async (request, response) => {
 		let text = ''
 		for await (const chunk of request) text += chunk
-		const { id, method, params } = JSON.parse(text)
-		state.requests.push(method)
-		const run = () => rpc(method, params)
-		const custom = await state.intercept?.(method, params, run)
-		let body = custom?.body
-		if (!custom)
-			body = await run().then(
-				(result) => ({ result }),
-				(error) => ({ error: { code: error.code ?? -32000, message: error.message } }),
-			)
-		response.writeHead(custom?.status ?? 200, { 'content-type': 'application/json' })
-		response.end(JSON.stringify({ jsonrpc: '2.0', id, ...(body as object) }))
+		const content = JSON.parse(text)
+		const calls: Array<{ id: number; method: string; params: unknown[] }> = [content].flat()
+		if (state.batchLimit < calls.length) {
+			response.writeHead(400, { 'content-type': 'application/json' })
+			response.end(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'batch too large' } }))
+			return
+		}
+		state.batches.push(calls.length)
+		let status = 200
+		const answers = await Promise.all(
+			calls.map(async ({ id, method, params }) => {
+				state.requests.push(method)
+				const run = () => rpc(method, params)
+				const custom =
+					method === 'debug_traceTransaction' && !state.traces
+						? { body: { error: { code: -32601, message: 'Method not found' } } }
+						: await state.intercept?.(method, params, run)
+				if (custom?.status) status = custom.status
+				const body =
+					custom?.body ??
+					(await run().then(
+						(result) => ({ result }),
+						(error) => ({ error: { code: error.code ?? -32000, message: error.message } }),
+					))
+				return { jsonrpc: '2.0', id, ...(body as object) }
+			}),
+		)
+		response.writeHead(status, { 'content-type': 'application/json' })
+		response.end(JSON.stringify(Array.isArray(content) ? answers : answers[0]))
 	})
 	await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
 	const [sender, other] = (await rpc('eth_accounts')) as [Hex, Hex]

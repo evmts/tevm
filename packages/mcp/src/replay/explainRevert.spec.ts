@@ -1,21 +1,25 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { encodeErrorResult, parseAbi, toHex } from 'viem'
+import { privateKeyToAccount } from 'viem/accounts'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { contracts, startUpstream } from '../__fixtures__/upstream.js'
 import { createSessionManager } from '../createSessionManager.js'
 import { executeTool } from '../executeTool.js'
 import { createRpcRequester } from './createRpcRequester.js'
 import { explainRevert } from './explainRevert.js'
 import { loadTransactionCase } from './loadTransactionCase.js'
+import { replayText } from './replayTools.js'
 import { stopPendingRequests } from './stopPendingRequests.js'
 
 let chain: Awaited<ReturnType<typeof startUpstream>>
 const sessions = createSessionManager()
-const abi = [...contracts.Vault.abi, ...contracts.Router.abi]
+const abi = [...contracts.Vault.abi, ...contracts.Router.abi, ...contracts.Probe.abi]
 
 beforeAll(async () => {
 	chain = await startUpstream()
 })
 afterEach(() => {
 	chain.state.intercept = undefined
+	chain.state.traces = false
 })
 afterAll(async () => {
 	await sessions.closeAll()
@@ -101,6 +105,75 @@ describe('mined transactions', () => {
 		expect((await explain(hash)).receiptMatch).toMatchObject({ level: 'exact', earlierTransactionsReplayed: 1 })
 	})
 
+	it('runs only the earlier transactions whose access list touches the same state', async () => {
+		const vault = await chain.deploy('Vault')
+		await chain.send({ to: vault, data: chain.encode('Vault', 'deposit'), value: 100n })
+		await chain.mine()
+		const early = { from: chain.other, to: vault, gasPrice: 9_000_000_000n }
+		for (const value of [1n, 2n, 3n, 4n]) await chain.send({ ...early, data: chain.encode('Vault', 'deposit'), value })
+		await chain.send({ ...early, data: chain.encode('Vault', 'drain', [chain.sender]) })
+		const hash = await chain.send({ to: vault, data: chain.encode('Vault', 'redeem', [chain.sender, 60n]) })
+		await chain.mine()
+		let listed = 0
+		const slots = new Set<string>()
+		chain.state.intercept = async (method, params) => {
+			if (method === 'eth_createAccessList') listed++
+			if (method === 'eth_getStorageAt' && params[0] === vault.toLowerCase()) slots.add(params[1] as string)
+			return undefined
+		}
+		expect((await explain(hash)).receiptMatch).toMatchObject({ level: 'exact', earlierTransactionsReplayed: 1 })
+		// Six transactions, and each is asked for once. Only the shares of the sender are read.
+		expect(listed).toBe(6)
+		expect(slots.size).toBe(1)
+	})
+
+	it('says when time ran out before every earlier transaction was examined', async () => {
+		const vault = await chain.deploy('Vault')
+		await chain.send({ to: vault, data: chain.encode('Vault', 'deposit'), value: 100n })
+		await chain.mine()
+		const early = { from: chain.other, to: vault, gasPrice: 9_000_000_000n }
+		for (const value of [1n, 2n, 3n, 4n]) await chain.send({ ...early, data: chain.encode('Vault', 'deposit'), value })
+		await chain.send({ ...early, data: chain.encode('Vault', 'drain', [chain.sender]) })
+		const hash = await chain.send({ to: vault, data: chain.encode('Vault', 'redeem', [chain.sender, 60n]) })
+		await chain.mine()
+		let listed = 0
+		chain.state.intercept = async (method) => {
+			// The transaction itself is asked for first. The earlier ones get no answer in time.
+			if (method === 'eth_createAccessList' && ++listed > 1) await new Promise((done) => setTimeout(done, 3_000))
+			return undefined
+		}
+		const signal = AbortSignal.timeout(1_500)
+		const request = stopPendingRequests(createRpcRequester(chain.url), signal)
+		const { explanation } = await explainRevert(await loadTransactionCase(request, hash), { signal })
+		expect(explanation.status).toBe('inconclusive')
+		expect(explanation['nextStep']).toContain('could not all be replayed')
+	})
+
+	it('names an unknown error from a public signature list and says so', async () => {
+		const hash = await chain.fail(chain.router, chain.encode('Router', 'redeemVia', [chain.vault, 7n]))
+		const asked: unknown[] = []
+		const items = contracts.Vault.abi.filter((item) => 'name' in item && item.name === 'InsufficientShares')
+		const { explanation, bundle } = await explainRevert(
+			await loadTransactionCase(createRpcRequester(chain.url), hash),
+			{
+				lookupSignatures: async (unknown) => {
+					asked.push(unknown)
+					return items as never
+				},
+			},
+		)
+		expect(asked).toEqual([
+			{
+				errors: [expect.stringMatching(/^0x/)],
+				calls: [expect.stringMatching(/^0x/), expect.stringMatching(/^0x/)],
+			},
+		])
+		expect(explanation['summary']).toMatch(/InsufficientShares\(.*required: 7\) \(name from a public signature list\)/)
+		expect(explanation['cause']).toMatchObject({ error: { name: 'InsufficientShares', nameSource: 'signatureList' } })
+		expect(bundle.guesses).toEqual(items)
+		expect((await replayText(JSON.stringify(bundle)))['summary']).toContain('name from a public signature list')
+	})
+
 	it('shows that more gas fixes an out-of-gas failure', async () => {
 		const hash = await chain.fail(chain.router, chain.encode('Router', 'fill', [10n]), { gas: 100_000n })
 		const result = await explain(hash)
@@ -133,6 +206,9 @@ describe('mined transactions', () => {
 		)
 		expect(result.cause.error.name).toBe('InsufficientShares')
 		expect(result.cause.masked).toMatch(/likely cause/)
+		expect(result.summary).toMatch(
+			/^Likely cause: .*InsufficientShares.* the transaction failed with: "redeem failed"$/,
+		)
 	})
 
 	it('does not blame a failed call that the caller handled', async () => {
@@ -244,6 +320,7 @@ describe('unreliable endpoints', () => {
 		const result = await explain(hash)
 		expect(result.status).toBe('inconclusive')
 		expect(result.receiptMatch.level).toBe('diverged')
+		expect(result.nextStep).toContain('debug_traceTransaction')
 		expect(result).not.toHaveProperty('cause')
 	})
 
@@ -326,4 +403,285 @@ describe('unsent calls', () => {
 	])('rejects incomplete input %#', async (input, message) => {
 		await expect(executeTool('evm_explain_revert', input, sessions)).rejects.toThrow(message)
 	})
+})
+
+describe('state from the endpoint trace', () => {
+	/** A failure caused by an earlier transaction in the same block. */
+	const failAfterDrain = async () => {
+		const { vault } = chain
+		await chain.send({ to: vault, data: chain.encode('Vault', 'deposit'), value: 100n })
+		await chain.mine()
+		const data = chain.encode('Vault', 'drain', [chain.sender])
+		await chain.send({ from: chain.other, to: vault, data, gasPrice: 9_000_000_000n })
+		const hash = await chain.send({ to: vault, data: chain.encode('Vault', 'redeem', [chain.sender, 60n]) })
+		await chain.mine()
+		return hash
+	}
+
+	it('replaces the replay of earlier transactions', async () => {
+		const hash = await failAfterDrain()
+		chain.state.traces = true
+		const result = await explain(hash)
+		expect(result.receiptMatch).toMatchObject({
+			level: 'exact',
+			stateSource: 'endpointTrace',
+			earlierTransactionsReplayed: 0,
+		})
+		expect(result.summary).toContain('available: 0, required: 60')
+		expect(result.offlineReplayVerified).toBe(true)
+	})
+
+	it('needs no state reads', async () => {
+		const hash = await chain.fail(chain.router, chain.encode('Router', 'redeemVia', [chain.vault, 7n]))
+		chain.state.traces = true
+		chain.state.requests.length = 0
+		expect((await explain(hash)).receiptMatch).toMatchObject({ level: 'exact', stateSource: 'endpointTrace' })
+		expect(chain.state.requests.filter((method) => /getStorageAt|getCode|createAccessList/.test(method))).toEqual([])
+		expect(chain.state.requests.length).toBeLessThan(10)
+	})
+
+	it('works when the endpoint no longer has the old state', async () => {
+		const hash = await chain.fail(chain.vault, chain.encode('Vault', 'redeem', [`0x${'7'.repeat(40)}`, 60n]))
+		chain.state.traces = true
+		chain.state.intercept = (method) =>
+			['eth_getBalance', 'eth_getCode', 'eth_getStorageAt', 'eth_getTransactionCount'].includes(method)
+				? { body: { error: { code: -32000, message: 'missing trie node' } } }
+				: undefined
+		const result = await explain(hash)
+		expect(result.receiptMatch).toMatchObject({ level: 'exact', stateSource: 'endpointTrace' })
+		expect(result.summary).toContain('InsufficientShares')
+	})
+
+	it.each([
+		['is empty', {}],
+		['is not an object', 'none'],
+		['is wrong', { [`0x${'5'.repeat(40)}`]: { balance: '0x1', nonce: 1 } }],
+	])('falls back to earlier transactions when the trace %s', async (_name, trace) => {
+		const hash = await failAfterDrain()
+		chain.state.traces = true
+		chain.state.intercept = (method) => (method === 'debug_traceTransaction' ? { body: { result: trace } } : undefined)
+		const result = await explain(hash)
+		expect(result.receiptMatch).toMatchObject({
+			level: 'exact',
+			stateSource: 'parentBlock',
+			earlierTransactionsReplayed: 1,
+		})
+	})
+})
+
+describe('causes in contracts next to the failing one', () => {
+	let probe: `0x${string}`
+	beforeAll(async () => {
+		probe = await chain.deploy('Probe')
+	})
+	const failProbe = (name: string, args: unknown[] = []) => chain.fail(probe, chain.encode('Probe', name, args))
+
+	it('funds the contract that lacked ETH, not the sender', async () => {
+		const result = await explain(await failProbe('pay', [chain.other]))
+		expect(result.cause.kind).toBe('insufficientBalance')
+		expect(result.nextStep).toContain(`succeeds with ${probe} funded`)
+	})
+
+	it('reads the evidence of the failing call when a later call succeeded', async () => {
+		const data = chain.encode('Vault', 'redeem', [probe, 9n])
+		const result = await explain(await failProbe('passOn', [chain.vault, data]))
+		expect(result.cause).toMatchObject({ address: chain.vault, error: { name: 'InsufficientShares' } })
+		expect(result.evidence.stoppedAt.op).toBe('REVERT')
+		expect(result.evidence.storageReads).toHaveLength(1)
+		expect(BigInt(result.evidence.storageReads[0].value)).toBe(0n)
+	})
+
+	it.each([
+		{ code: '0xef', chainName: 'any chain', arbitrum: false, native: true },
+		{ code: '0xeff00000c0de', chainName: 'any chain', arbitrum: false, native: true },
+		{ code: '0xfe', chainName: 'Arbitrum', arbitrum: true, native: true },
+		{ code: '0xfe', chainName: 'another chain', arbitrum: false, native: false },
+	])('$code on $chainName: contract of the node = $native', async ({ code, arbitrum, native }) => {
+		const target = `0xb2${'0'.repeat(37)}1`
+		// The local chain cannot hold this code, so the chain call succeeds, unlike on Base.
+		const hash = await failProbe('ask', [target])
+		chain.state.intercept = async (method, params, run) => {
+			if (method === 'eth_getCode' && params[0] === target) return { body: { result: code } }
+			if (arbitrum && method === 'eth_getBlockByNumber')
+				return {
+					body: {
+						result: {
+							...((await run()) as object),
+							...{ l1BlockNumber: '0x309', mixHash: `0x${'0'.repeat(46)}32${'0'.repeat(16)}` },
+						},
+					},
+				}
+			return undefined
+		}
+		const result = await explain(hash)
+		expect(result.summary.includes(`runs contract ${target} itself`)).toBe(native)
+		if (native) expect(result.status).toBe('inconclusive')
+		if (native) expect(result).not.toHaveProperty('cause')
+	})
+
+	it('takes the cause from the endpoint when the local engine cannot run a contract', async () => {
+		const target = `0xb2${'0'.repeat(37)}1`
+		const hash = await failProbe('ask', [target])
+		const probe = (await chain.rpc('eth_getTransactionByHash', [hash])).to
+		const inner = { type: 'STATICCALL', from: probe, to: target, gas: '0x100', gasUsed: '0x10', input: '0x' }
+		const paused = encodeErrorResult({ abi: parseAbi(['error Error(string)']), args: ['paused'] })
+		chain.state.traces = true
+		chain.state.intercept = async (method, params, run) => {
+			if (method === 'eth_getCode' && params[0] === target) return { body: { result: '0xef' } }
+			if (method === 'eth_getTransactionReceipt')
+				return { body: { result: { ...((await run()) as object), status: '0x0', gasUsed: '0x7777' } } }
+			if (method !== 'debug_traceTransaction') return undefined
+			if ((params[1] as { tracer: string }).tracer === 'prestateTracer') return { body: { result: {} } }
+			const failed = { error: 'execution reverted', output: paused }
+			const root = { ...inner, type: 'CALL', from: chain.sender, to: probe, input: '0x12345678' }
+			return { body: { result: { ...root, ...failed, calls: [{ ...inner, ...failed }] } } }
+		}
+		const result = await explain(hash)
+		expect(result).toMatchObject({
+			status: 'reverted',
+			causeSource: 'endpointTrace',
+			cause: { kind: 'revertString', address: target },
+			gasUsed: '30583',
+			probes: [],
+		})
+		expect(result.summary).toContain('"paused". The RPC endpoint reports this, and it is not reproduced here')
+		expect(result.receiptMatch.level).not.toBe('exact')
+	})
+
+	it('replays an earlier transaction that changed the code of an account', async () => {
+		const authority = privateKeyToAccount(`0x${'7'.repeat(64)}`)
+		const [chainId, probe] = [Number(await chain.rpc('eth_chainId')), await chain.deploy('Probe')]
+		await chain.send({ from: chain.other, to: chain.other, value: 1n, gasPrice: 9_000_000_000n })
+		const hash = await chain.send({ to: probe, data: chain.encode('Probe', 'ask', [authority.address]) })
+		await chain.mine()
+		const signed = await authority.signAuthorization({ chainId, contractAddress: chain.router, nonce: 0 })
+		const entry = {
+			...signed,
+			chainId: toHex(chainId),
+			nonce: '0x0',
+			yParity: toHex(signed.yParity ?? 0),
+			v: undefined,
+		}
+		chain.state.intercept = async (method, params, run) => {
+			// The local chain ran both transactions without the authorization, so the call succeeded there.
+			if (method === 'eth_getTransactionReceipt')
+				return { body: { result: { ...((await run()) as object), status: '0x0' } } }
+			if (method !== 'eth_getBlockByNumber' || params[1] !== true) return undefined
+			const block = (await run()) as { transactions: object[] }
+			const [first, ...rest] = block.transactions
+			return { body: { result: { ...block, transactions: [{ ...first, authorizationList: [entry] }, ...rest] } } }
+		}
+		const result = await explain(hash)
+		expect(result.receiptMatch).toMatchObject({ level: 'outcome', earlierTransactionsReplayed: 1 })
+		expect(result.summary).toContain('"no answer"')
+	})
+
+	it('warns when a contract read the hash of an older block', async () => {
+		const result = await explain(await failProbe('checkOldHash'))
+		expect(result.warnings).toEqual([expect.stringMatching(/hash of block \d+\. The local run returns 0/)])
+		expect(result.summary).toMatch(/^Likely cause \(the local run could not reproduce every block value\)/)
+	})
+
+	it('replays the blob hashes of a transaction', async () => {
+		const hash = await failProbe('checkBlob')
+		expect((await explain(hash)).summary).toContain('"no blob"')
+		chain.state.intercept = async (method, _params, run) =>
+			method === 'eth_getTransactionByHash'
+				? { body: { result: { ...((await run()) as object), blobVersionedHashes: [`0x01${'2'.repeat(62)}`] } } }
+				: undefined
+		const result = await explain(hash)
+		expect(result.summary).toContain('"has a blob"')
+		expect(result.offlineReplayVerified).toBe(true)
+	})
+
+	it('follows the block number and gas rules of Arbitrum', async () => {
+		const hash = await failProbe('failWithNumber')
+		chain.state.intercept = async (method, _params, run) => {
+			const add = async (extra: (value: any) => object) => {
+				const value = (await run()) as any
+				return { body: { result: { ...value, ...extra(value) } } }
+			}
+			if (method === 'eth_getBlockByNumber')
+				return add(() => ({ l1BlockNumber: '0x309', mixHash: `0x${'0'.repeat(46)}32${'0'.repeat(16)}` }))
+			if (method === 'eth_getTransactionReceipt')
+				return add((receipt) => ({
+					gasUsedForL1: '0x64',
+					gasUsed: `0x${(BigInt(receipt.gasUsed) + 100n).toString(16)}`,
+				}))
+			if (method === 'eth_getTransactionByHash')
+				return add((tx) => ({ gas: `0x${(BigInt(tx.gas) + 100n).toString(16)}` }))
+			return undefined
+		}
+		const result = await explain(hash)
+		expect(result.summary).toContain('BlockNumber(seen: 777)')
+		expect(result.receiptMatch).toMatchObject({ level: 'exact', detail: expect.stringContaining('100 gas of that') })
+		expect(result.blockNumber).toBe(BigInt((await chain.receipt(hash)).blockNumber).toString())
+		expect(result.gasUsed).toBe((BigInt((await chain.receipt(hash)).gasUsed) + 100n).toString())
+		expect(result.offlineReplayVerified).toBe(true)
+	})
+})
+
+describe('refused reads', () => {
+	const refuse = { body: { error: { code: -32602, message: 'Archive requests require a personal token' } } }
+
+	it('takes the receipt from the block when the endpoint refuses a single one', async () => {
+		const hash = await chain.fail(chain.router, chain.encode('Router', 'silent'))
+		chain.state.intercept = (method) => (method === 'eth_getTransactionReceipt' ? refuse : undefined)
+		expect((await explain(hash)).receiptMatch.level).toBe('exact')
+	})
+
+	it('gives the reason when no receipt is available', async () => {
+		const hash = await chain.fail(chain.router, chain.encode('Router', 'silent'))
+		chain.state.intercept = (method) => (/Receipt/.test(method) ? refuse : undefined)
+		await expect(explain(hash)).rejects.toThrow(
+			/did not return the receipt .*require a personal token.*another RPC URL/,
+		)
+	})
+
+	it('does not end the process when a read fails during a slower request', async () => {
+		const hash = await chain.fail(chain.router, chain.encode('Router', 'silent'))
+		const unhandled = vi.fn()
+		process.on('unhandledRejection', unhandled)
+		chain.state.intercept = async (method) => {
+			if (method === 'eth_getCode') return refuse
+			if (method === 'eth_createAccessList') await new Promise((done) => setTimeout(done, 300))
+			return undefined
+		}
+		try {
+			await expect(explain(hash)).rejects.toThrow(/chain state was unavailable/)
+			expect(unhandled).not.toHaveBeenCalled()
+		} finally {
+			process.off('unhandledRejection', unhandled)
+		}
+	})
+})
+
+it('gives the cause without the tested changes that the endpoint keeps waiting', async () => {
+	const deadline = BigInt((await chain.rpc('eth_getBlockByNumber', ['latest', false])).timestamp) - 60n
+	const hash = await chain.fail(chain.router, chain.encode('Router', 'beforeDeadline', [deadline]))
+	chain.state.traces = true
+	// With the trace, only the tested changes read state from the endpoint.
+	chain.state.intercept = async (method) => {
+		if (method === 'eth_getStorageAt' || method === 'eth_getCode') await new Promise((done) => setTimeout(done, 12_000))
+		return undefined
+	}
+	const started = Date.now()
+	const result = await explain(hash)
+	expect(result.summary).toContain('"expired"')
+	expect(Date.now() - started).toBeLessThan(11_500)
+	expect(result.offlineReplayVerified).toBe(true)
+})
+
+it('explains a call with a thousand storage reads in seconds', async () => {
+	const probe = await chain.deploy('Probe')
+	for (let batch = 0; batch < 4; batch++)
+		await chain.fail(probe, chain.encode('Probe', 'store', [250n]), { gas: 12_000_000n })
+	const hash = await chain.fail(probe, chain.encode('Probe', 'sumAndFail'), { gas: 12_000_000n })
+	chain.state.traces = true
+	const started = Date.now()
+	const result = await explain(hash)
+	expect(result.summary).toContain('"sum"')
+	expect(result).toMatchObject({ offlineReplayVerified: true, receiptMatch: { level: 'exact' } })
+	// Loading one slot at a time took two minutes here. The margin is for slow machines.
+	expect(Date.now() - started).toBeLessThan(20_000)
 })

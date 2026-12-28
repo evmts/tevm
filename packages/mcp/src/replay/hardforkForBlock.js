@@ -18,6 +18,35 @@ const SCHEDULES = {
 }
 
 /**
+ * Activation blocks of Polygon chains, from the Bor chain config. Their headers do not show later forks. Madhugiri and
+ * Lisovo bring Osaka's rules.
+ * @type {Record<number, ReadonlyArray<readonly [number, string]>>}
+ */
+const POLYGON_BLOCKS = {
+	137: [
+		[23850000, 'london'],
+		[50523000, 'shanghai'],
+		[54876000, 'cancun'],
+		[73440256, 'prague'],
+		[80084800, 'osaka'],
+	],
+	80002: [
+		[73100, 'shanghai'],
+		[5423600, 'cancun'],
+		[22765056, 'prague'],
+		[28899616, 'osaka'],
+	],
+}
+
+/** ArbOS versions that brought each fork to Arbitrum chains, from Offchain Labs' go-ethereum. */
+const ARBOS_VERSIONS = /** @type {const} */ ([
+	[11, 'shanghai'],
+	[20, 'cancun'],
+	[40, 'prague'],
+	[50, 'osaka'],
+])
+
+/**
  * Chooses the EVM rules for a block. Known chains use their activation times. Other chains use the header fields that
  * each fork introduced, which cannot tell Osaka from Prague, so `alternates` lists the forks worth trying when the
  * result does not match the receipt.
@@ -38,6 +67,16 @@ export const hardforkForBlock = (chainId, header) => {
 	if (schedule) {
 		const timestamp = Number(header['timestamp'])
 		return { hardfork: schedule.findLast(([time]) => timestamp >= time)?.[1] ?? 'paris', alternates: [] }
+	}
+	const polygon = POLYGON_BLOCKS[chainId]
+	if (polygon) {
+		const number = Number(header['number'])
+		return { hardfork: polygon.findLast(([block]) => number >= block)?.[1] ?? 'berlin', alternates: [] }
+	}
+	if (header['l1BlockNumber'] && typeof header['mixHash'] === 'string') {
+		// Arbitrum stores its version in the third quarter of this field.
+		const version = Number(`0x${header['mixHash'].slice(34, 50)}`)
+		return { hardfork: ARBOS_VERSIONS.findLast(([first]) => version >= first)?.[1] ?? 'paris', alternates: [] }
 	}
 	if (header['blockAccessListHash']) return { hardfork: 'amsterdam', alternates: ['osaka'] }
 	if (header['requestsHash']) return { hardfork: 'osaka', alternates: ['prague'] }

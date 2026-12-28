@@ -41,7 +41,9 @@ export const replayToolSchemas = {
 			abiLookup: z
 				.enum(['sourcify', 'none'])
 				.default('sourcify')
-				.describe('sourcify sends the chain ID and contract addresses to sourcify.dev. Sessions never look up ABIs.'),
+				.describe(
+					'sourcify sends the chain ID, contract addresses and unknown selectors to sourcify.dev. Sessions never look up names.',
+				),
 			hardfork: z
 				.enum(['berlin', 'london', 'paris', 'shanghai', 'cancun', 'prague', 'osaka', 'amsterdam'])
 				.optional()
