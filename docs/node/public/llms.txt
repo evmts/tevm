@@ -23,7 +23,7 @@
 - [Browser trace viewer](https://node.tevm.sh/guides/debugger-ui.md): Build a lightweight browser opcode trace viewer powered by @tevm/server (or in-browser WASM) and Guillotine Mini's debug_traceCall.
 - [Forking upstream chains](https://node.tevm.sh/guides/forking.md): Fork EVM state by height or replay an exact historical block by hash on native and Wasm backends.
 - [HTTP, WebSocket & IPC server](https://node.tevm.sh/guides/json-rpc-server.md): Expose a native TEVM engine over HTTP POST/batch, WebSocket eth_subscribe, Unix IPC sockets, Express, and Next.js, and connect remotely with createHttpClient.
-- [MCP server for AI agents](https://node.tevm.sh/guides/mcp-server.md): Give Claude Code, Codex, Cursor, or Antigravity isolated native EVM sessions via @tevm/mcp and connect to TEVM's Smithers Cloud Coding Factory MCP.
+- [MCP server for AI agents](https://node.tevm.sh/guides/mcp-server.md): Let an AI agent explain a reverted transaction, export an offline replay, and run isolated local EVM sessions with @tevm/mcp.
 - [Migrating to TEVM 2.0](https://node.tevm.sh/guides/migration.md): Complete before-and-after mapping from the legacy EthereumJS-based TEVM engine to the native ZEVM and WebAssembly engine.
 - [Mining & block production](https://node.tevm.sh/guides/mining-and-blocks.md): Configure automining, manual mining, interval mining, block timestamps, and live block observation in TEVM.
 - [Post-quantum cryptography & EIP-8141](https://node.tevm.sh/guides/post-quantum.md): Use FIPS-204 ML-DSA, FIPS-203 ML-KEM, Keccak-256 LeanSphincs, and EIP-8141 Frame Transactions across TEVM and @tevm/effect.

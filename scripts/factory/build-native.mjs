@@ -19,9 +19,12 @@ const version = command('zig', ['version']).trim()
 if (version !== expected) throw new Error(`Expected Zig ${expected}; run mise install`)
 // Zig tracks all three local repositories by content. Never key an uncommitted
 // sibling build only on its HEAD revision: that would silently use stale code.
-command('zig', ['build', 'npm-native', '-Doptimize=ReleaseSafe'], { cwd: root, stdio: 'inherit' })
+// `wasm` is the engine that @tevm/mcp runs replays on. It needs no Rust target.
+command('zig', ['build', 'npm-native', 'wasm', '-Doptimize=ReleaseSafe'], { cwd: root, stdio: 'inherit' })
 const built = resolve(root, 'zig-out/npm/native/zevm.node')
 await copyFile(built, nativeAddonPath)
+// Same destination as the zevm release script, so `@evmts/zevm/zevm.wasm` resolves in a checkout.
+await copyFile(resolve(root, 'zig-out/npm/browser/zevm.wasm'), resolve(root, 'npm/zevm/src/zevm.wasm'))
 // @evmts/zevm resolves its optional platform package before the local native/
 // fallback; keep the host platform directory in sync so stale prebuilds never
 // shadow a freshly built local addon.
@@ -31,4 +34,4 @@ if (existsSync(platformDir)) {
 }
 // Native test targets declare this stamp, so new addon bytes re-key their cache.
 process.stdout.write(await writeNativeAddonStamp())
-console.log('Native ZEVM addon built from ../zevm, ../voltaire, and ../guillotine-mini')
+console.log('Native ZEVM addon and WASM engine built from ../zevm, ../voltaire, and ../guillotine-mini')
