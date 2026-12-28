@@ -132,8 +132,11 @@ export async function executeTsFile(projectDir) {
 		let stdout = ''
 		let stderr = ''
 
+		// With NO_COLOR also set, FORCE_COLOR makes Node print a warning to stderr.
+		const { FORCE_COLOR: _, ...env } = process.env
 		const child = spawn(process.execPath, [scriptPath], {
 			cwd: projectDir,
+			env,
 			stdio: ['ignore', 'pipe', 'pipe'],
 		})
 

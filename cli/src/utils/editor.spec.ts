@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
@@ -20,6 +20,19 @@ it('runs editor projects against the installed native host without installing a 
 		cleanupProject(directory)
 	}
 }, 30000)
+
+it("ignores the caller's color settings when it runs the edited script", async () => {
+	const directory = mkdtempSync(join(tmpdir(), 'tevm-editor-'))
+	try {
+		vi.stubEnv('NO_COLOR', '1')
+		vi.stubEnv('FORCE_COLOR', '1')
+		writeFileSync(join(directory, 'script.ts'), 'console.log([42])')
+		expect(await executeTsFile(directory)).toEqual([42])
+	} finally {
+		vi.unstubAllEnvs()
+		rmSync(directory, { recursive: true, force: true })
+	}
+})
 
 it.each(['parameters', 'templates'] as const)('leaves no editor project when %s fail', async (stage) => {
 	const root = mkdtempSync(join(tmpdir(), 'tevm-editor-'))
