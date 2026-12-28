@@ -21,13 +21,19 @@ it('runs editor projects against the installed native host without installing a 
 	}
 }, 30000)
 
-it('returns the result of a script that also writes to stderr, and rejects a failed script', async () => {
+it('keeps a result that comes with stderr output, and rejects a caught or thrown script error', async () => {
 	const directory = mkdtempSync(join(tmpdir(), 'tevm-editor-'))
 	const forwarded = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
 	try {
 		writeFileSync(join(directory, 'script.ts'), "console.error('note'); console.log('{\"ok\":true}')")
 		await expect(executeTsFile(directory)).resolves.toEqual({ ok: true })
 		expect(forwarded.mock.calls.map(([text]) => text).join('')).toContain('note\n')
+
+		writeFileSync(
+			join(directory, 'script.ts'),
+			"try { throw new Error('reverted') } catch (error) { console.error(error) }",
+		)
+		await expect(executeTsFile(directory)).rejects.toThrow(/Execution returned no result[\s\S]*reverted/)
 
 		writeFileSync(join(directory, 'script.ts'), "console.log('{\"ok\":true}'); throw new Error('script failed')")
 		await expect(executeTsFile(directory)).rejects.toThrow(/Execution failed \(code 1\)[\s\S]*script failed/)

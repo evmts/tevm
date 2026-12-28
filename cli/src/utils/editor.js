@@ -145,7 +145,12 @@ export async function executeTsFile(projectDir) {
 		})
 		child.once('close', (code) => {
 			if (code === 0) {
-				// A script failure exits with a nonzero code. Node warnings and the user's own logs do not.
+				// A script that catches and logs its own error exits 0 without a result.
+				if (!stdout.trim() && stderr.trim()) {
+					reject(new Error(`Execution returned no result: ${stderr}`))
+					return
+				}
+				// Node warnings and the user's own logs do not invalidate a result.
 				if (stderr) process.stderr.write(stderr)
 				try {
 					resolve(JSON.parse(stdout.trim()))
