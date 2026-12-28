@@ -39,6 +39,17 @@ afterEach(() => {
 })
 
 describe('createNativeBackend', () => {
+	it('keeps the native wire guards when the caller requests inline dispatch', async () => {
+		const { NativeNode, log } = fakeNativeNode({ async: true })
+		const backend = createNativeBackend(NativeNode, { chain_id: 31337 }, 'sync')
+		expect(await backend.rpc(chainIdRequest)).toBe('{"jsonrpc":"2.0","id":1,"result":"0x7a69"}')
+		expect(await backend.rpc(`${chainIdRequest}\0`)).toBe(
+			'{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}',
+		)
+		await backend.close()
+		expect(log).toEqual({ configs: [{ chain_id: 31337 }], sync: 1, async: 0, closes: 1 })
+	})
+
 	it('dispatches through synchronous rpc when the addon has no rpcAsync', async () => {
 		const { NativeNode, log } = fakeNativeNode()
 		const backend = createNativeBackend(NativeNode, { chain_id: 1 })
