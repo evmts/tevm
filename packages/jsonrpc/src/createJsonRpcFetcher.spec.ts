@@ -233,6 +233,38 @@ it.each([null, '', 1.5, '1.5', Symbol('code'), false, NaN])(
 	},
 )
 
+it('returns deeply nested provider error data unchanged alongside its code and message', async () => {
+	const createError = () => ({
+		code: -32602,
+		message: 'Invalid params',
+		data: {
+			reason: { path: ['params', 0, 'value'], expected: { type: 'quantity', nullable: false } },
+			attempts: [
+				{ gas: '0x0', output: null },
+				{ gas: '0x5208', output: '' },
+			],
+			retries: 0,
+		},
+	})
+	const fetcher = createJsonRpcFetcher({
+		request: async () => {
+			throw createError()
+		},
+	})
+	const response = await fetcher.request({ jsonrpc: '2.0', method: 'eth_call', params: [], id: 1 })
+	const expected = { jsonrpc: '2.0', method: 'eth_call', id: 1, error: createError() }
+	expect(response).toEqual(expected)
+	expect(JSON.parse(JSON.stringify(response))).toEqual(expected)
+})
+
+it.each([0, '', null])('preserves falsy results for the falsy request id %j', async (id) => {
+	for (const result of [0, false, '', null]) {
+		const fetcher = createJsonRpcFetcher({ request: vi.fn().mockResolvedValueOnce(result) })
+		const response = await fetcher.request({ jsonrpc: '2.0', method: 'eth_call', params: [], id })
+		expect(JSON.parse(JSON.stringify(response))).toEqual({ jsonrpc: '2.0', method: 'eth_call', id, result })
+	}
+})
+
 it('omits unrepresentable data while preserving the provider error', async () => {
 	const data: unknown[] = []
 	data.push(data)
