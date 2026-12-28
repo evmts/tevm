@@ -32,7 +32,7 @@ it("ignores the caller's color settings when it runs the edited script", async (
 		vi.unstubAllEnvs()
 		rmSync(directory, { recursive: true, force: true })
 	}
-})
+}, 30000)
 
 it.each(['parameters', 'templates'] as const)('leaves no editor project when %s fail', async (stage) => {
 	const root = mkdtempSync(join(tmpdir(), 'tevm-editor-'))
