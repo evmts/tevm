@@ -8,7 +8,9 @@
 
 > **createJsonRpcFetcher**(`client`): [`JsonRpcClient`](../type-aliases/JsonRpcClient.md)
 
-Defined in: [packages/jsonrpc/src/createJsonRpcFetcher.js:33](https://github.com/evmts/tevm/blob/main/packages/jsonrpc/src/createJsonRpcFetcher.js#L33)
+Adapts a viem client to return JSON-RPC envelopes. A missing result becomes `null`.
+Provider errors retain their code, message and optional data across HTTP and custom transports.
+Diagnostic bigints use decimal strings. The adapter omits data it cannot serialize.
 
 ## Parameters
 
@@ -25,8 +27,7 @@ Client returning the full JSON-RPC response
 
 ## Deprecated
 
-Adapts a viem client to return JSON-RPC envelopes. Provider failures retain integer codes and messages. Diagnostic bigints use decimal strings. Unserializable data is omitted.
-Used currently as an adapter to avoid refactoring existing code
+Use a native JSON-RPC client for new integrations.
 
 ## See
 

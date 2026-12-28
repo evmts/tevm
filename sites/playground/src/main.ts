@@ -4,6 +4,7 @@ import { oneDark } from '@codemirror/theme-one-dark'
 import { EditorView, keymap } from '@codemirror/view'
 import { solidity } from '@replit/codemirror-lang-solidity'
 import { basicSetup } from 'codemirror'
+import { setupClipboard } from './clipboard'
 import { type Example, examples } from './examples'
 import { type RunLine, runCode } from './runner'
 import './style.css'
@@ -24,10 +25,16 @@ app.innerHTML = `
 		<section class="pane">
 			<div class="pane-head"><span>TypeScript — edit me</span>
 				<span class="pane-actions">
+					<button class="btn btn-reset" title="Restore the original example">Reset</button>
 					<button class="btn btn-copy" title="Copy a complete runnable file">Copy file</button>
 					<button class="btn btn-share" title="Copy a link that reproduces this exact state">Share</button>
 					<button class="btn btn-run">▶ Run</button>
 				</span>
+			</div>
+			<div class="copy-status" id="copy-status" role="status"></div>
+			<div class="copy-fallback" hidden>
+				<textarea class="copy-value" aria-label="Text to copy" aria-describedby="copy-status" readonly spellcheck="false" rows="5"></textarea>
+				<button class="btn btn-dismiss">Dismiss</button>
 			</div>
 			<div class="editor ts-editor"></div>
 		</section>
@@ -51,8 +58,8 @@ const blurbEl = app.querySelector<HTMLElement>('.blurb')!
 const outputEl = app.querySelector<HTMLPreElement>('.output')!
 const statusEl = app.querySelector<HTMLElement>('.run-status')!
 const runBtn = app.querySelector<HTMLButtonElement>('.btn-run')!
-const copyBtn = app.querySelector<HTMLButtonElement>('.btn-copy')!
-const shareBtn = app.querySelector<HTMLButtonElement>('.btn-share')!
+const resetBtn = app.querySelector<HTMLButtonElement>('.btn-reset')!
+const clipboard = setupClipboard(app)
 
 const dark = window.matchMedia('(prefers-color-scheme: dark)')
 const themeCompartment = new Compartment()
@@ -60,6 +67,8 @@ const solThemeCompartment = new Compartment()
 const themeExt = () => (dark.matches ? oneDark : [])
 
 let current: Example = examples[0]
+let selection = 0
+const drafts = new Map<string, EditorState>()
 
 const tsView = new EditorView({
 	parent: app.querySelector('.ts-editor')!,
@@ -74,10 +83,19 @@ const tsState = (doc: string) =>
 	EditorState.create({
 		doc,
 		extensions: [
+			// basicSetup also binds Mod-Enter (insert blank line).
+			keymap.of([
+				{
+					key: 'Mod-Enter',
+					run: () => {
+						void run()
+						return true
+					},
+				},
+			]),
 			basicSetup,
 			javascript({ typescript: true }),
 			themeCompartment.of(themeExt()),
-			keymap.of([{ key: 'Mod-Enter', run: () => (run(), true) }]),
 		],
 	})
 const solState = (doc: string) =>
@@ -87,6 +105,9 @@ const solState = (doc: string) =>
 	})
 
 dark.addEventListener('change', () => {
+	for (const [id, state] of drafts) {
+		drafts.set(id, state.update({ effects: themeCompartment.reconfigure(themeExt()) }).state)
+	}
 	tsView.dispatch({ effects: themeCompartment.reconfigure(themeExt()) })
 	solView.dispatch({ effects: solThemeCompartment.reconfigure(themeExt()) })
 })
@@ -94,18 +115,26 @@ dark.addEventListener('change', () => {
 // --- URL state: #e=<id> and, if the code was edited, &c=<base64 code> ---
 const encodeState = () => {
 	const code = tsView.state.doc.toString()
-	const edited = code !== current.code
-	const c = edited ? `&c=${btoa(String.fromCharCode(...new TextEncoder().encode(code)))}` : ''
-	return `#e=${current.id}${c}`
+	const params = new URLSearchParams({ e: current.id })
+	if (code !== current.code) {
+		let binary = ''
+		for (const byte of new TextEncoder().encode(code)) binary += String.fromCharCode(byte)
+		params.set('c', btoa(binary))
+	}
+	return `#${params}`
 }
 const decodeHash = (): { example: Example; code: string } => {
 	const params = new URLSearchParams(location.hash.slice(1))
 	const example = examples.find((e) => e.id === params.get('e')) ?? examples[0]
 	let code = example.code
 	const c = params.get('c')
-	if (c) {
+	if (c !== null) {
 		try {
-			code = new TextDecoder().decode(Uint8Array.from(atob(c), (ch) => ch.charCodeAt(0)))
+			// Legacy links used raw base64. URLSearchParams parsed any + as a space.
+			const binary = atob(c.replace(/ /g, '+'))
+			code = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+				Uint8Array.from(binary, (ch) => ch.charCodeAt(0)),
+			)
 		} catch {
 			/* bad hash — fall back to the example's own code */
 		}
@@ -128,8 +157,13 @@ const renderTabs = () => {
 }
 
 const select = (e: Example, code?: string) => {
+	clipboard.clear()
+	if (selection && current !== e) drafts.set(current.id, tsView.state)
+	const draft = code === undefined ? drafts.get(e.id) : undefined
+	drafts.delete(e.id)
+	selection++
 	current = e
-	tsView.setState(tsState(code ?? e.code))
+	tsView.setState(draft ?? tsState(code ?? e.code))
 	solView.setState(solState(e.solidity))
 	blurbEl.textContent = e.blurb
 	outputEl.innerHTML =
@@ -144,6 +178,7 @@ const select = (e: Example, code?: string) => {
 let running = false
 const run = async () => {
 	if (running) return
+	const startedOn = selection
 	running = true
 	runBtn.disabled = true
 	runBtn.textContent = '… running'
@@ -151,16 +186,19 @@ const run = async () => {
 	outputEl.innerHTML = ''
 	const started = performance.now()
 	const append = (line: RunLine) => {
+		if (selection !== startedOn) return
 		const span = document.createElement('span')
 		span.className = `line ${line.kind}`
-		span.textContent = line.text + '\n'
+		span.textContent = `${line.text}\n`
 		outputEl.appendChild(span)
 		outputEl.scrollTop = outputEl.scrollHeight
 	}
 	try {
 		await runCode(tsView.state.doc.toString(), append)
+		if (selection !== startedOn) return
 		statusEl.textContent = `done in ${((performance.now() - started) / 1000).toFixed(2)}s`
 	} catch (err) {
+		if (selection !== startedOn) return
 		const text = err instanceof Error ? `${err.name}: ${err.message || err.stack || 'Unknown error'}` : String(err)
 		append({ kind: 'error', text })
 		statusEl.textContent = 'failed'
@@ -171,24 +209,24 @@ const run = async () => {
 	}
 }
 
-const flash = (btn: HTMLButtonElement, label: string) => {
-	const prev = btn.textContent
-	btn.textContent = label
-	setTimeout(() => (btn.textContent = prev), 1500)
-}
-
 runBtn.onclick = run
-copyBtn.onclick = async () => {
-	await navigator.clipboard.writeText(tsView.state.doc.toString())
-	flash(copyBtn, 'Copied ✓')
+resetBtn.onclick = () => {
+	if (tsView.state.doc.toString() !== current.code && window.confirm('Discard edits and reset this example?')) {
+		select(current, current.code)
+	}
 }
-shareBtn.onclick = async () => {
+clipboard.copyBtn.onclick = () => clipboard.copy('file', tsView.state.doc.toString())
+clipboard.shareBtn.onclick = () => {
 	const url = `${location.origin}${location.pathname}${encodeState()}`
 	history.replaceState(null, '', url)
-	await navigator.clipboard.writeText(url)
-	flash(shareBtn, 'Link copied ✓')
+	return clipboard.copy('link', url)
+}
+
+const loadHash = () => {
+	const { example, code } = decodeHash()
+	select(example, code)
 }
 
 renderTabs()
-const initial = decodeHash()
-select(initial.example, initial.code !== initial.example.code ? initial.code : undefined)
+loadHash()
+window.addEventListener('hashchange', loadHash)

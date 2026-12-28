@@ -9,15 +9,13 @@ import { Package as pkg_memory_client } from '../../packages/memory-client/PACKA
 
 const Shell = scopedShell('extensions/viem')
 
-// Exemplar for the extensions/* shape (ethers, test-matchers, test-node follow
-// this file): adapters between tevm and a third-party client library, tested
-// against that library as a real dependency. It is the packages/contract/PACKAGE.ts
-// library shape plus the tsc declaration emit, minus a coverage gate: this
-// vitest.config.ts declares no thresholds.
+// This adapter extends the packages/contract library shape with a tsc declaration emit.
+// The coverageGate alias runs testCoverage with the thresholds in vitest.config.ts.
 const packageJson = S.file('package.json')
 const tsconfig = S.file('tsconfig.json')
 const tsupConfig = S.file('tsup.config.ts')
 const typedocConfig = S.file('typedoc.json')
+const readme = S.file('README.md')
 const vitestConfig = S.file('vitest.config.ts')
 const biomeConfig = S.file('biome.json')
 const rootBiomeConfig = S.file('//biome.json')
@@ -82,7 +80,7 @@ const coverageGate = S.Alias(testCoverage)
 
 const docs = Shell.Build({
 	bin: S.NodeModule.Bin('typedoc'),
-	data: [srcs, deps, typedocConfig, packageJson],
+	data: [srcs, deps, pkg_actions.types, typedocConfig, tsconfig, packageJson, readme],
 	outDirs: ['docs'],
 })
 

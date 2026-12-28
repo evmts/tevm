@@ -8,7 +8,9 @@
 		"dev": "vocs dev",
 		"preview": "vocs preview",
 		"verify": "pnpm verify:samples && pnpm build",
-		"verify:samples": "node scripts/verify-samples.mjs"
+		"test": "node --test scripts/styles.test.mjs scripts/verify-samples.test.mjs",
+		"verify:samples": "node scripts/verify-samples.mjs",
+		"verify:samples:local": "node scripts/verify-samples.mjs --local"
 	},
 	"dependencies": {
 		"@tevm/docs-shared": "workspace:*",

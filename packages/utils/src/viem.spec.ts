@@ -65,6 +65,15 @@ describe('viem re-exports', () => {
 		expect(isAddress(checksummedAddress)).toBe(true)
 	})
 
+	it('should produce the EIP-55 checksum and reject an address with an invalid checksum', () => {
+		const checksummed = '0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed'
+		expect(getAddress('0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed')).toBe(checksummed)
+		expect(isAddress(checksummed)).toBe(true)
+
+		// Same address with only the case of its first 'A' flipped
+		expect(isAddress('0x5aaeb6053F3E94C9b9A09f33669435E7Ef1BeAed')).toBe(false)
+	})
+
 	it('should properly export isHex utility', () => {
 		expect(isHex('0x1234')).toBe(true)
 		expect(isHex('hello')).toBe(false)
@@ -76,5 +85,30 @@ describe('viem re-exports', () => {
 
 		const ether = formatEther(wei)
 		expect(ether).toBe('1')
+	})
+
+	it('should convert fractional ether amounts exactly', () => {
+		expect(parseEther('0.1')).toBe(100000000000000000n)
+		expect(formatEther(100000000000000000n)).toBe('0.1')
+	})
+})
+
+describe('formatAbi', () => {
+	it('should expand structs to inline tuples and preserve mutability, indexed args and errors', () => {
+		const abi = parseAbi([
+			'struct Payment { address to; uint256 amount; }',
+			'function pay(Payment[] payments) payable returns (bool)',
+			'function balanceOf(address owner) view returns (uint256)',
+			'event Transfer(address indexed from, address indexed to, uint256 value)',
+			'error InsufficientBalance(uint256 available, uint256 required)',
+		])
+		const formatted = formatAbi(abi)
+
+		expect(formatted).toEqual([
+			'function pay((address to, uint256 amount)[] payments) payable returns (bool)',
+			'function balanceOf(address owner) view returns (uint256)',
+			'event Transfer(address indexed from, address indexed to, uint256 value)',
+			'error InsufficientBalance(uint256 available, uint256 required)',
+		])
 	})
 })

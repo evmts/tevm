@@ -4,6 +4,8 @@
 	"entryPoints": ["./src/index.js"],
 	"plugin": ["typedoc-plugin-markdown"],
 	"gitRevision": "main",
+	"disableSources": true,
+	"excludeExternals": true,
 	"expandObjects": false,
 	"expandParameters": false,
 	"parametersFormat": "table",

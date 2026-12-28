@@ -12,6 +12,8 @@ const Shell = scopedShell('packages/common')
 // tsconfig outDir.
 const packageJson = S.file('package.json')
 const tsconfig = S.file('tsconfig.json')
+const buildConfig = S.file('tsconfig.build.json')
+const readme = S.file('README.md')
 const tsupConfig = S.file('tsup.config.ts')
 const typedocConfig = S.file('typedoc.json')
 const vitestConfig = S.file('vitest.config.ts')
@@ -49,12 +51,11 @@ const types = Shell.Build({
 	outDirs: ['dist'],
 })
 
-// The tsc half of build:types. Emits the declarations the manifest's import
-// types condition points at, into the tsconfig outDir.
+// Emit source declarations separately from the bundled types in dist.
 const declarations = Shell.Build({
 	bin: S.NodeModule.Bin('typescript', 'tsc'),
-	args: ['--emitDeclarationOnly', '--declaration'],
-	data: [srcs, deps, tsconfig],
+	args: ['-p', 'tsconfig.build.json', '--emitDeclarationOnly', '--declaration'],
+	data: [srcs, deps, tsconfig, buildConfig],
 	outDirs: ['types'],
 })
 
@@ -85,7 +86,7 @@ const coverageGate = S.Alias(testCoverage)
 // generate:docs.
 const docs = Shell.Build({
 	bin: S.NodeModule.Bin('typedoc'),
-	data: [srcs, deps, typedocConfig, packageJson],
+	data: [srcs, deps, typedocConfig, packageJson, tsconfig, readme],
 	outDirs: ['docs'],
 })
 

@@ -1,6 +1,6 @@
 import { createZevmEngine } from '@tevm/node'
 import { type Chain, createClient, parseAbi, toHex } from 'viem'
-import { foundry } from 'viem/chains'
+import { foundry, mainnet } from 'viem/chains'
 import { afterEach, describe, expect, expectTypeOf, it } from 'vitest'
 import { createMemoryClient } from './createMemoryClient.js'
 import { createTevmTransport } from './createTevmTransport.js'
@@ -118,6 +118,31 @@ describe('native memory client', () => {
 		expect(sim.success).toBe(true)
 		expect(sim.calls[0]?.result).toBe(42n)
 	})
+	it('rejects conflicting chain metadata without taking ownership of a supplied engine', async () => {
+		const conflict = { common: mainnet, chainId: 123 }
+		expect(() => create(conflict)).toThrow('conflicts with common.id')
+		const engine = createZevmEngine({ chainId: 123 })
+		try {
+			expect(() => create({ ...conflict, engine })).toThrow('conflicts with common.id')
+			expect(() => createTevmTransport({ ...conflict, engine })).toThrow('conflicts with common.id')
+			expect(await engine.request({ method: 'eth_chainId' })).toBe('0x7b')
+		} finally {
+			await engine.close()
+		}
+	})
+
+	it('rejects a new hash pin without taking ownership of an existing engine', async () => {
+		const engine = createZevmEngine()
+		const fork = { url: 'https://upstream.example', blockHash: `0x${'ab'.repeat(32)}` }
+		try {
+			expect(() => create({ engine, fork })).toThrow('fork.blockHash')
+			expect(() => createTevmTransport({ engine, fork })).toThrow('fork.blockHash')
+			expect(await engine.request({ method: 'eth_blockNumber' })).toBe('0x0')
+		} finally {
+			await engine.close()
+		}
+	})
+
 	it('supports a supplied engine and standalone viem transport', async () => {
 		const engine = createZevmEngine({ chainId: 31337 })
 		const client = createClient({ transport: createTevmTransport({ engine }) }).extend(tevmViemActions())
@@ -145,6 +170,9 @@ describe('native memory client', () => {
 			expect(await explicit.getChainId()).toBe(1)
 			const common = { ...foundry, id: 1 }
 			expect(create({ ...options(), common }).chain).toBe(common)
+			const matching = create({ ...options(), common, chainId: 1 })
+			expect(matching.chain).toBe(common)
+			expect(await matching.getChainId()).toBe(common.id)
 		},
 	)
 })

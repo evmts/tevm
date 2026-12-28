@@ -28,6 +28,7 @@ import {
 	runPublishPrep,
 	satisfiesRange,
 	validateChangesetLockstep,
+	verifyExternalRegistryAvailability,
 } from './prepare-changeset-publish.mjs'
 import { verifyRegistryIntegrity } from './publish-registry-integrity.mjs'
 
@@ -189,6 +190,48 @@ function createFixtureWorkspace({ viemVersion = '2.58.4' } = {}) {
 		cleanup: () => rmSync(parent, { recursive: true, force: true }),
 	}
 }
+
+describe('registry lookup cache', () => {
+	const rewrites = ['first', 'second'].map((pkgName) => ({
+		pkgName,
+		depName: 'external',
+		from: 'workspace:*',
+		to: '1.0.0',
+		targetVersion: '1.0.0',
+	}))
+
+	it('checks each requested range against one successful lookup', async () => {
+		let requests = 0
+		const errors = await verifyExternalRegistryAvailability([rewrites[0], { ...rewrites[1], to: '2.0.0' }], {
+			fetchImpl: async () => {
+				requests++
+				return Response.json({ versions: { '1.0.0': {} } })
+			},
+		})
+		assert.equal(requests, 1)
+		assert.deepEqual(errors, ['second: external@2.0.0 is not published on npm (available: 1.0.0)'])
+	})
+
+	for (const [label, expected] of [
+		['http', 'registry lookup for external failed with HTTP 503'],
+		['exception', 'registry lookup for external errored (offline)'],
+		['empty', 'external@1.0.0 is not published on npm (available: none)'],
+	]) {
+		it(`preserves the ${label} outcome for every dependent`, async () => {
+			let requests = 0
+			const errors = await verifyExternalRegistryAvailability(rewrites, {
+				fetchImpl: async () => {
+					requests++
+					if (label === 'exception') throw new Error('offline')
+					if (label === 'http') return new Response(null, { status: 503 })
+					return Response.json({ versions: {} })
+				},
+			})
+			assert.equal(requests, 1)
+			assert.deepEqual(errors, [`first: ${expected}`, `second: ${expected}`])
+		})
+	}
+})
 
 describe('helpers', () => {
 	it('parses pnpm-workspace.yaml patterns and excludes negations', () => {
@@ -851,6 +894,39 @@ if (fs.existsSync("fail-publish")) process.exit(42);
 		assert.equal(existsSync(join(fx.repoRoot, 'pnpm-build.log')), false)
 		assert.equal(existsSync(fx.backup), false)
 		assert.equal(readFileSync(fx.manifest, 'utf8'), fx.original)
+	})
+
+	it('allows only a verification rehearsal during a hold and always checks the registry', (t) => {
+		const fx = setup(t, 'exit 99')
+		const hold = join(fx.repoRoot, '.changeset/.publish-hold')
+		writeFileSync(hold, 'unresolved conformance gate')
+		const run = (...args) =>
+			spawnSync('bash', ['scripts/publish-changesets.sh', '--verify-only', ...args], {
+				...fx.options,
+				encoding: 'utf8',
+			})
+		assert.match(run('--tag', 'latest').stderr, /unresolved conformance gate/)
+		const offline = run()
+		assert.equal(offline.status, 1)
+		assert.match(offline.stderr, /registry lookup for @evmts\/zevm errored/)
+		writeFileSync(
+			join(fx.repoRoot, 'bin/node'),
+			`#!/bin/sh
+case "$2" in
+	--apply|--restore|--pack) echo "$2" >> phases ;;
+	--archive-digest) echo verified ;;
+	*) [ "$1" = scripts/verify-published-zevm.mjs ] || exit 99 ;;
+esac
+`,
+		)
+		const result = run()
+		assert.equal(result.status, 0, result.stderr)
+		assert.match(result.stdout, /SHA-256: verified.*Nothing published/)
+		assert.equal(readFileSync(join(fx.repoRoot, 'phases'), 'utf8'), '--apply\n--pack\n--restore\n')
+		assert.equal(readFileSync(hold, 'utf8'), 'unresolved conformance gate')
+		rmSync(hold)
+		assert.equal(run('--tag', 'latest').status, 2)
+		assert.deepEqual(readdirSync(fx.temp), [])
 	})
 
 	it('builds the npm libraries, declarations and public CLI without building private apps', (t) => {

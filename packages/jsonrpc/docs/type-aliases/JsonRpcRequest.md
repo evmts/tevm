@@ -6,11 +6,16 @@
 
 # Type Alias: JsonRpcRequest\<TMethod, TParams\>
 
-> **JsonRpcRequest**\<`TMethod`, `TParams`\> = `object` & `TParams` *extends* readonly \[\] ? `object` : `object`
-
-Defined in: [packages/jsonrpc/src/JsonRpcRequest.ts:4](https://github.com/evmts/tevm/blob/main/packages/jsonrpc/src/JsonRpcRequest.ts#L4)
+> **JsonRpcRequest**\<`TMethod`, `TParams`\> = `object` & (`TParams` *extends* readonly \[\] ? `object` : `object`)
 
 Helper type for creating JSON-RPC request types
+
+## Type Parameters
+
+| Type Parameter |
+| ------ |
+| <a id="type-parameter-tmethod"></a> `TMethod` *extends* `string` |
+| <a id="type-parameter-tparams"></a> `TParams` |
 
 ## Type Declaration
 
@@ -25,10 +30,3 @@ Helper type for creating JSON-RPC request types
 ### method
 
 > `readonly` **method**: `TMethod`
-
-## Type Parameters
-
-| Type Parameter |
-| ------ |
-| `TMethod` *extends* `string` |
-| `TParams` |

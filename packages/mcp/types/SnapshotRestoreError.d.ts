@@ -6,11 +6,9 @@
  * ```js
  * import { SnapshotRestoreError } from '@tevm/mcp'
  *
- * try {
- *   await withSnapshot(client, work)
- * } catch (error) {
- *   if (error instanceof SnapshotRestoreError) throw error
- * }
+ * const cause = new Error('Call failed')
+ * const error = new SnapshotRestoreError('0x2', { reason: 'Snapshot evicted', workError: cause })
+ * if (error.cause !== cause) throw error
  * ```
  */
 export class SnapshotRestoreError extends Error {

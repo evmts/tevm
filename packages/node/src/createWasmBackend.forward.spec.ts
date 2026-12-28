@@ -25,6 +25,52 @@ const withBrowserModule = (module: Record<string, unknown>) => {
 }
 
 describe('createWasmBackend forwarding', () => {
+	it.each([true, false])('verifies a strict fork on a fresh reactor even with constructor support %s', async (fork) => {
+		const hash = `0x${'11'.repeat(32)}`
+		const seen: unknown[] = []
+		const create = vi.fn(async () => ({
+			rpc: (json: string) => {
+				const request = JSON.parse(json)
+				seen.push(request)
+				const result =
+					request.method === 'anvil_reset'
+						? true
+						: {
+								fork: { enabled: true, follow: false, blockHash: hash, blockNumber: '0x2a' },
+							}
+				return JSON.stringify({ jsonrpc: '2.0', id: request.id, result })
+			},
+			close: vi.fn(),
+		}))
+		withBrowserModule({ createWasmBackend: create, wasmBackendCapabilities: { fork } })
+		const backend = await createWasmBackend({ fork: { url: 'https://upstream', blockHash: hash } })
+		expect(create).toHaveBeenCalledExactlyOnceWith({})
+		expect(seen).toEqual([
+			{
+				jsonrpc: '2.0',
+				id: 1,
+				method: 'anvil_reset',
+				params: [{ forking: { jsonRpcUrl: 'https://upstream', blockHash: hash } }],
+			},
+			{ jsonrpc: '2.0', id: 2, method: 'zevm_nodeInfo' },
+		])
+		await backend.close()
+	})
+
+	it('releases legacy Wasm reactors that silently ignore a hash', async () => {
+		const close = vi.fn()
+		const rpc = vi.fn((json: string) => {
+			const { id, method } = JSON.parse(json)
+			const result = method === 'anvil_reset' ? true : { fork: { enabled: true, blockNumber: '0x2a' } }
+			return JSON.stringify({ jsonrpc: '2.0', id, result })
+		})
+		withBrowserModule({ createWasmLightClient: vi.fn(), createWasmBackend: async () => ({ rpc, close }) })
+		const fork = { url: 'https://upstream', blockNumber: 42, blockHash: `0x${'ab'.repeat(32)}` }
+		await expect(createWasmBackend({ fork })).rejects.toMatchObject({ code: -32016 })
+		expect(rpc).toHaveBeenCalledTimes(2)
+		expect(close).toHaveBeenCalledTimes(1)
+	})
+
 	it('forwards only the set options, including fork, fetch, hardfork and postQuantum', async () => {
 		const received: unknown[] = []
 		const inner = { rpc: vi.fn(() => '{"jsonrpc":"2.0","id":1,"result":"0x1"}'), close: vi.fn() }

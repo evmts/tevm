@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createNativeBackend } from './createNativeBackend.js'
+import { createNativeBackend, restoreInvalidRequests } from './createNativeBackend.js'
 import { createZevmEngine } from './createZevmEngine.js'
 import type { NativeNode, NativeNodeConfig, NativeNodeConstructor } from './NativeNode.js'
 
@@ -55,6 +55,20 @@ describe('createNativeBackend', () => {
 		expect(pending).toBeInstanceOf(Promise)
 		expect(JSON.parse((await pending)!).result).toBe('0x7a69')
 		expect(log).toMatchObject({ sync: 0, async: 1 })
+	})
+
+	it('preserves native wire values and only repairs missing invalid responses once', async () => {
+		const backend = createNativeBackend(RealNativeNode, {})
+		try {
+			const batch = '[{},{"jsonrpc":"2.0","id":9007199254740993,"method":"eth_chainId"}]'
+			const response = await backend.rpc(batch)
+			expect(response).toContain('"id":9007199254740993,')
+			expect(JSON.parse(response!)).toHaveLength(2)
+			// A corrected addon already supplies the error. Adapting its result must be a no-op.
+			expect(restoreInvalidRequests(batch, response)).toBe(response)
+		} finally {
+			backend.close()
+		}
 	})
 
 	it('guards NUL bytes on both dispatch paths', async () => {
@@ -126,18 +140,21 @@ describe('createNativeBackend', () => {
 		backend.close()
 	})
 
-	it('preserves full-client path/IO errors without misattributing them to hardfork/postQuantum', () => {
-		const { NativeNode, log } = fakeNativeNode({
-			accepts: (config) => {
-				if ('genesis_alloc_path' in config) throw new Error('failed to open genesis file: ENOENT')
-				return true
-			},
-		})
-		expect(() => createNativeBackend(NativeNode, { genesis_alloc_path: '/nonexistent/genesis.json' })).toThrow(
-			/failed to open genesis file: ENOENT/,
-		)
-		expect(log.configs).toHaveLength(1)
-	})
+	it.each([{}, { hardfork: 'osaka' }, { enable_pq_precompiles: true }])(
+		'preserves the original full-client file error with options %j',
+		(options) => {
+			const failure = new Error('failed to open genesis file: ENOENT')
+			const { NativeNode, log } = fakeNativeNode({
+				accepts: (config) => {
+					if ('genesis_alloc_path' in config) throw failure
+					return true
+				},
+			})
+			const config = { ...options, genesis_alloc_path: '/nonexistent/genesis.json' }
+			expect(() => createNativeBackend(NativeNode, config)).toThrow(failure)
+			expect(log.configs).toEqual([config])
+		},
+	)
 
 	it('drives the real @evmts/zevm addon', async () => {
 		const backend = createNativeBackend(RealNativeNode, { chain_id: 10 })

@@ -23,9 +23,6 @@ export const options = z.object({
 type Props = { args: z.infer<typeof args>; options: z.infer<typeof options> }
 
 const defaultValues: CliActionOptions = {
-	address: '0x0000000000000000000000000000000000000000',
-	bytecode:
-		'0x608060405260043610610057576000357c0100000000000000000000000000000000000000000000000000000000900463ffffffff16806318160ddd1461005c57',
 	rpc: 'http://localhost:8545',
 }
 
@@ -35,10 +32,13 @@ export default function SetCode({ options }: Props) {
 		options,
 		defaultValues,
 		optionDescriptions,
-		createParams: (enhancedOptions: CliActionOptions) => ({
-			address: enhancedOptions['address'] || defaultValues['address'],
-			bytecode: enhancedOptions['bytecode'] || defaultValues['bytecode'],
-		}),
+		createParams: (enhancedOptions: CliActionOptions) => {
+			const address = enhancedOptions['address']
+			if (typeof address !== 'string' || !address.trim()) throw new Error('Address is required (--address)')
+			const bytecode = enhancedOptions['bytecode']
+			if (typeof bytecode !== 'string' || !bytecode.trim()) throw new Error('Bytecode is required (--bytecode)')
+			return { address, bytecode }
+		},
 		executeAction: async (client, params) => {
 			if (!client.setCode) {
 				throw new Error(
