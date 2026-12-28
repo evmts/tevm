@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { execFile, execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { once } from 'node:events'
 import {
 	chmodSync,
 	copyFileSync,
@@ -12,9 +15,11 @@ import {
 	symlinkSync,
 	writeFileSync,
 } from 'node:fs'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
+import { promisify } from 'node:util'
 import { verifyOptionalClosure } from '../verify-published-zevm.mjs'
 import {
 	ARCHIVE_MANIFEST,
@@ -27,6 +32,7 @@ import {
 	verifyStatic,
 	workspacePackages,
 	YARN_VERSION,
+	yarnConsumerConfig,
 } from './verify-publish-smoke.mjs'
 
 function fixture(t) {
@@ -235,6 +241,57 @@ test('consumes the same tarballs through strict Yarn Plug-n-Play and rejects an 
 		() => verifyPack(root, workspacePackages(root), root),
 		/Yarn Plug'n'Play consumer runtime smoke-tevm\.cjs: [\s\S]*@tevm\/memory-client/,
 	)
+})
+
+test('the Yarn consumer installs an engine and platform package published a moment ago', {
+	skip: skipYarnPnp,
+}, async (t) => {
+	const dir = archiveDir(t)
+	const packages = new Map()
+	const server = createServer((request, response) => {
+		const [name, tarball] = decodeURIComponent(request.url.slice(1)).split('/-/')
+		const pkg = packages.get(name)
+		if (!pkg) return response.writeHead(404).end()
+		if (tarball) return response.end(pkg.bytes)
+		const { manifest, bytes, time } = pkg
+		const integrity = `sha512-${createHash('sha512').update(bytes).digest('base64')}`
+		const dist = { tarball: `${url}/${name}/-/package.tgz`, integrity }
+		response.end(
+			JSON.stringify({ name, 'dist-tags': {}, versions: { '9.9.9': { ...manifest, dist } }, time: { '9.9.9': time } }),
+		)
+	})
+	server.listen(0, '127.0.0.1')
+	await once(server, 'listening')
+	t.after(() => server.close())
+	const url = `http://127.0.0.1:${server.address().port}`
+	for (const [name, dependencies] of [
+		['@evmts/zevm', { '@evmts/zevm-linux-x64-gnu': '9.9.9' }],
+		['@evmts/zevm-linux-x64-gnu', {}],
+		['unrelated', {}],
+	]) {
+		const manifest = { name, version: '9.9.9', dependencies }
+		mkdirSync(join(dir, 'package'), { recursive: true })
+		writeFileSync(join(dir, 'package/package.json'), JSON.stringify(manifest))
+		execFileSync('tar', ['-czf', 'package.tgz', 'package'], { cwd: dir })
+		packages.set(name, { manifest, bytes: readFileSync(join(dir, 'package.tgz')), time: new Date().toISOString() })
+	}
+	const install = (dependency) => {
+		const cwd = join(dir, dependency.replace('/', '-'))
+		mkdirSync(cwd)
+		writeFileSync(join(cwd, 'yarn.lock'), '')
+		writeFileSync(join(cwd, 'package.json'), JSON.stringify({ private: true, dependencies: { [dependency]: '9.9.9' } }))
+		writeFileSync(
+			join(cwd, '.yarnrc.yml'),
+			`${yarnConsumerConfig}npmRegistryServer: ${url}\nunsafeHttpWhitelist: [127.0.0.1]\n`,
+		)
+		return promisify(execFile)('corepack', [`yarn@${YARN_VERSION}`, 'install'], {
+			cwd,
+			env: { ...process.env, COREPACK_ENABLE_DOWNLOAD_PROMPT: '0' },
+		})
+	}
+	await install('@evmts/zevm')
+	// The exemption stays narrow: any other new package is still refused.
+	await assert.rejects(install('unrelated'), ({ stdout }) => /unrelated@npm:9\.9\.9: .*quarantined/.test(stdout))
 })
 
 test('checks the Corepack Yarn release before running any consumer command', () => {

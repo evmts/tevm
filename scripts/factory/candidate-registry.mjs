@@ -5,6 +5,12 @@ import { createReadStream, readdirSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 
+/**
+ * Packages exempt from Yarn's default one-day quarantine. A release publishes these together,
+ * so the gate has to install them minutes after they appear.
+ */
+export const releasedTogether = ['@tevm/*', '@evmts/zevm', '@evmts/zevm-*']
+
 // Only @tevm is served locally. viem, ZEVM and its platform binaries must
 // resolve from the public registry, exactly as they would after publication.
 export async function candidateRegistry(directory) {

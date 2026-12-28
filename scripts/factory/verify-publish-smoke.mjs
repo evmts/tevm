@@ -20,6 +20,7 @@ import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
 // The two release guards import each other. Neither calls the other while loading.
 import { parseSemver, satisfiesRange } from '../prepare-changeset-publish.mjs'
+import { releasedTogether } from './candidate-registry.mjs'
 import { repositoryRoot } from './lib.mjs'
 
 /** @typedef {{ dir: string, manifest: Record<string, any> }} SmokePackage */
@@ -817,26 +818,27 @@ function npmConsumer(dir, manifest) {
 	)
 }
 
+/** Strict Plug'n'Play settings for the Yarn consumer. */
+export const yarnConsumerConfig = [
+	'nodeLinker: pnp',
+	'pnpMode: strict',
+	'pnpFallbackMode: none',
+	'enableGlobalCache: false',
+	'cacheFolder: ./.yarn/cache',
+	'enableScripts: false',
+	'enableTelemetry: false',
+	'enableImmutableInstalls: false',
+	`npmPreapprovedPackages: ${JSON.stringify(releasedTogether)}`,
+	'',
+].join('\n')
+
 /** Install the candidates with strict Yarn Plug'n'Play and run every smoke in its own process. */
 function yarnConsumer(dir, manifest) {
 	mkdirSync(dir)
 	writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest))
 	// An own lockfile makes this directory the project root, whatever surrounds it.
 	writeFileSync(join(dir, 'yarn.lock'), '')
-	writeFileSync(
-		join(dir, '.yarnrc.yml'),
-		[
-			'nodeLinker: pnp',
-			'pnpMode: strict',
-			'pnpFallbackMode: none',
-			'enableGlobalCache: false',
-			'cacheFolder: ./.yarn/cache',
-			'enableScripts: false',
-			'enableTelemetry: false',
-			'enableImmutableInstalls: false',
-			'',
-		].join('\n'),
-	)
+	writeFileSync(join(dir, '.yarnrc.yml'), yarnConsumerConfig)
 	const yarn = pinnedYarn(dir)
 	yarn(['install'], "install isolated Yarn Plug'n'Play consumer")
 	const { runtime, types } = writeSmokes(dir)

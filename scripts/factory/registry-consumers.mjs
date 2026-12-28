@@ -4,7 +4,7 @@ import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from '
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
-import { candidateRegistry } from './candidate-registry.mjs'
+import { candidateRegistry, releasedTogether } from './candidate-registry.mjs'
 import { verifyHosts } from './consumer-hosts.mjs'
 import { knownDiagnostics, verifyVersions, versions } from './consumer-versions.mjs'
 import { checkDeployoor } from './deployoor-consumer.mjs'
@@ -108,7 +108,7 @@ async function check(kind, manager) {
 				JSON.stringify({
 					npmScopes: { tevm: { npmRegistryServer: registry.url } },
 					unsafeHttpWhitelist: ['127.0.0.1'],
-					npmPreapprovedPackages: ['@tevm/*'],
+					npmPreapprovedPackages: releasedTogether,
 				}),
 			)
 		} else if (kind === 'voltaire') {
