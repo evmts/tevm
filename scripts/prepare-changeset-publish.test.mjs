@@ -164,7 +164,7 @@ function createFixtureWorkspace({ viemVersion = '2.58.4' } = {}) {
 	})
 	writeJson(join(repoRoot, 'tevm', 'jsr.json'), {
 		name: '@tevm/tevm',
-		imports: { '@tevm/node': 'npm:@tevm/node@^1.0.0-rc.154', viem: 'npm:viem@^2.58.4' },
+		imports: { '@tevm/node': 'npm:@tevm/node@1.0.0-rc.154', viem: 'npm:viem@^2.58.4' },
 		version: '1.0.0-rc.154',
 		exports: { '.': './index.js' },
 	})
@@ -351,13 +351,17 @@ describe('publish preflight & lifecycle', () => {
 		t.after(fx.cleanup)
 		const file = join(fx.repoRoot, 'packages/actions/package.json')
 		const original = JSON.parse(readFileSync(file, 'utf8'))
+		original.optionalDependencies = { '@tevm/common': 'workspace:~' }
+		original.peerDependencies['@tevm/node'] = 'workspace:^'
 		original.devDependencies = { '@tevm/node': 'workspace:*', '@tevm/common': 'workspace:~' }
 		writeJson(file, original)
 		const bytes = readFileSync(file, 'utf8')
 		const prep = await runPublishPrep({ repoRoot: fx.repoRoot, mode: 'apply', ordered: true })
 		assert.deepEqual(prep.errors, [])
 		const packed = JSON.parse(readFileSync(file, 'utf8'))
-		assert.deepEqual(packed.dependencies, { '@tevm/errors': '^1.0.0-rc.154' })
+		assert.deepEqual(packed.dependencies, { '@tevm/errors': '1.0.0-rc.154' })
+		assert.deepEqual(packed.optionalDependencies, { '@tevm/common': '1.0.0-rc.154' })
+		assert.equal(packed.peerDependencies['@tevm/node'], '^1.0.0-rc.154')
 		assert.deepEqual(Object.entries(packed.devDependencies), [
 			['@tevm/node', '1.0.0-rc.154'],
 			['@tevm/common', '~1.0.0-rc.154'],
@@ -369,6 +373,12 @@ describe('publish preflight & lifecycle', () => {
 			for (const path of ['packages/actions', 'packages/common', 'packages/errors', 'packages/node', 'tevm']) {
 				const archive = join(output, `${path.replaceAll('/', '-')}.tgz`)
 				execFileSync('pnpm', ['pack', '--json', '--out', archive], { cwd: join(fx.repoRoot, path) })
+				const manifest = JSON.parse(execFileSync('tar', ['-xOf', archive, 'package/package.json']))
+				if (path === 'tevm') assert.equal(manifest.dependencies['@tevm/node'], '1.0.0-rc.154')
+				if (path === 'packages/actions') {
+					assert.equal(manifest.dependencies['@tevm/errors'], '1.0.0-rc.154')
+					assert.equal(manifest.optionalDependencies['@tevm/common'], '1.0.0-rc.154')
+				}
 				digests.push(createHash('sha512').update(readFileSync(archive)).digest('hex'))
 			}
 			return digests
@@ -407,7 +417,7 @@ describe('publish preflight & lifecycle', () => {
 		])
 		assert.deepEqual(JSON.parse(readFileSync(path)), {
 			...jsr,
-			imports: { other: 'npm:other@2', '@tevm/node': 'npm:@tevm/node@^1.0.0-rc.154', viem: 'npm:viem@^2.58.4' },
+			imports: { other: 'npm:other@2', '@tevm/node': 'npm:@tevm/node@1.0.0-rc.154', viem: 'npm:viem@^2.58.4' },
 		})
 	})
 
