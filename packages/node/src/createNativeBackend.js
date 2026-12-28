@@ -117,7 +117,7 @@ const construct = (NativeNode, config) => {
 		}
 		const message = hasExecution
 			? 'The installed `@evmts/zevm` native addon rejected the requested `hardfork` or `postQuantum` configuration. If using a release that lacks these options, such as 0.1.0, upgrade `@evmts/zevm` to a release that supports them or omit the options.'
-			: 'The installed `@evmts/zevm` native addon rejected the requested full-client storage or Engine API configuration. Upgrade `@evmts/zevm` to >= 0.2.0 or verify the configured paths and options.'
+			: 'The installed `@evmts/zevm` native addon rejected the requested full-client storage or Engine API configuration. Upgrade `@evmts/zevm` to >= 0.3.0 or verify the configured paths and options.'
 		throw new Error(message, { cause })
 	}
 }
