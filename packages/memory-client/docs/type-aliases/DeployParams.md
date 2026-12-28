@@ -6,9 +6,7 @@
 
 # Type Alias: DeployParams
 
-> **DeployParams** = `Omit`\<[`CallParams`](CallParams.md), `"to"` \| `"data"`\> & `object`
-
-Defined in: packages/actions/dist/index.d.ts:54
+> **DeployParams** = `Omit`\<[`CallParams`](CallParams.md), `"to"` \| `"data"` \| `"code"`\> & `object`
 
 ## Type Declaration
 

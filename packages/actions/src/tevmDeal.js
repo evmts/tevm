@@ -13,6 +13,7 @@ import { withStorageRollback } from './withStorageRollback.js'
  */
 /**
  * Set an ERC-20 balance without updating total supply. Prove its full word with call overrides.
+ * Packed balances are unsupported even with an explicit slot.
  * If the backend rejects overrides, snapshot probing requires exclusive use of the client and node
  * throughout `tevmDeal`. Serialize writes to the affected slot through verification.
  * @overload

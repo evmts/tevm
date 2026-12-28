@@ -21,45 +21,33 @@ type JsonAbi<TAbi extends Abi | readonly string[]> = TAbi extends readonly strin
  * @example
  * Creating and using a Contract instance:
  * ```typescript
- * import { createContract } from 'tevm/contract'
+ * import { createContract } from '@tevm/contract'
  *
- * const MyContract = createContract({
- *   name: 'MyToken',
+ * const token = createContract({
+ *   name: 'Token',
  *   humanReadableAbi: [
  *     'function balanceOf(address account) view returns (uint256)',
  *     'function transfer(address to, uint256 amount) returns (bool)',
- *     'event Transfer(address indexed from, address indexed to, uint256 value)'
- *   ],
- *   address: '0x1234567890123456789012345678901234567890'
+ *     'event Transfer(address indexed from, address indexed to, uint256 value)',
+ *   ] as const,
+ *   address: '0x2222222222222222222222222222222222222222',
  * })
  *
- * // Read contract state
- * const balanceAction = MyContract.read.balanceOf('0xabcdef...')
- * const balance = await tevm.contract(balanceAction)
- *
- * // Write to contract
- * const transferAction = MyContract.write.transfer('0xfedcba...', 1000n)
- * const result = await tevm.contract(transferAction)
- *
- * // Create event filter
- * const transferFilter = MyContract.events.Transfer({ fromBlock: 'latest' })
- * const logs = await tevm.eth.getLogs(transferFilter)
+ * const account = '0x1111111111111111111111111111111111111111'
+ * const balance = token.read.balanceOf(account)
+ * const transfer = token.write.transfer(account, 1000n)
+ * const filter = token.events.Transfer({ args: { from: account } })
  * ```
  *
  * @example
- * Using with other libraries:
+ * Encode a call to a deployed contract with viem:
  * ```typescript
- * import { createPublicClient, http } from 'viem'
- * import { mainnet } from 'viem/chains'
+ * import { ERC20 } from '@tevm/contract'
+ * import { encodeFunctionData } from 'viem'
  *
- * const client = createPublicClient({
- *   chain: mainnet,
- *   transport: http()
- * })
- *
- * const balance = await client.readContract(
- *   MyContract.read.balanceOf('0xabcdef...')
- * )
+ * const token = ERC20.withAddress('0x2222222222222222222222222222222222222222')
+ * const action = token.read.balanceOf('0x1111111111111111111111111111111111111111')
+ * const request = { to: action.to, data: encodeFunctionData(action) }
  * ```
  */
 export type Contract<
@@ -72,7 +60,8 @@ export type Contract<
 > = {
 	/**
 	 * The configured address of the contract. If not set, it will be undefined.
-	 * Use the `withAddress` method to set or change the address.
+	 * Use `withAddress` to set or change it. The runtime value is checksummed,
+	 * so its casing may differ from the supplied address literal.
 	 */
 	address: TAddress
 
@@ -80,14 +69,15 @@ export type Contract<
 	 * The JSON ABI of the contract.
 	 * @example
 	 * ```typescript
-	 * console.log(MyContract.abi)
-	 * // [{name: 'balanceOf', inputs: [...], outputs: [...], ...}]
+	 * import { ERC20 } from '@tevm/contract'
+	 *
+	 * const abi = ERC20.abi
 	 * ```
 	 */
 	abi: JsonAbi<TAbi>
 
 	/**
-	 * The runtime bytecode of the contract, encoded with constructor arguments.
+	 * The creation bytecode encoded with constructor arguments for a deployless call.
 	 */
 	code: TCode
 
@@ -105,8 +95,9 @@ export type Contract<
 	 * The human-readable ABI of the contract.
 	 * @example
 	 * ```typescript
-	 * console.log(MyContract.humanReadableAbi)
-	 * // ['function balanceOf(address): uint256', ...]
+	 * import { ERC20 } from '@tevm/contract'
+	 *
+	 * const signatures = ERC20.humanReadableAbi
 	 * ```
 	 */
 	humanReadableAbi: HumanReadableAbi<TAbi>
@@ -120,8 +111,10 @@ export type Contract<
 	 * Action creators for events. Used to create event filters in a type-safe way.
 	 * @example
 	 * ```typescript
-	 * const transferFilter = MyContract.events.Transfer({ from: '0x1234...' })
-	 * const logs = await tevm.eth.getLogs(transferFilter)
+	 * import { ERC20 } from '@tevm/contract'
+	 *
+	 * const token = ERC20.withAddress('0x2222222222222222222222222222222222222222')
+	 * const filter = token.events.Transfer({ args: { from: '0x1111111111111111111111111111111111111111' } })
 	 * ```
 	 */
 	events: EventActionCreator<TAbi, TBytecode, TDeployedBytecode, TAddress>
@@ -130,8 +123,10 @@ export type Contract<
 	 * Action creators for contract view and pure functions.
 	 * @example
 	 * ```typescript
-	 * const balanceAction = MyContract.read.balanceOf('0x1234...')
-	 * const balance = await tevm.contract(balanceAction)
+	 * import { ERC20 } from '@tevm/contract'
+	 *
+	 * const token = ERC20.withAddress('0x2222222222222222222222222222222222222222')
+	 * const balance = token.read.balanceOf('0x1111111111111111111111111111111111111111')
 	 * ```
 	 */
 	read: ReadActionCreator<HumanReadableAbi<TAbi>, TAddress, TCode>
@@ -140,8 +135,10 @@ export type Contract<
 	 * Action creators for contract payable and nonpayable functions.
 	 * @example
 	 * ```typescript
-	 * const transferAction = MyContract.write.transfer('0x5678...', 1000n)
-	 * const result = await tevm.contract(transferAction)
+	 * import { ERC20 } from '@tevm/contract'
+	 *
+	 * const token = ERC20.withAddress('0x2222222222222222222222222222222222222222')
+	 * const transfer = token.write.transfer('0x1111111111111111111111111111111111111111', 1000n)
 	 * ```
 	 */
 	write: WriteActionCreator<HumanReadableAbi<TAbi>, TAddress, TCode>
@@ -150,8 +147,9 @@ export type Contract<
 	 * Action creator for deploying the contract.
 	 * @example
 	 * ```typescript
-	 * const deployAction = MyContract.deploy('Constructor', 'Args')
-	 * const deployedContract = await tevm.contract(deployAction)
+	 * import { SimpleContract } from '@tevm/contract'
+	 *
+	 * const deployment = SimpleContract.deploy(42n)
 	 * ```
 	 */
 	deploy: (
@@ -168,7 +166,9 @@ export type Contract<
 	 * it does not modify the existing contract.
 	 * @example
 	 * ```typescript
-	 * const MyContractWithAddress = MyContract.withAddress('0x1234...')
+	 * import { ERC20 } from '@tevm/contract'
+	 *
+	 * const token = ERC20.withAddress('0x2222222222222222222222222222222222222222')
 	 * ```
 	 */
 	withAddress: <TNewAddress extends Address>(
@@ -176,30 +176,19 @@ export type Contract<
 	) => Contract<TName, TAbi, TNewAddress, TBytecode, TDeployedBytecode, TCode>
 
 	/**
-	 * Updates the bytecode of the contract.
-	 * Returns a new contract instance with the updated code.
+	 * Returns a new contract with encoded creation bytecode for deployless calls.
+	 * Start with an unbound contract. A viem call cannot combine `code` and `to`.
+	 * Pass the request below to a viem public client's `call` method.
 	 * @param {Hex} encodedBytecode - The encoded bytecode of the contract
 	 * @returns {Contract} A new contract instance with updated code
 	 * @example
 	 * ```typescript
-	 * import { createPublicClient, http } from 'viem'
-	 * import { mainnet } from 'viem/chains'
+	 * import { SimpleContract } from '@tevm/contract'
+	 * import { encodeDeployData, encodeFunctionData } from 'viem'
 	 *
-	 * const client = createPublicClient({
-	 *   chain: mainnet,
-	 *   transport: http()
-	 * })
-	 *
-	 * const ADDRESS = '0x6B175474E89094C44Da98b954EedeAC495271d0F'
-	 * const UpdatedContract = Contract.withCode('0x60806040...')
-	 * const {data, abi, code, args} = UpdatedContract.read.balanceOf('0x1234567890123456789012345678901234567890')
-	 * const balance = await client.call({
-	 *   to: ADDRESS,
-	 *   data,
-	 *   abi,
-	 *   code,
-	 *   args
-	 * })
+	 * const code = encodeDeployData(SimpleContract.deploy(42n))
+	 * const action = SimpleContract.withCode(code).read.get()
+	 * const request = { code: action.code, data: encodeFunctionData(action) }
 	 * ```
 	 */
 	withCode: (encodedBytecode: Hex) => Contract<TName, TAbi, TAddress, TBytecode, TDeployedBytecode, Hex>

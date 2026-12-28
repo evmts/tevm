@@ -81,6 +81,24 @@ describe('multi-file and Foundry project compilation', () => {
 		}
 	})
 
+	it('chooses the first deployable primary contract without changing explicit selection', () => {
+		const source = `${pragma}interface IToken {} abstract contract A {} contract Z {} contract Token {}`
+		expect(compileSolidity({ source }).contractName).toBe('Token')
+		expect(compileSolidity({ source, contractName: 'Z' }).contractName).toBe('Z')
+		expect(() => compileSolidity({ source, contractName: 'IToken' })).toThrow(/has no deployable bytecode/)
+		expect(() => compileSolidity({ source: 'interface IToken {}' })).toThrow(/has no deployable bytecode/)
+	})
+
+	it('skips contracts requiring unresolved library addresses during automatic selection', () => {
+		const source = `${pragma}
+			library X { function get() external pure returns (uint256) { return 1; } }
+			contract A { function read() external pure returns (uint256) { return X.get(); } }
+			contract B {}
+		`
+		expect(compileSolidity({ source }).contractName).toBe('B')
+		expect(() => compileSolidity({ source, contractName: 'A' })).toThrow(/requires external library linking/)
+	})
+
 	it('compiles multi-file sources with relative imports and qualified contract names', () => {
 		const sources = {
 			'src/Token.sol': `${pragma}import "./lib/Owned.sol";\ncontract Token is Owned { uint256 public supply = 5; }\n`,

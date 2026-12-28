@@ -1,5 +1,5 @@
 import { createZevmEngine, type EngineRequest, type JsonValue, type ZevmEngine } from '@tevm/node'
-import { type Address, getAddress, type Hex, parseAbi, toHex } from 'viem'
+import { type Address, getAddress, type Hex, pad, parseAbi, toHex } from 'viem'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { bytecode } from '../fixtures/tokens.js'
 import type { RpcClient, SimulateParams } from './index.js'
@@ -25,7 +25,10 @@ let token: Address
 
 beforeEach(async () => {
 	engine = createZevmEngine()
-	;[owner, spender] = ((await engine.request({ method: 'eth_accounts' })) as Address[]).map((a) => getAddress(a))
+	const [first, second] = (await engine.request({ method: 'eth_accounts' })) as Address[]
+	if (!first || !second) throw new Error('Expected two accounts for simulation')
+	owner = getAddress(first)
+	spender = getAddress(second)
 	token = getAddress((await tevmDeploy(engine, { bytecode: bytecode.Token0 })).createdAddress as Address)
 })
 afterEach(async () => {
@@ -82,6 +85,20 @@ describe.each([
 		const result = await tevmSimulate(client(), { calls: [{ to: recipient, value: 5n }] })
 		expect(result.assetChanges).toEqual([{ type: 'native', from: owner, to: recipient, amount: 5n }])
 		expect(await engine.request({ method: 'eth_getBalance', params: [recipient, 'latest'] })).toBe('0x0')
+	})
+
+	it('keeps every call result when return data does not match the ABI outputs', async () => {
+		const result = await tevmSimulate(client(), {
+			calls: [
+				{ from: owner, to: recipient, abi, functionName: 'approve', args: [spender, 40n] },
+				{ from: owner, to: token, abi, functionName: 'transfer', args: [recipient, 25n] },
+			],
+		})
+		expect(result.success).toBe(true)
+		expect(result.calls[0]).toMatchObject({ success: true, returnData: '0x' })
+		expect(result.calls[0]).not.toHaveProperty('result')
+		expect(result.calls[1]!.result).toBe(true)
+		expect(result.assetChanges).toEqual([{ type: 'erc20', token, from: owner, to: recipient, amount: 25n }])
 	})
 
 	it('decodes Error(string), Panic(uint256) and custom ABI errors', async () => {
@@ -144,7 +161,8 @@ describe('tevmSimulate tracing', () => {
 		const calls = [...approveThenTransferFrom(), { from: owner, to: outsider }, { from: owner, to: outsider }]
 		const stateOverride = { [outsider]: { code: '0x4360005260206000f3' } }
 		const result = await tevmSimulate(client, { calls, stateOverride, trace: true })
-		expect(result).toEqual(await tevmSimulate(client, { calls, stateOverride, trace: false }))
+		const untraced = await tevmSimulate(client, { calls, stateOverride, trace: false })
+		expect(result).toEqual({ ...untraced, executionId: result.executionId })
 		expect(result.calls.slice(0, 3).map((call) => call.result)).toEqual([true, true, 15n])
 		expect(BigInt(result.calls[3]!.returnData)).toBe(BigInt(before.block as Hex) + 1n)
 		expect(result.calls[4]!.returnData).toBe(result.calls[3]!.returnData)
@@ -152,13 +170,18 @@ describe('tevmSimulate tracing', () => {
 		expect(await chainState()).toEqual(before)
 	})
 
-	it('wires traces for each call in the exclusive snapshot fallback', async () => {
+	it('labels separate replays for each call in the exclusive snapshot fallback', async () => {
 		const { client, seen } = tracing({ eth_simulateV1: methodNotFound })
 		const before = await chainState()
-		const result = await tevmSimulate(client, { calls: approveThenTransferFrom() })
+		const result = await tevmSimulate(client, { trace: 'replay', calls: approveThenTransferFrom() })
 		expect(result.calls.map((call) => call.result)).toEqual([true, true, 15n])
-		expect(result.stateDiff).toEqual([prestate, prestate, prestate])
-		expect(result.callTrace).toEqual([2, 4, 6].map((tracer) => ({ type: 'CALL', calls: [], tracer })))
+		expect([result.stateDiff, result.callTrace]).toEqual([null, null])
+		expect(result.calls.map((call) => call.inspection)).toMatchObject(
+			[2, 4, 6].map(() => ({ source: 'replay', executionId: null, stateDiff: prestate })),
+		)
+		expect(result.calls.map((call) => call.inspection)).toMatchObject(
+			[2, 4, 6].map((tracer) => ({ callTrace: { type: 'CALL', calls: [], tracer } })),
+		)
 		expect(seen).toEqual([
 			'prestateTracer',
 			'callTracer',
@@ -170,10 +193,18 @@ describe('tevmSimulate tracing', () => {
 		expect(await chainState()).toEqual(before)
 	})
 
-	it('attaches traces to a single eth_simulateV1 call', async () => {
+	it('separates explicit replays from a single eth_simulateV1 call', async () => {
 		const { client } = tracing()
-		const result = await tevmSimulate(client, { calls: [{ to: token, abi, functionName: 'inverse', args: [1n] }] })
-		expect(result.calls[0]).toMatchObject({ result: 1n, stateDiff: prestate, callTrace: { type: 'CALL' } })
+		const result = await tevmSimulate(client, {
+			trace: 'replay',
+			calls: [{ to: token, abi, functionName: 'inverse', args: [1n] }],
+		})
+		expect(result.calls[0]).toMatchObject({
+			result: 1n,
+			stateDiff: null,
+			callTrace: null,
+			inspection: { source: 'replay', executionId: null, stateDiff: prestate, callTrace: { type: 'CALL' } },
+		})
 	})
 
 	it('reports each trace independently and traces with normalized parameters', async () => {
@@ -186,6 +217,7 @@ describe('tevmSimulate tracing', () => {
 		})
 		const calls = [{ from: owner, to: recipient, data: '0x' as const }]
 		const result = await tevmSimulate(client, {
+			trace: 'replay',
 			calls,
 			stateOverride: { [recipient]: { stateDiff: { '0x0': '0x1' } } },
 		})
@@ -195,7 +227,7 @@ describe('tevmSimulate tracing', () => {
 			[calls[0], 'latest', { tracer: 'callTracer', stateOverrides }],
 		])
 		expect(result.stateDiff).toBeNull()
-		expect(result.callTrace).toEqual([{ type: 'CALL' }])
+		expect(result.calls[0]?.inspection).toMatchObject({ stateDiff: null, callTrace: { type: 'CALL' } })
 	})
 
 	it.each([null, { structLogs: [] }])(
@@ -207,9 +239,9 @@ describe('tevmSimulate tracing', () => {
 						? unavailable
 						: { type: 'CALL' },
 			})
-			const result = await tevmSimulate(client, { calls: [{ to: recipient }] })
+			const result = await tevmSimulate(client, { trace: 'replay', calls: [{ to: recipient }] })
 			expect(result.stateDiff).toBeNull()
-			expect(result.callTrace).toEqual([{ type: 'CALL' }])
+			expect(result.calls[0]?.inspection).toMatchObject({ stateDiff: null, callTrace: { type: 'CALL' } })
 		},
 	)
 
@@ -220,13 +252,14 @@ describe('tevmSimulate tracing', () => {
 				throw new Error('Tracer unavailable')
 			},
 		})
-		const result = await tevmSimulate(client, { calls: [{ to: recipient }] })
-		expect(result.stateDiff).toEqual([prestate])
+		const result = await tevmSimulate(client, { trace: 'replay', calls: [{ to: recipient }] })
+		expect(result.calls[0]?.inspection).toMatchObject({ stateDiff: prestate, callTrace: null })
+		expect(result.stateDiff).toBeNull()
 		expect(result.callTrace).toBeNull()
 	})
 
 	it('degrades to null traces when unsupported and skips tracing when disabled', async () => {
-		const withoutTracer = intercept({ debug_traceCall: methodNotFound })
+		const withoutTracer = intercept({ eth_simulateV1: async () => [{ calls: [{ status: '0x1', gasUsed: '0x5208' }] }] })
 		const degraded = await tevmSimulate(withoutTracer, { calls: [{ to: recipient }] })
 		expect([degraded.stateDiff, degraded.calls[0]!.callTrace]).toEqual([null, null])
 		const traced = await tevmSimulate(engine, { calls: [{ to: recipient }] })
@@ -243,7 +276,8 @@ describe('tevmSimulate tracing', () => {
 
 	it('ignores backends that answer tracer requests with struct logs', async () => {
 		const client = intercept({ debug_traceCall: async () => ({ structLogs: [] }) })
-		expect((await tevmSimulate(client, { calls: [{ to: recipient }] })).stateDiff).toBeNull()
+		const replay = await tevmSimulate(client, { trace: 'replay', calls: [{ to: recipient }] })
+		expect(replay.calls[0]?.inspection).toMatchObject({ stateDiff: null, callTrace: null })
 	})
 })
 
@@ -271,7 +305,9 @@ describe('tevmSimulate edge cases', () => {
 				return null
 			},
 		})
-		await expect(tevmSimulate(client, { calls: [{ to: recipient }], blockTag: '0x00' })).resolves.toMatchObject({
+		await expect(
+			tevmSimulate(client, { trace: 'replay', calls: [{ to: recipient }], blockTag: '0x00' }),
+		).resolves.toMatchObject({
 			success: true,
 		})
 		expect(tags).toEqual(['0x0', '0x0', '0x0'])
@@ -337,6 +373,116 @@ describe('tevmSimulate edge cases', () => {
 	it('reports a real EVM halt as a V1 call result', async () => {
 		const result = await tevmSimulate(engine, { calls: [{ to: token, gas: 21_001n }] })
 		expect(result.calls[0]).toMatchObject({ success: false, gasUsed: 21_001n, error: { message: 'out of gas' } })
+	})
+
+	it.each(['return data out of bounds', 'contract creation code storage out of gas'])(
+		'reports the EVM halt "%s" as a failed V1 call',
+		async (message) => {
+			const error = { code: -32015, message }
+			const client = intercept({ eth_simulateV1: async () => [{ calls: [{ status: '0x0', gasUsed: '0x0', error }] }] })
+			const result = await tevmSimulate(client, { calls: [{ to: recipient }], trace: false })
+			expect(result.calls[0]).toMatchObject({ success: false, gasUsed: 0n, error: { message, data: '0x' } })
+		},
+	)
+
+	it('reports synthetic native transfer logs only as asset changes', async () => {
+		const transfer = {
+			address: `0x${'ee'.repeat(20)}`,
+			topics: ['0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef', pad(owner), pad(recipient)],
+			data: toHex(5n, { size: 32 }),
+		}
+		const event = { address: token, topics: [toHex(1n, { size: 32 })], data: '0x' }
+		const logs = [transfer, event]
+		const client = intercept({
+			eth_simulateV1: async () => [{ calls: [{ status: '0x1', gasUsed: '0x5208', returnData: '0x', logs }] }],
+		})
+		const result = await tevmSimulate(client, { calls: [{ from: owner, to: recipient }], trace: false })
+		expect(result.calls[0]!.logs).toEqual([event])
+		expect(result.calls[0]!.rawLogs).toEqual(logs)
+		expect(result.assetChanges).toEqual([{ type: 'native', from: owner, to: recipient, amount: 5n }])
+	})
+
+	it('preserves EIP-7708 transfers in logs without double counting native value', async () => {
+		const transfer = {
+			address: '0xfffffffffffffffffffffffffffffffffffffffe',
+			topics: ['0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef', pad(owner), pad(recipient)],
+			data: toHex(5n, { size: 32 }),
+		}
+		const client = intercept({
+			eth_simulateV1: async () => [{ calls: [{ status: '0x1', gasUsed: '0x5208', logs: [transfer] }] }],
+		})
+		const result = await tevmSimulate(client, { calls: [{ from: owner, to: recipient, value: 5n }] })
+		expect(result.calls[0]?.logs).toEqual([transfer])
+		expect(result.assetChanges).toEqual([{ type: 'native', from: owner, to: recipient, amount: 5n }])
+	})
+
+	it('keeps V1 events with additional topics at the native pseudo-address', async () => {
+		const address = getAddress('0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee')
+		const event = {
+			address,
+			topics: [
+				'0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef',
+				pad(owner),
+				pad(recipient),
+				toHex(8n, { size: 32 }),
+			],
+			data: toHex(5n, { size: 32 }),
+		}
+		const client = intercept({
+			eth_simulateV1: async () => [{ calls: [{ status: '0x1', gasUsed: '0x5208', returnData: '0x', logs: [event] }] }],
+		})
+		const result = await tevmSimulate(client, { calls: [{ from: owner, to: recipient }], trace: false })
+		expect(result.calls[0]!.logs).toEqual([event])
+		expect(result.calls[0]!.rawLogs).toBeUndefined()
+		expect(result.assetChanges).not.toContainEqual(expect.objectContaining({ type: 'native' }))
+	})
+
+	it.each([1, 2])('preserves V1 logs with non-address data in topic %i', async (index) => {
+		const topics = ['0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef', pad(owner), pad(recipient)]
+		topics[index] = toHex(1n << 160n, { size: 32 })
+		const event = { address: `0x${'ee'.repeat(20)}`, topics, data: toHex(5n, { size: 32 }) }
+		const client = intercept({
+			eth_simulateV1: async () => [{ calls: [{ status: '0x1', gasUsed: '0x5208', returnData: '0x', logs: [event] }] }],
+		})
+		const result = await tevmSimulate(client, { calls: [{ from: owner, to: recipient }], trace: false })
+		expect(result.calls[0]!.logs).toEqual([event])
+		expect(result.assetChanges).toEqual([])
+	})
+
+	it('keeps real receipt events even at the V1 pseudo-address', async () => {
+		const address = getAddress('0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee')
+		const event = {
+			address,
+			topics: ['0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef', pad(owner), pad(recipient)],
+			data: toHex(5n, { size: 32 }),
+		}
+		const client = intercept({
+			eth_simulateV1: methodNotFound,
+			eth_getTransactionReceipt: async () => ({ status: '0x1', gasUsed: '0x5208', logs: [event] }),
+		})
+		const result = await tevmSimulate(client, { calls: [{ from: owner, to: recipient }], trace: false })
+		expect(result.calls[0]!.logs).toEqual([event])
+		expect(result.assetChanges).toEqual([{ type: 'erc20', token: address, from: owner, to: recipient, amount: 5n }])
+	})
+
+	it.each([
+		{ output: 'bool', returnData: '0x01' },
+		{ output: 'bool', returnData: toHex(2n, { size: 32 }) },
+		{ output: 'string', returnData: toHex(32n, { size: 32 }) },
+	])('preserves a malformed $output result as raw bytes', async ({ output, returnData }) => {
+		const client = intercept({
+			eth_simulateV1: async () => [{ calls: [{ status: '0x1', gasUsed: '0x5208', returnData }] }],
+		})
+		const calls = [{ to: recipient, abi: parseAbi([`function read() returns (${output})`]), functionName: 'read' }]
+		const result = await tevmSimulate(client, { calls, trace: false })
+		expect(result.calls[0]).toMatchObject({ success: true, returnData })
+		expect(result.calls[0]).not.toHaveProperty('result')
+		expect(result.totalGasUsed).toBe(21_000n)
+	})
+
+	it('still rejects a function name missing from the ABI', async () => {
+		const calls = [{ to: recipient, data: '0x' as const, abi, functionName: 'missing' }]
+		await expect(tevmSimulate(engine, { calls, trace: false })).rejects.toThrow('not found on ABI')
 	})
 
 	it('rejects missing snapshot IDs before mutating the node', async () => {

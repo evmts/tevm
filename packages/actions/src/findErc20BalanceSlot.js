@@ -33,7 +33,7 @@ async function accessListKeys(client, erc20, holder) {
 
 /**
  * Probe with distinct nonzero words that together exercise all 256 bits.
- * Reverts and non-uint256 probe outputs (e.g. overwriting an EIP-1967 proxy implementation slot)
+ * Reverts, halts and non-uint256 probe outputs (e.g. overwriting an EIP-1967 proxy implementation slot)
  * simply indicate a non-balance slot rather than aborting discovery.
  * @param {(word: import('viem').Hex) => Promise<bigint>} read
  * @returns {Promise<boolean>}
@@ -97,8 +97,11 @@ export async function findErc20BalanceSlot(client, { erc20, address }, slot) {
 		)
 		if (matched) return key
 	}
-	if (slot) throw new Error(`Slot ${slot} on ERC-20 ${erc20} does not hold the full balance of ${address}`)
+	if (slot)
+		throw new Error(
+			`Slot ${slot} on ERC-20 ${erc20} does not hold the full balance of ${address} in an unpacked 256-bit word`,
+		)
 	throw new Error(
-		`Could not find the balance storage slot of ${address} on ERC-20 ${erc20}: none of ${tested} candidate keys passed balanceOf probes. Pass an explicit slot.`,
+		`Could not find the balance storage slot of ${address} on ERC-20 ${erc20}: none of ${tested} candidate keys passed balanceOf probes. Pass an explicit slot for an unpacked balance. Balances packed with other data are not supported.`,
 	)
 }

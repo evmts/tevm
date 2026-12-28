@@ -6,9 +6,7 @@
 
 # Function: startMcpServer()
 
-> **startMcpServer**(`options?`): `Promise`\<`void`\>
-
-Defined in: packages/mcp/src/startMcpServer.js:18
+> **startMcpServer**(`options?`): `Promise`\<`Server`\<\{ \}, \{ \}, \{\[`key`: `string`\]: `unknown`; \}\>\>
 
 Starts the Tevm MCP server over standard input and output.
 
@@ -16,21 +14,19 @@ Starts the Tevm MCP server over standard input and output.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options?` | \{ `allowedProjectRoots?`: readonly `string`[]; `idleTtlMs?`: `number`; `maximumSessions?`: `number`; \} | Session lifetime and capacity, and the directories a compile `projectRoot` may name (default `[process.cwd()]`). |
-| `options.allowedProjectRoots?` | readonly `string`[] | - |
-| `options.idleTtlMs?` | `number` | - |
-| `options.maximumSessions?` | `number` | - |
+| `options?` | `SessionManagerOptions` & `object` | Session lifetime, capacity, fork URL policy, and directories a compile `projectRoot` may name (default `[process.cwd()]`). |
 
 ## Returns
 
-`Promise`\<`void`\>
+`Promise`\<`Server`\<\{ \}, \{ \}, \{\[`key`: `string`\]: `unknown`; \}\>\>
 
-Resolves after the stdio transport is connected.
+The connected MCP server handle.
 
 ## Example
 
 ```js
 import { startMcpServer } from '@tevm/mcp'
 
-await startMcpServer()
+const server = await startMcpServer()
+await server.close()
 ```

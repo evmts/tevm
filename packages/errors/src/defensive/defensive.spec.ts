@@ -36,6 +36,17 @@ describe('DefensiveNullCheckError', () => {
 })
 
 describe('UnreachableCodeError', () => {
+	it('retains a cyclic value even when string conversion also fails', () => {
+		const value = Object.create(null)
+		value.self = value
+		for (const message of [undefined, 'Unexpected branch']) {
+			const error = new UnreachableCodeError(value, message)
+			expect(error).toBeInstanceOf(UnreachableCodeError)
+			expect(error.value).toBe(value)
+			expect(error.details).toBe('Unreachable value: [unformattable value]')
+		}
+	})
+
 	it('should create an UnreachableCodeError with a value and custom message', () => {
 		const value = { type: 'unknownShape' }
 		const error = new UnreachableCodeError(value, 'Unreachable code execution')

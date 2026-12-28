@@ -11,7 +11,11 @@ export type ZevmEngineEvents = {
 	request: [request: EngineRequest]
 	/** A `request()` call succeeded. */
 	response: [response: { request: EngineRequest; result: JsonValue }]
-	/** A block was mined after the listener subscribed. The payload is the `eth_getBlockByNumber` result. */
+	/**
+	 * A newly observed block, as returned by `eth_getBlockByNumber`. The first listener
+	 * records the head before queued requests run. Polling compares heights after each
+	 * dispatch, so replacements at the same height within one raw batch are invisible.
+	 */
 	block: [block: JsonValue]
 	/** A decoded Hardhat `console.log` call. Requires the `consoleLog` option. */
 	consoleLog: [event: ConsoleLogEvent]

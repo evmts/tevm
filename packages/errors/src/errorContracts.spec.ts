@@ -83,6 +83,17 @@ const utilityAndDefensiveErrors = [
 ] as const
 
 describe('@tevm/errors wire contract and BaseError invariants', () => {
+	it('exports the account error parameters alongside the constructor', () => {
+		const args: errors.AccountNotFoundErrorParameters = { docsPath: '/custom/account' }
+		expect(new errors.AccountNotFoundError('missing account', args).docsPath).toBe('/custom/account')
+	})
+
+	it('preserves the separate viem hierarchy for re-exported RPC errors', () => {
+		const error = new errors.InternalRpcError(new Error('failed'))
+		expect(error).toBeInstanceOf(Error)
+		expect(error).not.toBeInstanceOf(errors.BaseError)
+	})
+
 	it.each(standardRpcErrorCases)('$label exposes canonical JSON-RPC code $code', ({ Ctor, code }) => {
 		const err = new Ctor('wire contract failure', {
 			metaMessages: ['ctx: json-rpc'],

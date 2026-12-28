@@ -8,14 +8,12 @@
 
 > **tevmContract**\<`TAbi`, `TName`\>(`client`, `params`): `Promise`\<[`CallResult`](../type-aliases/CallResult.md) & `object`\>
 
-Defined in: packages/actions/dist/index.d.ts:90
-
 ## Type Parameters
 
 | Type Parameter |
 | ------ |
-| `TAbi` *extends* `Abi` |
-| `TName` *extends* `string` |
+| <a id="type-parameter-tabi"></a> `TAbi` *extends* `Abi` |
+| <a id="type-parameter-tname"></a> `TName` *extends* `string` |
 
 ## Parameters
 

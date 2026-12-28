@@ -38,22 +38,28 @@ function resolveErrorDetails(args) {
 	}
 	if ('message' in cause) return /** @type {string} */ (cause.message)
 	try {
-		return JSON.stringify(cause)
+		return JSON.stringify(cause, (_key, value) => (typeof value === 'bigint' ? value.toString() : value))
 	} catch {
 		return 'Unable to parse error details'
 	}
 }
 
 /**
+ * Keep the base and fragment with their docs path without adding fields to serialized errors.
+ * @type {WeakMap<BaseError, { base: string, fragment: string }>}
+ */
+const docsOrigins = new WeakMap()
+
+/**
  * Formats the multi-line diagnostic message for a `BaseError`.
  * @param {string} shortMessage
  * @param {BaseErrorParameters} args
- * @param {string | undefined} docsPath
+ * @param {string | undefined} docsLink
  * @param {string} details
  * @param {string} version
  * @returns {string}
  */
-function formatErrorMessage(shortMessage, args, docsPath, details, version) {
+function formatErrorMessage(shortMessage, args, docsLink, details, version) {
 	let message = `${shortMessage || 'An error occurred.'}\n`
 	if (args.metaMessages) {
 		for (let i = 0; i < args.metaMessages.length; i++) {
@@ -61,9 +67,7 @@ function formatErrorMessage(shortMessage, args, docsPath, details, version) {
 		}
 		message += '\n'
 	}
-	if (docsPath) {
-		message += `\nDocs: ${args.docsBaseUrl ?? 'https://tevm.sh'}${docsPath}${args.docsSlug ? `#${args.docsSlug}` : ''}`
-	}
+	if (docsLink) message += `\nDocs: ${docsLink}`
 	if (details) {
 		message += `\nDetails: ${details}`
 	}
@@ -91,7 +95,14 @@ export class BaseError extends Error {
 		super()
 
 		const details = resolveErrorDetails(args)
-		const docsPath = args.cause instanceof BaseError ? args.cause.docsPath || args.docsPath : args.docsPath
+		const docsCause = args.cause instanceof BaseError && args.cause.docsPath ? args.cause : undefined
+		const docsPath = docsCause?.docsPath ?? args.docsPath
+		const docsOrigin = (docsCause && docsOrigins.get(docsCause)) ?? {
+			base: args.docsBaseUrl ?? 'https://tevm.sh',
+			fragment: args.docsSlug ? `#${args.docsSlug}` : '',
+		}
+		docsOrigins.set(this, docsOrigin)
+		const docsLink = docsPath ? `${docsOrigin.base}${docsPath}${docsOrigin.fragment}` : undefined
 		/** @type {string} */
 		this._tag = _tag
 		/** @type {string} */
@@ -119,7 +130,7 @@ export class BaseError extends Error {
 			this.cause = args.cause
 		}
 		/** @type {string} */
-		this.message = formatErrorMessage(shortMessage, args, docsPath, details, this.version)
+		this.message = formatErrorMessage(shortMessage, args, docsLink, details, this.version)
 	}
 
 	/**

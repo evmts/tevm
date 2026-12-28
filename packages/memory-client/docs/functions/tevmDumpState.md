@@ -8,8 +8,6 @@
 
 > **tevmDumpState**(`client`): `Promise`\<`` `0x${string}` ``\>
 
-Defined in: packages/actions/dist/index.d.ts:124
-
 Dump native state as ZEVM's hex-encoded state blob.
 
 ## Parameters

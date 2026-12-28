@@ -309,6 +309,43 @@ describe('tevmDeal ERC-20 slot discovery', () => {
 		expect(await readErc20Balance(engine, erc20, holder)).toBe(88n)
 	})
 
+	it('skips candidates whose probe halts the EVM but propagates transport errors', async () => {
+		const erc20 = await deploy(bytecode.Token0)
+		const haltingSlot = toHex(1234n, { size: 32 })
+		const realBalanceSlot = solidityMappingSlot(holder, 0n)
+		const failingProbe = (failure: Error): RpcClient => ({
+			request: async (request) => {
+				if (request.method === 'eth_createAccessList')
+					return { accessList: [{ address: erc20, storageKeys: [haltingSlot, realBalanceSlot] }] }
+				if (withoutOverrides(request)) {
+					const overrides = (request.params as JsonValue[])[2] as Record<string, { stateDiff?: Record<string, Hex> }>
+					if (overrides[erc20]?.stateDiff?.[haltingSlot] !== undefined) throw failure
+				}
+				return engine.request(request)
+			},
+		})
+		const halt = Object.assign(new Error('invalid opcode'), { code: -32000 })
+		const result = await tevmDeal(failingProbe(halt), { erc20, address: holder, amount: 88n })
+		expect(result.slot).toBe(realBalanceSlot)
+		expect(await readErc20Balance(engine, erc20, holder)).toBe(88n)
+		const offline = new Error('offline')
+		await expect(tevmDeal(failingProbe(offline), { erc20, address: holder, amount: 89n })).rejects.toBe(offline)
+	})
+
+	it('explains that packed balances are unsupported with or without an explicit slot', async () => {
+		const erc20 = '0x0000000000000000000000000000000000000123'
+		const slot = toHex(0n, { size: 32 })
+		// Return slot 0 with bit 255 cleared, like a token that packs a flag beside the balance.
+		await engine.request({ method: 'anvil_setCode', params: [erc20, '0x60005460011b60011c60005260206000f3'] })
+		await expect(tevmDeal(engine, { erc20, address: holder, amount: 5n })).rejects.toThrow(
+			'Balances packed with other data are not supported',
+		)
+		await expect(tevmDeal(engine, { erc20, address: holder, amount: 5n, slot })).rejects.toThrow(
+			'in an unpacked 256-bit word',
+		)
+		expect(await storage(erc20, slot)).toBe(slot)
+	})
+
 	it('falls back to snapshot probing when unsupported state overrides are wrapped in an error cause', async () => {
 		const erc20 = await deploy(bytecode.Token0)
 		const wrapped = new Error('HTTP request failed', { cause: unsupportedOverrides })

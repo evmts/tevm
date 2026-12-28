@@ -209,7 +209,7 @@ const allHermeticTests = S.Shell.Test({
 })
 
 const externalIntegrationTests = S.Suite({
-	tests: [viem.test, mcp.test, mcp.testFork, cli.testVitest],
+	tests: [viem.test, mcp.test, mcp.testFork, cli.testVitest, scripts.npmQuickstartLive],
 })
 
 const allTests = S.Suite({
@@ -463,11 +463,10 @@ const agentLints = S.Suite({
 	],
 })
 
-// The claude-code-review.yml checklist as a target: the same review,
-// runnable locally before pushing.
+// Use the same checklist locally and in the PR workflow.
 const prReview = S.Agent.Lint({
 	agent: S.Agents.reviewPool,
-	prompt: S.file('//.github/workflows/claude-code-review.yml'),
+	prompt: S.file('//.github/pr-review.md'),
 	data: [S.gitDiff()],
 })
 
@@ -529,6 +528,7 @@ const ci = S.Suite({
 		scripts.prepareChangesetPublishTest,
 		scripts.zigFuzzRunnerTest,
 		scripts.context7ConfigTest,
+		scripts.npmQuickstartTest,
 		changesetCheck,
 	],
 })

@@ -4,11 +4,19 @@ Native ZEVM commands, persistent local sessions, and a JSON-RPC server. Build th
 
 ```sh
 node cli/dist/cli.js session demo --local --json
-node cli/dist/cli.js set-code --address 0x0000000000000000000000000000000000000123 --code 0x602a60005260206000f3 --session demo --json
+node cli/dist/cli.js set-code --address 0x0000000000000000000000000000000000000123 --bytecode 0x602a60005260206000f3 --session demo --json
 node cli/dist/cli.js call --to 0x0000000000000000000000000000000000000123 --session demo --json
 node cli/dist/cli.js call --to 0x0000000000000000000000000000000000000123 --trace --session demo --json
 node cli/dist/cli.js serve --host 127.0.0.1 --port 8545 --json
 ```
+
+Installing `@tevm/cli` exposes `tevm` and the existing `cli` alias. The `tevm` package also provides `tevm` through its wrapper.
+
+`set-code` requires an address and bytecode. `set-nonce` requires an address and nonce, including an explicit zero to reset it. You can also supply these values with `TEVM_ADDRESS`, `TEVM_BYTECODE` and `TEVM_NONCE`.
+
+In `serve`, select GetAccount or SetAccount and press Enter to enter an address. SetAccount prompts for changes. Leave a field blank to keep its current value. Press Escape to return to the tabs.
+
+`compile --watch --json` prints a new envelope after each compilation, including failures, and watches until interrupted.
 
 `--json` runs commands directly and prints a stable result envelope. Interactive commands open an editable script linked to the current CLI installation; they do not install another execution engine.
 

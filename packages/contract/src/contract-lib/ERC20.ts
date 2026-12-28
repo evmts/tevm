@@ -32,32 +32,22 @@ const _OzERC20 = {
  * This constant represents a standard ERC20 token implementation.
  *
  * @example
- * Using the ERC20 contract in a deployment script:
+ * Prepare deployment data with constructor arguments:
  * ```typescript
- * import { ERC20 } from 'tevm/contract'
+ * import { ERC20 } from '@tevm/contract'
+ * import { encodeDeployData } from 'viem'
  *
- * // Deploy the ERC20 contract
- * const deployedERC20 = await tevm.deployContract(ERC20.deploy('MyToken', 'MTK'))
- * console.log('ERC20 deployed at:', deployedERC20.address)
- *
- * // Interact with the deployed contract
- * const balance = await tevm.contract(ERC20.read.balanceOf(deployedERC20.address, '0x1234...'))
- * console.log('Balance:', balance)
+ * const data = encodeDeployData(ERC20.deploy('MyToken', 'MTK'))
  * ```
  *
  * @example
- * Using the ERC20 contract with an existing deployment:
+ * Bind the address from the deployment receipt before building actions:
  * ```typescript
- * import { ERC20 } from 'tevm/contract'
+ * import { ERC20 } from '@tevm/contract'
  *
- * const existingERC20 = ERC20.withAddress('0x1234...')
- *
- * // Read token name
- * const name = await tevm.contract(existingERC20.read.name())
- * console.log('Token name:', name)
- *
- * // Transfer tokens
- * await tevm.contract(existingERC20.write.transfer('0x5678...', 1000n))
+ * const deployed = ERC20.withAddress('0x2222222222222222222222222222222222222222')
+ * const balance = deployed.read.balanceOf('0x1111111111111111111111111111111111111111')
+ * const transfer = deployed.write.transfer('0x1111111111111111111111111111111111111111', 1000n)
  * ```
  */
 export const ERC20 = /* @__PURE__ */ createContract(_OzERC20)
