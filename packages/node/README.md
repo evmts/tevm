@@ -50,6 +50,24 @@ const wasmEngine = createZevmEngine({
 
 With an injected `backend`, the backend owns its chain ID. When `chainId` or `common` is also given, the engine calls `eth_chainId` during initialization and `ready()` rejects on a mismatch. A backend without `eth_chainId` (`-32601`) is not checked.
 
+### Short in-memory tests
+
+In an isolated test worker, `nativeDispatch: 'sync'` runs each native call on the worker's JavaScript thread. It avoids the native worker-pool round trip. Each engine still queues its requests in order, validates wire responses and returns promises. The default is `'async'` where supported.
+
+```ts
+import { createZevmEngine } from '@tevm/node'
+
+const engine = createZevmEngine({ chainId: 31337, hardfork: 'osaka', nativeDispatch: 'sync' })
+try {
+	await engine.ready()
+	console.log(await engine.request({ method: 'eth_blockNumber' }))
+} finally {
+	await engine.close()
+}
+```
+
+A long execution blocks other JavaScript in that worker. Use the default for servers, forks, disk storage, slow contracts, and any tests that can reset the chain onto a remote fork. Sync dispatch rejects fork and storage options at construction, injected backends and WASM. It does not inspect later raw RPC payloads for network access.
+
 ## Events
 
 `engine.events` is a zero-dependency emitter with `on`, `once`, `off`, `removeListener`, `removeAllListeners`, `emit` and `listenerCount`. It is not a `node:events` `EventEmitter`.

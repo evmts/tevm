@@ -39,6 +39,17 @@ afterEach(() => {
 })
 
 describe('createNativeBackend', () => {
+	it('keeps the native wire guards when the caller requests inline dispatch', async () => {
+		const { NativeNode, log } = fakeNativeNode({ async: true })
+		const backend = createNativeBackend(NativeNode, { chain_id: 31337 }, 'sync')
+		expect(await backend.rpc(chainIdRequest)).toBe('{"jsonrpc":"2.0","id":1,"result":"0x7a69"}')
+		expect(await backend.rpc(`${chainIdRequest}\0`)).toBe(
+			'{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"Parse error"}}',
+		)
+		await backend.close()
+		expect(log).toEqual({ configs: [{ chain_id: 31337 }], sync: 1, async: 0, closes: 1 })
+	})
+
 	it('dispatches through synchronous rpc when the addon has no rpcAsync', async () => {
 		const { NativeNode, log } = fakeNativeNode()
 		const backend = createNativeBackend(NativeNode, { chain_id: 1 })
@@ -100,6 +111,14 @@ describe('createNativeBackend', () => {
 		const probe = fakeNativeNode({ accepts: (c) => !('enable_pq_precompiles' in c) })
 		expect(() => createNativeBackend(probe.NativeNode, { enable_pq_precompiles: true })).toThrow(/upgrade/)
 		expect(probe.log.configs[1]).toEqual({})
+	})
+
+	it('names the first release with full-client storage when an older addon rejects datadir', () => {
+		// npm @evmts/zevm@0.2.0 rejects these fields with the same generic error.
+		const { NativeNode } = fakeNativeNode({ accepts: (config) => config.datadir === undefined })
+		expect(() => createNativeBackend(NativeNode, { datadir: '/tmp/data', storage_engine: 'flat_lsm' })).toThrow(
+			'Upgrade `@evmts/zevm` to >= 0.3.0',
+		)
 	})
 
 	it('preserves invalid value errors without probing for an addon upgrade', () => {

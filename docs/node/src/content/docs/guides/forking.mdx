@@ -44,7 +44,7 @@ try {
 
 ## Replay an exact block
 
-Save the block hash along with the height. A number-only fork can reuse a cached account from one block and fetch a second account from another block after a reorg. A hash-pinned fork keeps both reads tied to the same block.
+Save the block hash along with the height. A fork by number, or of the latest block, can reuse a cached account from one block and fetch a second account from another block after a reorg. Two balances that always total 10 can then add up to 13, even inside one JSON-RPC batch. A hash-pinned fork keeps both reads tied to the same block.
 
 ```ts
 import { createZevmEngine } from 'tevm'
