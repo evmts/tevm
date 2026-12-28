@@ -33,6 +33,7 @@ const server = createServer(async (req, res) => {
 	const response = node.rpc(body)
 	res.writeHead(response === null ? 204 : 200, { 'content-type': 'application/json' }).end(response)
 })
+process.on('disconnect', () => process.exit())
 process.on('message', (next) => {
 	const report = { mode: next, failed }
 	mode = next
