@@ -133,6 +133,24 @@ class FailClosed(unittest.TestCase):
                 self.assertTrue(any(f"{path}::{symbol}" in e for e in errors), errors)
                 suite._source_cache.pop(path)
 
+    def test_full_client_mapping_and_presence_are_pinned(self):
+        config = "packages/node/src/fullClientConfig.js"
+        for path, symbol, before, after in (
+            (config, "fields", "'history_retention'", "'retention'"),
+            (config, "fullClientConfig", "options[key] === undefined", "!options[key]"),
+            (config, "fullClientConfig", "config[key] !== undefined", "Boolean(config[key])"),
+            (suite.RESOLVE, "resolveFullClientOptions", "fullClientConfig.isSet(config)", "false"),
+            (suite.RESOLVE, "resolveEngineOptions", "...fullClient,", ""),
+            (suite.SELECT, "selectEngineBackend", "fullClientConfig.isSet(resolved.nativeConfig)", "false"),
+        ):
+            with self.subTest(path=path, before=before):
+                original = self.read(path)
+                self.assertIn(before, original)
+                suite._source_cache[path] = original.replace(before, after, 1)
+                errors = suite.check_pins()
+                suite._source_cache.pop(path)
+                self.assertTrue(any(f"source drift in {path}::{symbol}" in e for e in errors), errors)
+
     def test_fork_routing_witnesses(self):
         theorem = next(t for t in suite.THEOREMS if t.name == "fork_configured_exactly_once")
         for scenario in (

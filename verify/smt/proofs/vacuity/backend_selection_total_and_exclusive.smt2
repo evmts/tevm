@@ -1,7 +1,13 @@
 ; backend_selection_total_and_exclusive (vacuity)
 ; Backend selection picks exactly one backend or throws; it never does both or neither.
+; Assumes an injected backend implements rpc and close. Native routing includes deferred ESM loading.
+; Loader and constructor errors are outside the routing decision.
 ; models: packages/node/src/selectEngineBackend.js::selectEngineBackend
+; models: packages/node/src/resolveEngineOptions.js::resolveEngineOptions
 ; models: packages/node/src/resolveEngineOptions.js::validateBackendOptions
+; models: packages/node/src/resolveEngineOptions.js::resolveFullClientOptions
+; models: packages/node/src/fullClientConfig.js::fields
+; models: packages/node/src/fullClientConfig.js::fullClientConfig
 ; expected: sat (the hypotheses are consistent)
 (set-logic ALL)
 (declare-const hasBackend Bool)

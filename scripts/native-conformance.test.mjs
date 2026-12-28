@@ -24,7 +24,7 @@ test('scoped conformance runs prefilled vectors and rejects a partial count', (t
 if [ "$*" = "build specs -Dspecs-use-existing=true" ]; then
   test -f "execution-specs/tests/eest/static/state_tests/$TEST_FILTER/transaction_intrinsic_gas_cost.json" || exit 2
   printf '{"success":true,"passed":%s}\\n' "$COUNT"
-elif [ "$*" != "build specs" ] || [ -n "$TEST_FILTER" ]; then
+elif [ "$*" != "build specs -Doptimize=ReleaseSafe" ] || [ -n "$TEST_FILTER" ]; then
   echo "unexpected Zig arguments: $*" >&2
   exit 3
 elif [ "$UV_PYTHON" != "3.12.16" ] || [ "$UV_LOCKED" != "true" ]; then

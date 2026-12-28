@@ -1,9 +1,12 @@
 ; disk_options_never_reach_wasm (vacuity)
 ; Disk storage options (including historyRetention and allowEngineMethods) never select the in-memory WASM backend.
-; Regression: every key in DISK_CONFIG_KEYS and validateFullClientOptions.hasDisk is modeled explicitly.
+; Each full-client option is present when defined, including historyRetention: 0 and allowEngineMethods: false.
 ; models: packages/node/src/selectEngineBackend.js::selectEngineBackend
-; models: packages/node/src/selectEngineBackend.js::DISK_CONFIG_KEYS
-; models: packages/node/src/resolveEngineOptions.js::validateFullClientOptions
+; models: packages/node/src/resolveEngineOptions.js::resolveEngineOptions
+; models: packages/node/src/resolveEngineOptions.js::validateBackendOptions
+; models: packages/node/src/resolveEngineOptions.js::resolveFullClientOptions
+; models: packages/node/src/fullClientConfig.js::fields
+; models: packages/node/src/fullClientConfig.js::fullClientConfig
 ; expected: sat (the hypotheses are consistent)
 (set-logic ALL)
 (declare-const hasBackend Bool)

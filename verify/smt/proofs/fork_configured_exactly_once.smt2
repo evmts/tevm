@@ -2,14 +2,17 @@
 ; Each requested fork takes one initialization path. Injected hash pins are checked without reset.
 ; Models routing through successful initialization, not the contents of a backend's confirmation.
 ; models: packages/node/src/selectEngineBackend.js::selectEngineBackend
+; models: packages/node/src/resolveEngineOptions.js::resolveEngineOptions
+; models: packages/node/src/resolveEngineOptions.js::validateBackendOptions
+; models: packages/node/src/resolveEngineOptions.js::resolveFullClientOptions
+; models: packages/node/src/fullClientConfig.js::fields
+; models: packages/node/src/fullClientConfig.js::fullClientConfig
 ; models: packages/node/src/createZevmEngine.js::createZevmEngine
 ; models: packages/node/src/configureEngine.js::configureEngine
 ; models: packages/node/src/configureEngine.js::configureFork
 ; models: packages/node/src/createWasmBackend.js::createWasmBackend
 ; models: packages/node/src/createWasmBackend.js::resetWasmFork
 ; models: packages/node/src/resolveFork.js::resolveFork
-; models: packages/node/src/resolveEngineOptions.js::resolveEngineOptions
-; models: packages/node/src/resolveEngineOptions.js::validateBackendOptions
 ; expected: unsat (hypotheses and the negated claim have no model)
 (set-logic ALL)
 (declare-const hasBackend Bool)
