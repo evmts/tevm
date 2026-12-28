@@ -223,6 +223,17 @@ describe('unreliable endpoints', () => {
 		expect(result).not.toHaveProperty('cause')
 	})
 
+	it('calls the cause likely when only the gas differs from the receipt', async () => {
+		const hash = await chain.fail(chain.router, chain.encode('Router', 'silent'))
+		chain.state.intercept = async (method, _params, run) =>
+			method === 'eth_getTransactionReceipt'
+				? { body: { result: { ...((await run()) as object), gasUsed: '0x5208' } } }
+				: undefined
+		const result = await explain(hash)
+		expect(result.receiptMatch.level).toBe('outcome')
+		expect(result.summary).toMatch(/^Likely cause \(the local run does not fully match the receipt\): /)
+	})
+
 	it('explains unknown and pending transactions', async () => {
 		await expect(explain(`0x${'2'.repeat(64)}`)).rejects.toThrow(/was not found on chain 31337/)
 		const pending = await chain.send({ to: chain.other })

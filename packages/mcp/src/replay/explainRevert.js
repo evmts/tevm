@@ -187,7 +187,7 @@ export const explainRevert = async (replayCase, options = {}) => {
 			bundle,
 			explanation: {
 				status: 'reverted',
-				summary: `${place}: ${failure.text}${token?.shortOf && !failure.text.includes(token.needed) ? `. ${tokenShortfall(token)}` : ''}`,
+				summary: `${run.match.level === 'outcome' ? 'Likely cause (the local run does not fully match the receipt): ' : ''}${place}: ${failure.text}${token?.shortOf && !failure.text.includes(token.needed) ? `. ${tokenShortfall(token)}` : ''}`,
 				nextStep:
 					token?.shortOf && !probes.some((probe) => probe.result === 'succeeds')
 						? tokenStep(token)
