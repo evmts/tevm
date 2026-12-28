@@ -35,7 +35,7 @@ const loadLightClientFactory = async () => {
 }
 
 /**
- * Create a {@link import('./ZevmLightBackend.js').ZevmLightBackend} over `@evmts/zevm`'s
+ * Create a {@link ZevmLightBackend} over `@evmts/zevm`'s
  * consensus-verifying WebAssembly light client. The client verifies beacon headers from
  * `consensusRpcUrl` and proves every execution answer from `executionRpcUrl` against them, so neither
  * upstream is trusted. Runs in browsers, workers, Bun, Deno and Node.js with no Node built-ins.

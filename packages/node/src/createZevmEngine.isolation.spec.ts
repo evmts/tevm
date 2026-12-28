@@ -150,6 +150,48 @@ describe('post-dispatch observers never change an RPC outcome', () => {
 })
 
 describe('block polling', () => {
+	it.each(['request', 'rpc'] as const)('observes every %s mine queued before the first subscription', async (api) => {
+		vi.useFakeTimers()
+		const { engine, methods } = harness()
+		await engine.request({ method: 'evm_mine' })
+		const mine = () =>
+			api === 'request'
+				? engine.request({ method: 'evm_mine' })
+				: engine.rpc('{"jsonrpc":"2.0","id":1,"method":"evm_mine"}')
+		const blocks: unknown[] = []
+		const pending = [mine(), mine()]
+		engine.events.on('block', (block) => blocks.push(block))
+		await Promise.all(pending)
+		expect(blocks).toEqual([{ number: '0x2' }, { number: '0x3' }])
+		await engine.close()
+		// The scheduled baseline task must not poll again after the two requests.
+		expect(methods().filter((method) => method === 'eth_blockNumber')).toHaveLength(3)
+	})
+
+	it('includes a block listener added by a request observer before dispatch', async () => {
+		const { engine } = harness()
+		const blocks: unknown[] = []
+		engine.events.once('request', () => {
+			engine.events.on('block', (block) => blocks.push(block))
+		})
+		await engine.request({ method: 'evm_mine' })
+		expect(blocks).toEqual([{ number: '0x1' }])
+	})
+
+	it('observes a replacement block after a separately dispatched revert', async () => {
+		const { engine, chain } = harness(({ method }) => {
+			if (method !== 'evm_revert') return undefined
+			chain.head = 0
+			return true
+		})
+		const blocks: unknown[] = []
+		engine.events.on('block', (block) => blocks.push(block))
+		await engine.request({ method: 'evm_mine' })
+		await engine.rpc('{"jsonrpc":"2.0","id":1,"method":"evm_revert","params":["0x1"]}')
+		await engine.request({ method: 'evm_mine' })
+		expect(blocks).toEqual([{ number: '0x1' }, { number: '0x1' }])
+	})
+
 	it('keeps at most one timer poll queued while the backend is slow', async () => {
 		vi.useFakeTimers()
 		const gates: (() => void)[] = []

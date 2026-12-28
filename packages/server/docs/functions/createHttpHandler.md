@@ -8,10 +8,13 @@
 
 > **createHttpHandler**(`client`, `options?`): `RequestListener`\<*typeof* `IncomingMessage`, *typeof* `ServerResponse`\>
 
-Defined in: [createHttpHandler.js:10](https://github.com/evmts/tevm/blob/main/packages/server/src/createHttpHandler.js#L10)
+Defined in: [createHttpHandler.js:81](https://github.com/evmts/tevm/blob/main/packages/server/src/createHttpHandler.js#L81)
 
 Expose the native JSON-RPC dispatcher over HTTP. Parsing, batches, error
 encoding and notification semantics are owned by ZEVM.
+`requestTimeout` limits body reading in milliseconds (default 30,000). The deadline
+ends before RPC execution. Finite values above 2,147,483,647 use that maximum.
+Pass `Infinity` to disable the body deadline.
 
 ## Parameters
 

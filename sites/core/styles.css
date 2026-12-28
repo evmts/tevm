@@ -15,7 +15,8 @@
 	--tevm-amber-border: rgba(245, 158, 11, 0.5);
 }
 
-:root.dark {
+:root.dark,
+:root[data-vocs-theme="dark"] {
 	--tevm-primary: #38a3ff;
 	--tevm-surface: #11161f;
 	--tevm-surface-2: #161d29;

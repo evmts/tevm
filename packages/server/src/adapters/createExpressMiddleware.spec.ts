@@ -1,6 +1,6 @@
 import { once } from 'node:events'
-import { createServer } from 'node:http'
 import { createMemoryClient } from '@tevm/memory-client'
+import express from 'express'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createExpressMiddleware } from './createExpressMiddleware.js'
 
@@ -20,15 +20,14 @@ describe('createExpressMiddleware native RPC', () => {
 	])('handles %s', async (_name, body, expected) => {
 		const client = createMemoryClient()
 		close.push(() => client.tevmClose())
-		const handler = createExpressMiddleware(client, { cors: true })
-		const server = createServer((req, res) => {
-			void handler(req as never, res as never, (() => {}) as never)
-		})
-		server.listen(0, '127.0.0.1')
+		const app = express()
+		app.post('/rpc', createExpressMiddleware(client, { cors: true }))
+		const server = app.listen(0, '127.0.0.1')
 		await once(server, 'listening')
 		close.push(() => new Promise<void>((resolve) => server.close(() => resolve())))
-		const response = await fetch(`http://127.0.0.1:${(server.address() as { port: number }).port}`, {
+		const response = await fetch(`http://127.0.0.1:${(server.address() as { port: number }).port}/rpc`, {
 			method: 'POST',
+			headers: { 'content-type': 'application/json' },
 			body: body as string,
 		})
 		expect(response.headers.get('access-control-allow-origin')).toBe('*')

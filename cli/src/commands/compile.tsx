@@ -26,6 +26,7 @@ type Props = {
 }
 
 type CompileState = {
+	revision: number
 	status: 'compiling' | 'done' | 'error'
 	artifacts: string[]
 	errors: string[]
@@ -33,16 +34,19 @@ type CompileState = {
 
 /** Compile the target project and report artifacts or compiler errors. */
 export default function Compile({ options }: Props) {
-	const [state, setState] = useState<CompileState>({ status: 'compiling', artifacts: [], errors: [] })
+	const [state, setState] = useState<CompileState>({ revision: 0, status: 'compiling', artifacts: [], errors: [] })
 	const json = process.env['TEVM_JSON'] === 'true'
 
 	useEffect(() => {
+		const publish = (next: Omit<CompileState, 'revision'>) => {
+			setState((previous) => ({ ...next, revision: previous.revision + 1 }))
+		}
 		const compileContracts = (): void => {
 			try {
 				const { artifacts, errors } = compileSolidity(process.cwd(), options.optimize)
-				setState({ status: errors.length ? 'error' : 'done', artifacts, errors })
+				publish({ status: errors.length ? 'error' : 'done', artifacts, errors })
 			} catch (error) {
-				setState({ status: 'error', artifacts: [], errors: [error instanceof Error ? error.message : String(error)] })
+				publish({ status: 'error', artifacts: [], errors: [error instanceof Error ? error.message : String(error)] })
 			}
 		}
 
@@ -68,7 +72,14 @@ export default function Compile({ options }: Props) {
 
 	if (state.status === 'error') {
 		if (json) {
-			return <RawOutput value={formatJsonFailure('compile', new Error(state.errors.join('\n')))} exitCode={1} />
+			return (
+				<RawOutput
+					key={state.revision}
+					exitOnWrite={!options.watch}
+					value={formatJsonFailure('compile', new Error(state.errors.join('\n')))}
+					exitCode={1}
+				/>
+			)
 		}
 		process.exitCode = 1
 		return (
@@ -85,7 +96,14 @@ export default function Compile({ options }: Props) {
 	}
 
 	if (json) {
-		return <RawOutput value={formatJsonSuccess('compile', { artifacts: state.artifacts })} />
+		return (
+			<RawOutput
+				key={state.revision}
+				exitOnWrite={!options.watch}
+				exitCode={0}
+				value={formatJsonSuccess('compile', { artifacts: state.artifacts })}
+			/>
+		)
 	}
 
 	return (

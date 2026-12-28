@@ -10,6 +10,8 @@
 		"test": "echo \"Error: no test specified\" && exit 1"
 	},
 	"dependencies": {
+		"@tevm/memory-client": "workspace:^",
+		"@tevm/server": "workspace:^",
 		"recursive-readdir": "^2.2.3"
 	}
 }

@@ -7,11 +7,26 @@ import { CoreCallFlowDiagram, QaBox, WatchOut } from '../components/Diagrams'
 
 # Getting started
 
+These examples use the native client from the TEVM workspace. The default
+npm release can expose a different API. Start with a scratch checkout and
+complete the [workspace setup](https://github.com/evmts/tevm/blob/main/CONTRIBUTING.md#quick-start),
+including the native ZEVM addon. The commands below create a consumer under
+`packages/` and update the workspace lockfile.
+
 Requires **Node.js 24 or later**. Install `tevm` alongside `viem`:
 
 ```bash
-pnpm add tevm viem
+# From the repository root
+mkdir packages/tevm-example
+cd packages/tevm-example
+pnpm init
+pnpm add 'tevm@workspace:^' 'viem@^2.58.10'
+pnpm --filter 'tevm^...' build:dist
 ```
+
+The last command builds the dependencies that the `tevm` entry point imports.
+If Node reports a missing `@tevm/actions/dist` file, check that this build
+finished successfully.
 
 ## Create a client
 
@@ -30,6 +45,10 @@ try {
   await client.tevmClose()
 }
 ```
+
+Save the example as `client.mjs` in `packages/tevm-example` and run
+`node client.mjs` there. It exits silently after confirming block zero and
+chain ID 31337.
 
 <WatchOut title="Always call tevmClose()">
 Each client holds a native ZEVM handle outside V8's garbage collector. Wrap usage in `try { ... } finally { await client.tevmClose() }` so native memory and interval timers shut down cleanly.

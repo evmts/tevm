@@ -135,7 +135,7 @@ const conformanceAll = nativeConformance(['specs', 'specs-blockchain'])
 const hiveSmokeRegression = S.Shell.Test({
 	bin: S.Runtime.bin,
 	args: ['--test', 'test/hive/run-hive.test.mjs'],
-	data: [hive],
+	data: [hive, built, workspaceBuild],
 	sandbox: 'none',
 })
 

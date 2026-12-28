@@ -37,6 +37,14 @@ describe('ForkError', () => {
 		expect(error.name).toBe('ForkError')
 	})
 
+	it('should preserve the fork error message when cause has an empty message', () => {
+		const error = new ForkError('Fork error', { cause: new Error('') })
+
+		expect(error.message).toContain('Fork error')
+		expect(error.name).toBe('ForkError')
+		expect(error._tag).toBe('ForkError')
+	})
+
 	it('should include custom docs parameters in message', () => {
 		const error = new ForkError('Failed to fetch from fork', {
 			cause: new Error('Network error'),

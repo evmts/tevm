@@ -1,3 +1,4 @@
+import { encodeDeployData, encodeEventTopics, encodeFunctionData } from '@tevm/utils'
 import { describe, expect, it } from 'vitest'
 import { AdvancedContract, ERC20, ERC721, ErrorContract, SimpleContract } from './index.js'
 
@@ -7,6 +8,27 @@ const BOB = '0x2222222222222222222222222222222222222222' as const
 const CONTRACT_ADDR = '0x3333333333333333333333333333333333333333' as const
 
 describe('contract-lib shipped contracts', () => {
+	it('encodes the deployless read example without a target address', () => {
+		const code = encodeDeployData(SimpleContract.deploy(42n))
+		const action = SimpleContract.withCode(code).read.get()
+		expect(action).not.toHaveProperty('to')
+		expect(action).not.toHaveProperty('address')
+		expect(action.code).toBe(`${SimpleContract.bytecode}${'0'.repeat(62)}2a`)
+		expect(encodeFunctionData(action)).toBe('0x6d4ce63c')
+	})
+
+	it('encodes the bound token examples with the target separate from the ABI arguments', () => {
+		const token = ERC20.withAddress(CONTRACT_ADDR)
+		const balance = token.read.balanceOf(ALICE)
+		const owner = ERC721.withAddress(CONTRACT_ADDR).read.ownerOf(1n)
+		expect(balance.to).toBe(CONTRACT_ADDR)
+		expect(owner.to).toBe(CONTRACT_ADDR)
+		expect(encodeFunctionData(balance)).toBe(`0x70a08231${'0'.repeat(24)}${ALICE.slice(2)}`)
+		expect(encodeFunctionData(owner)).toBe(`0x6352211e${'0'.repeat(63)}1`)
+		const filter = token.events.Transfer({ args: { from: ALICE } })
+		expect(encodeEventTopics(filter)[1]).toBe(`0x${'0'.repeat(24)}${ALICE.slice(2)}`)
+	})
+
 	describe('ERC20', () => {
 		it('exposes complete metadata, bytecode, and ABI surface', () => {
 			expect(ERC20.name).toBe('OzERC20')

@@ -7,6 +7,9 @@ const ENGINE_UNAVAILABLE_BODY = JSON.stringify({
 	error: { code: -32603, message: 'Native engine unavailable' },
 })
 
+/** Node replaces delays above this maximum with a 1 ms timer. */
+const MAX_TIMER_DELAY = 2 ** 31 - 1
+
 /** @param {import('node:http').ServerResponse} res */
 const canWriteResponse = (res) => !res.headersSent && !res.writableEnded && !res.destroyed
 
@@ -33,12 +36,10 @@ const sendOversized = (req, res) => {
 const readBoundedBody = async (req, maxBodySize, requestTimeout) => {
 	/** @type {ReturnType<typeof setTimeout> | undefined} */
 	let timer
-	if (Number.isFinite(requestTimeout)) {
-		if (typeof req.setTimeout === 'function') req.setTimeout(requestTimeout, () => req.destroy())
-		if (typeof req.destroy === 'function') {
-			timer = setTimeout(() => req.destroy(), requestTimeout)
-			timer.unref?.()
-		}
+	// A socket inactivity timeout would outlive the body read and interrupt slow RPCs.
+	if (Number.isFinite(requestTimeout) && typeof req.destroy === 'function') {
+		timer = setTimeout(() => req.destroy(), Math.min(requestTimeout, MAX_TIMER_DELAY))
+		timer.unref?.()
 	}
 	try {
 		return await getRequestBody(req, { maxBodySize })
@@ -70,6 +71,9 @@ const exceedsBatchLimit = (body, maxBatchSize) => {
 /**
  * Expose the native JSON-RPC dispatcher over HTTP. Parsing, batches, error
  * encoding and notification semantics are owned by ZEVM.
+ * `requestTimeout` limits body reading in milliseconds (default 30,000). The deadline
+ * ends before RPC execution. Finite values above 2,147,483,647 use that maximum.
+ * Pass `Infinity` to disable the body deadline.
  * @param {import('./Client.js').Client} client
  * @param {{maxBodySize?: number; maxBatchSize?: number; requestTimeout?: number; cors?: boolean}} [options]
  * @returns {import('node:http').RequestListener}

@@ -18,34 +18,22 @@ const _SimpleContract = {
  * This constant represents a basic contract that can get and set a uint256 value.
  *
  * @example
- * Using the SimpleContract in a deployment script:
+ * Prepare deployment data with constructor arguments:
  * ```typescript
- * import { SimpleContract } from 'tevm/contract'
+ * import { SimpleContract } from '@tevm/contract'
+ * import { encodeDeployData } from 'viem'
  *
- * // Deploy the SimpleContract with an initial value
- * const deployedSimpleContract = await tevm.deployContract(SimpleContract.deploy(42n))
- * console.log('SimpleContract deployed at:', deployedSimpleContract.address)
- *
- * // Interact with the deployed contract
- * const value = await tevm.contract(SimpleContract.read.get())
- * console.log('Current value:', value)
+ * const data = encodeDeployData(SimpleContract.deploy(42n))
  * ```
  *
  * @example
- * Using the SimpleContract with an existing deployment:
+ * Bind the address from the deployment receipt before building actions:
  * ```typescript
- * import { SimpleContract } from 'tevm/contract'
+ * import { SimpleContract } from '@tevm/contract'
  *
- * const existingSimpleContract = SimpleContract.withAddress('0x1234...')
- *
- * // Read current value
- * const currentValue = await tevm.contract(existingSimpleContract.read.get())
- * console.log('Current value:', currentValue)
- *
- * // Set a new value
- * await tevm.contract(existingSimpleContract.write.set(100n))
- * console.log('New value set')
+ * const deployed = SimpleContract.withAddress('0x2222222222222222222222222222222222222222')
+ * const current = deployed.read.get()
+ * const update = deployed.write.set(100n)
  * ```
- *
  */
 export const SimpleContract = /* @__PURE__ */ createContract(_SimpleContract)

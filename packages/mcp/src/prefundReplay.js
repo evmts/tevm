@@ -10,14 +10,15 @@ const MAX_UINT256 = (1n << 256n) - 1n
  * @param {import('@tevm/memory-client').MemoryClient} client - Session client.
  * @param {string} address - Account to adjust.
  * @param {bigint} delta - Wei to add; negative values subtract.
- * @returns {Promise<void>} Resolves after the balance is written.
+ * @returns {Promise<bigint>} The amount actually applied after clamping.
  */
 const adjustBalance = async (client, address, delta) => {
-	if (delta === 0n) return
+	if (delta === 0n) return 0n
 	const balance = BigInt(/** @type {string} */ (await rpc(client, 'eth_getBalance', [address, 'latest'])))
 	const next = balance + delta
 	const clamped = next < 0n ? 0n : next > MAX_UINT256 ? MAX_UINT256 : next
 	await rpc(client, 'anvil_setBalance', [address, toHex(clamped)])
+	return clamped - balance
 }
 
 /**
@@ -53,8 +54,8 @@ export const prefundReplay = async (client, from, gas) => {
 			? BigInt(latest.baseFeePerGas)
 			: 0n
 	const gasPrice = quoted >= baseFee * 2n ? quoted : baseFee * 2n
-	const credit = BigInt(gas) * gasPrice
-	await adjustBalance(client, from, credit)
+	// Only recover what fit in the sender's balance before the replay.
+	const credit = await adjustBalance(client, from, BigInt(gas) * gasPrice)
 	return {
 		gasPrice: toHex(gasPrice),
 		settle: async (receipt) => {

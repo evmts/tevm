@@ -8,7 +8,7 @@
 
 > **createServer**(`client`, `serverOptions?`, `handlerOptions?`): `Server`\<*typeof* `IncomingMessage`, *typeof* `ServerResponse`\>
 
-Defined in: [packages/server/src/createServer.js:11](https://github.com/evmts/tevm/blob/main/packages/server/src/createServer.js#L11)
+Defined in: [createServer.js:11](https://github.com/evmts/tevm/blob/main/packages/server/src/createServer.js#L11)
 
 Create an HTTP/WebSocket server backed by the client's native engine.
 

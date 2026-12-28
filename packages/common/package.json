@@ -40,6 +40,8 @@
 	"files": [
 		"dist",
 		"types",
+		"!types/**/*.spec.d.ts*",
+		"!types/**/*.test.d.ts*",
 		"src",
 		"!src/**/*.spec.ts"
 	],
@@ -47,8 +49,8 @@
 		"all": "pnpm i  && bun run build && bun lint && bun format && bun test:run && bun generate:docs",
 		"build": "nx run-many --targets=build:dist,build:types --projects=@tevm/common",
 		"build:dist": "tsup",
-		"build:types": "tsup --dts-only && tsc --emitDeclarationOnly --declaration",
-		"clean": "rm -rf node_modules && rm -rf artifacts && rm -rf dist && rm -rf cache",
+		"build:types": "tsup --dts-only && tsc -p tsconfig.build.json --emitDeclarationOnly --declaration",
+		"clean": "rm -rf node_modules && rm -rf artifacts && rm -rf dist && rm -rf types && rm -rf cache",
 		"format": "biome format . --write",
 		"format:check": "biome format .",
 		"generate:docs": "typedoc",
