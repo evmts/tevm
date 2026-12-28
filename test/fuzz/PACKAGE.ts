@@ -36,6 +36,7 @@ const nodeSpecs = S.Filegroup({
 		S.file('src/engine.fuzz.spec.ts'),
 		S.file('src/evm-state-machine.fuzz.spec.ts'),
 		S.file('src/pq-frame-tx.fuzz.spec.ts'),
+		S.file('src/rpc-hardening.fuzz.spec.ts'),
 		S.file('src/simulate-and-backends.fuzz.spec.ts'),
 	],
 })
@@ -49,7 +50,11 @@ const serverSpecs = S.Filegroup({
 })
 
 const mcpSpecs = S.Filegroup({
-	srcs: [S.file('src/mcp.fuzz.spec.ts'), S.file('src/mcp-security.fuzz.spec.ts')],
+	srcs: [
+		S.file('src/mcp.fuzz.spec.ts'),
+		S.file('src/mcp-security.fuzz.spec.ts'),
+		S.file('src/mcp-state-diff.fuzz.spec.ts'),
+	],
 })
 
 const cliSpecs = S.Filegroup({
@@ -87,6 +92,7 @@ const testNode = Shell.Test({
 		'src/engine.fuzz.spec.ts',
 		'src/evm-state-machine.fuzz.spec.ts',
 		'src/pq-frame-tx.fuzz.spec.ts',
+		'src/rpc-hardening.fuzz.spec.ts',
 		'src/simulate-and-backends.fuzz.spec.ts',
 	],
 	data: [
@@ -144,7 +150,7 @@ const testServer = Shell.Test({
 
 const testMcp = Shell.Test({
 	bin: S.NodeModule.Bin('vitest'),
-	args: ['run', 'src/mcp.fuzz.spec.ts', 'src/mcp-security.fuzz.spec.ts'],
+	args: ['run', 'src/mcp.fuzz.spec.ts', 'src/mcp-security.fuzz.spec.ts', 'src/mcp-state-diff.fuzz.spec.ts'],
 	data: [harnessShared, mcpSpecs, mcp.build, mcp.srcs, memoryClient.build, nodePkg.build, nativePins],
 	sandbox: { network: 'loopback' },
 })

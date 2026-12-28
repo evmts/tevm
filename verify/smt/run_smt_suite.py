@@ -69,6 +69,10 @@ BODY = "packages/server/src/internal/getRequestBody.js"
 ROLLBACK = "packages/actions/src/withStorageRollback.js"
 SNAPSHOT = "packages/actions/src/withSnapshot.js"
 MCP_SNAPSHOT = "packages/mcp/src/withSnapshot.js"
+SIMULATE_SNAPSHOT = "packages/actions/src/simulateWithSnapshot.js"
+TRACE_CALL = "packages/actions/src/traceSimulateCall.js"
+MCP_STATE_DIFF = "packages/mcp/src/diffAccountState.js"
+MCP_MINE_CALL = "packages/mcp/src/mineCall.js"
 PROTOCOL_LEAN = "specs/lean/protocol/ProtocolSpec.lean"
 
 # ---------------------------------------------------------------------------
@@ -316,6 +320,7 @@ CONSTANTS: Sequence[Constant] = (
     Constant(POLLER, r"const MAX_BLOCK_REPLAY = (\d+)n", 64, "MAX_BLOCK_REPLAY"),
     Constant(RESOLVE, r"options\.cacheMb < (\d+)\)", 16, "cacheMb minimum"),
     Constant(BODY, r"receivedBytes -= (\d+)", 2, "split surrogate pair correction"),
+    Constant(MCP_MINE_CALL, r"const OSAKA_TX_GAS_CAP = ([0-9_]+)n", 16_777_216, "EIP-7825 transaction gas cap"),
     Constant(PROTOCOL_LEAN, r"def gasPerBlob : Nat := (\d+)", 131072, "GAS_PER_BLOB"),
 )
 
@@ -781,6 +786,72 @@ THEOREMS: Sequence[Theorem] = (
         " (=> (and ranCallback (not revertOk)) throwsRevertFailure)"
         " " + exactly_one("throwsNoSnapshot", "returnsValue", "rethrowsCallbackError", "throwsRevertFailure") + ")",
         notes="State the callback changed is never left in place silently: a failed revert always throws.",
+    ),
+    Theorem(
+        name="trace_probe_stops_after_method_not_found",
+        title="Snapshot simulation sends at most one pair of trace requests to a node without debug_traceCall.",
+        pins=(
+            Pin(SIMULATE_SNAPSHOT, "simulateWithSnapshot"),
+            Pin(SIMULATE_SNAPSHOT, "executeCall"),
+            Pin(TRACE_CALL, "traceSimulateCall"),
+        ),
+        # One iteration of the call loop. `answered` and `missed` count the calls traced so
+        # far by whether either tracer returned -32601.
+        declarations=ints("answered", "missed", "requests")
+        + bools("requested", "enabled", "firstMissing", "secondMissing")
+        + [
+            define("sent", "Int", "(ite enabled 2 0)"),
+            define("disables", "Bool", "(and enabled (or firstMissing secondMissing))"),
+            define("requestsNext", "Int", "(+ requests sent)"),
+            define("enabledNext", "Bool", "(and enabled (not disables))"),
+            define("missedNext", "Int", "(ite disables (+ missed 1) missed)"),
+            define("answeredNext", "Int", "(ite (and enabled (not disables)) (+ answered 1) answered)"),
+        ],
+        hypotheses=[
+            "(>= answered 0)",
+            "(>= missed 0)",
+            "(<= missed 1)",
+            "(= enabled (and requested (= missed 0)))",
+            "(= requests (* 2 (+ answered missed)))",
+        ],
+        claim="(and (<= missedNext 1) (= enabledNext (and requested (= missedNext 0)))"
+        " (= requestsNext (* 2 (+ answeredNext missedNext)))"
+        " (=> disables (and (= sent 2) (not enabledNext) (= answeredNext answered)))"
+        " (=> (not requested) (= sent 0)) (=> (= missed 1) (and (= sent 0) (not enabledNext))))",
+        notes="The last two conjuncts are corollaries of the invariant on `enabled`.\n"
+        "The loop starts with enabled = requested and zero counts, which satisfies the hypotheses.\n"
+        "The step preserves them, so a node where every trace is missing receives two requests in total.",
+    ),
+    Theorem(
+        name="mcp_state_diff_restores_poststate_slot",
+        title="A diffMode slot delta is exact: it is present only for a change, and applying it gives the poststate.",
+        pins=(Pin(MCP_STATE_DIFF, "diffAccountState"),),
+        # One storage key of one account that exists on both sides. A missing key reads as zero.
+        declarations=ints("rawBefore", "rawAfter")
+        + bools("hasBefore", "hasAfter")
+        + [
+            define("before", "Int", "(ite hasBefore rawBefore 0)"),
+            define("after", "Int", "(ite hasAfter rawAfter 0)"),
+            define("visited", "Bool", "(or hasBefore hasAfter)"),
+            define("recorded", "Bool", "(and visited (not (= before after)))"),
+            define("applied", "Int", "(ite recorded after before)"),
+        ],
+        hypotheses=[],
+        claim="(and (= applied after) (= recorded (not (= before after))))",
+        notes="sameQuantity compares the values as integers, so the model does too.\n"
+        "Visiting only the poststate keys breaks the first conjunct for a cleared slot.\n"
+        "Comparing a missing key as different from zero breaks the second.",
+    ),
+    Theorem(
+        name="mcp_replay_gas_within_block_and_transaction_caps",
+        title="Replay gas for a call that cannot be estimated fits the block and the EIP-7825 transaction cap.",
+        pins=(Pin(MCP_MINE_CALL, "chooseGas"),),
+        declarations=ints("blockGasLimit")
+        + [define("gas", "Int", "(ite (> blockGasLimit 16777216) 16777216 blockGasLimit)")],
+        hypotheses=[],
+        claim="(and (<= gas blockGasLimit) (<= gas 16777216)"
+        " (or (= gas blockGasLimit) (= gas 16777216)))",
+        notes="The last conjunct shows the choice is the largest admissible one.",
     ),
     Theorem(
         name="excess_blob_gas_no_underflow",
