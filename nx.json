@@ -1,7 +1,6 @@
 {
 	"defaultProject": "tevm",
 	"cacheDirectory": ".nx",
-	"plugins": ["./factory/nx-builds.cjs"],
 	"targetDefaults": {
 		"lint:check": {
 			"inputs": ["default"],
@@ -109,7 +108,7 @@
 			"{projectRoot}/test/**/*",
 			"{projectRoot}/vitest.config.ts"
 		],
-		"sharedGlobals": ["{workspaceRoot}/nx.json", "{workspaceRoot}/factory/nx-builds.cjs", "{workspaceRoot}/pnpm-lock.yaml", "{workspaceRoot}/configs/**/*"],
+		"sharedGlobals": ["{workspaceRoot}/nx.json", "{workspaceRoot}/pnpm-lock.yaml", "{workspaceRoot}/configs/**/*"],
 		"productionSrc": ["{projectRoot}/src/**/*", "!{projectRoot}/src/**/*.spec.ts", "!{projectRoot}/src/**/*.spec.tsx"],
 		"productionContracts": ["{projectRoot}/contracts/**/*"],
 		"production": ["default", "buildConfigs", "sharedGlobals", "productionSrc", "productionContracts"],

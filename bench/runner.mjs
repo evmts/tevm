@@ -5,7 +5,11 @@ import { dirname } from 'node:path'
 export const parseOptions = (args) => {
 	const quick = args.includes('--quick')
 	const options = { rounds: quick ? 6 : 40, coldRounds: quick ? 3 : 15, ops: quick ? 20 : 200 }
-	const fields = new Map([['--rounds', 'rounds'], ['--cold-rounds', 'coldRounds'], ['--ops', 'ops']])
+	const fields = new Map([
+		['--rounds', 'rounds'],
+		['--cold-rounds', 'coldRounds'],
+		['--ops', 'ops'],
+	])
 	for (let i = 0; i < args.length; i++) {
 		const flag = args[i]
 		if (flag === '--quick') continue

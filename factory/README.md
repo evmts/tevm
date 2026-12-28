@@ -57,7 +57,7 @@ Package-mode Flows currently has no durable approval store and its `Agent.Pr` se
 - `//:rootRegression` runs the offline tests for build and release declarations, trace comparison, Hive responses, campaign control and benchmark reporting.
 - `//:githubCheck` runs the workflow renderer in check mode in `//:ci`. Regenerate drift through `//.github:github --write`.
 - `//:facadeCandidateCheck` regenerates JavaScript, maps and declarations in a temporary directory and rejects drift in a proposed facade edit. The three public-surface workflows use this check because candidate gates cannot run `Generate`.
-- `pnpm exec smthrs target //:allApiCompat --no-cache` builds the declarations and compares their paths and bytes with the published packages. A change at the same version, a missing declaration entry or an empty surface blocks publication. Stable and prerelease publication bypass cached Flows verdicts for this check. The publication hold remains in force. The offline publication fixture uses the same explicit test-only registry setting as the publishing script.
+- `pnpm exec smthrs target //:allApiCompat --no-cache` builds the declarations and compares their paths and bytes with the published package of the same version, or with `latest` when that version is new. A change at the same version, a missing declaration entry or an empty surface blocks publication. Stable and prerelease publication bypass cached Flows verdicts for this check. The publication hold remains in force. The offline publication fixture uses the same explicit test-only registry setting as the publishing script.
 
 - `//factory:check`: policy, queue contract, deterministic intake tests,
   repository identity, source integrity, and declaration safety.

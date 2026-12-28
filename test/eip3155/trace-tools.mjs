@@ -407,7 +407,9 @@ export const runCli = (argv = process.argv.slice(2)) => {
 			allowMissing: flags.get('--require-files') !== 'true',
 		})
 		if (flags.get('--out')) console.log(`wrote ${flags.get('--out')}`)
-		return result.status === 'failed' ? 1 : 0
+		// A strict run wants evidence, and a skipped comparison has none.
+		const required = flags.get('--require-files') === 'true'
+		return result.status === 'failed' || (required && result.status === 'skipped') ? 1 : 0
 	}
 	console.log('Usage: trace-tools.mjs convert --input=<trace.json> --out=<trace.jsonl> [--format=jsonl|json]')
 	console.log('       trace-tools.mjs compare --actual=<trace.jsonl> --reference=<trace.jsonl> --out=<diff.json>')

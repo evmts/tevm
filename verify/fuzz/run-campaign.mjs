@@ -24,31 +24,33 @@ import { fileURLToPath } from 'node:url'
 const root = resolve(import.meta.dirname, '../..')
 
 /** Run one stage, echo its output, and return it. A non-zero exit ends the campaign. */
-const createStage = (spawn, summary) => (name, seed, command, commandArgs, env, cwd = root) => {
-	const started = Date.now()
-	const run = spawn(command, commandArgs, {
-		cwd,
-		env: { ...process.env, ...env },
-		encoding: 'utf8',
-		maxBuffer: 1 << 28,
-	})
-	const output = `${run.stdout ?? ''}${run.stderr ?? ''}`
-	if (run.status !== 0) {
-		process.stdout.write(output)
-		const prefix = cwd === root ? '' : 'cd packages/node && '
-		// The report directory is about to be removed. Replay to stdout.
-		const args = name === 'adversarial' ? commandArgs.slice(0, -2) : commandArgs
-		const assignments = Object.entries(env).map(([key, value]) => `${key}=${value}`)
-		const replay = [...assignments, command, ...args].join(' ')
-		const reason = run.error?.message ?? run.signal ?? `exit ${run.status}`
-		throw Object.assign(new Error(`FAIL ${name} seed ${seed} (${reason})\nreplay with: ${prefix}${replay}`), {
-			exitCode: run.status ?? 1,
+const createStage =
+	(spawn, summary) =>
+	(name, seed, command, commandArgs, env, cwd = root) => {
+		const started = Date.now()
+		const run = spawn(command, commandArgs, {
+			cwd,
+			env: { ...process.env, ...env },
+			encoding: 'utf8',
+			maxBuffer: 1 << 28,
 		})
+		const output = `${run.stdout ?? ''}${run.stderr ?? ''}`
+		if (run.status !== 0) {
+			process.stdout.write(output)
+			const prefix = cwd === root ? '' : 'cd packages/node && '
+			// The report directory is about to be removed. Replay to stdout.
+			const args = name === 'adversarial' ? commandArgs.slice(0, -2) : commandArgs
+			const assignments = Object.entries(env).map(([key, value]) => `${key}=${value}`)
+			const replay = [...assignments, command, ...args].join(' ')
+			const reason = run.error?.message ?? run.signal ?? `exit ${run.status}`
+			throw Object.assign(new Error(`FAIL ${name} seed ${seed} (${reason})\nreplay with: ${prefix}${replay}`), {
+				exitCode: run.status ?? 1,
+			})
+		}
+		summary.stages++
+		console.log(`ok ${name} seed ${seed} (${((Date.now() - started) / 1000).toFixed(1)}s)`)
+		return output
 	}
-	summary.stages++
-	console.log(`ok ${name} seed ${seed} (${((Date.now() - started) / 1000).toFixed(1)}s)`)
-	return output
-}
 const count = (output, pattern) => Number(pattern.exec(output)?.[1] ?? 0)
 
 const runSeed = (stage, summary, seed, baseSeed, statefulRuns, leanBuilt) => {
@@ -165,7 +167,11 @@ export const runCampaign = (args, spawn = spawnSync) => {
 	return summary
 }
 
-if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+if (
+	process.argv[1] &&
+	existsSync(process.argv[1]) &&
+	realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
 	try {
 		runCampaign(process.argv.slice(2))
 	} catch (error) {

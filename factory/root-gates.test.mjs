@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync }
 import { tmpdir } from 'node:os'
 import { dirname, join, matchesGlob } from 'node:path'
 import { test } from 'node:test'
-import { checkDeclarations } from './api-compat.mjs'
+import { checkDeclarations, extractBaseline } from './api-compat.mjs'
 import { checkFacade } from './facade-candidate.mjs'
 
 const root = join(import.meta.dirname, '..')
@@ -24,7 +24,13 @@ test('the Compose dev stage can install from its declared context and must produ
 	assert.ok(dockerfile.includes(`FROM node:${read('.nvmrc').trim()}-`))
 	assert.match(dockerfile, /mise install/)
 	assert.match(dockerfile, /factory\/policy.json/)
-	const commands = ['COPY . .', 'checkout-native.mjs --build-only', 'pnpm install --frozen-lockfile', 'pnpm run build:dist', 'pnpm run build:types']
+	const commands = [
+		'COPY . .',
+		'checkout-native.mjs --build-only',
+		'pnpm install --frozen-lockfile',
+		'pnpm run build:dist',
+		'pnpm run build:types',
+	]
 	let previous = -1
 	for (const command of commands) {
 		const index = dockerfile.indexOf(command)
@@ -72,13 +78,13 @@ test('declaration changes in ignored builds and facade subpaths require a versio
 	]) {
 		const candidate = join(dir, name, 'candidate')
 		const published = join(dir, name, 'published')
-		const writeManifest = (cwd, version) => {
+		const writeManifest = (cwd, version, subpaths = {}) => {
 			const pkg = {
 				name,
 				version,
 				types: entries[0],
 				files: name === 'tevm' ? ['index*', 'actions'] : ['dist', 'types', 'src'],
-				exports: { '.': { import: { types: `./${entries[0]}` }, require: { types: `./${entries[1]}` } } },
+				exports: { '.': { import: { types: `./${entries[0]}` }, require: { types: `./${entries[1]}` } }, ...subpaths },
 			}
 			writeFileSync(join(cwd, 'package.json'), JSON.stringify(pkg))
 		}
@@ -91,6 +97,15 @@ test('declaration changes in ignored builds and facade subpaths require a versio
 		}
 		const check = () => checkDeclarations(candidate, published)
 		check()
+		// The declaration file stays on disk, but its public entry point is gone.
+		const subpath = { './extra': { types: `./${entries.at(-1)}` } }
+		writeManifest(published, '2.0.0', subpath)
+		assert.throws(check, /type exports changed without a version bump/)
+		writeManifest(candidate, '2.0.0', subpath)
+		check()
+		writeManifest(candidate, '3.0.0')
+		check()
+		for (const cwd of [candidate, published]) writeManifest(cwd, '2.0.0')
 		for (const file of entries) {
 			writeFileSync(join(candidate, file), 'export type Value = number')
 			assert.throws(check, (error) => error.message.includes(file) && /without a version bump/.test(error.message))
@@ -112,6 +127,21 @@ test('declaration changes in ignored builds and facade subpaths require a versio
 	}
 })
 
+test('a candidate is compared with its own published version before latest', () => {
+	const specs = (failure) => {
+		const seen = []
+		const run = (_command, args) => {
+			seen.push(args[3])
+			if (seen.length === 1 && failure) throw Object.assign(new Error('Command failed'), { stderr: failure })
+		}
+		extractBaseline({ name: 'tevm', version: '2.0.0-next.4' }, '/unused', run)
+		return seen
+	}
+	assert.deepEqual(specs(), ['tevm@2.0.0-next.4'])
+	assert.deepEqual(specs('npm error code ETARGET'), ['tevm@2.0.0-next.4', 'tevm'])
+	assert.throws(() => specs('getaddrinfo ENOTFOUND registry.npmjs.org'), /Command failed/)
+})
+
 test('stable and prerelease publication stop at a failed compatibility check and preserve the hold', (t) => {
 	const cwd = mkdtempSync(join(tmpdir(), 'tevm-gates-'))
 	t.after(() => rmSync(cwd, { recursive: true, force: true }))
@@ -119,9 +149,12 @@ test('stable and prerelease publication stop at a failed compatibility check and
 	mkdirSync(join(cwd, 'scripts'))
 	writeFileSync(join(cwd, 'scripts/publish-changesets.sh'), 'echo reached-publisher\n')
 	writeFileSync(join(cwd, 'pnpm'), '#!/bin/sh\necho "$@"\nexit "$VERDICT"\n', { mode: 0o755 })
-	const run = (verdict, env = {}) => spawnSync('sh', ['-c', manifest.scripts['release:publish']], {
-		cwd, encoding: 'utf8', env: { ...env, PATH: `${cwd}:/bin:/usr/bin`, VERDICT: String(verdict) },
-	})
+	const run = (verdict, env = {}) =>
+		spawnSync('sh', ['-c', manifest.scripts['release:publish']], {
+			cwd,
+			encoding: 'utf8',
+			env: { ...env, PATH: `${cwd}:/bin:/usr/bin`, VERDICT: String(verdict) },
+		})
 	for (const name of ['release', 'prerelease']) {
 		assert.match(read(`.github/workflows/${name}.yml`), /publish: pnpm release:publish/)
 		if (name === 'prerelease') writeFileSync(join(cwd, '.changeset/pre.json'), '{}')
@@ -167,14 +200,23 @@ test('sync receives facade outputs, barrels, manifests and docs from a root file
 	const inputs = surface + declaration(targets, 'facadeEntries')
 	const patterns = [...inputs.matchAll(/'([^']+)'/g)].map((match) => match[1])
 	for (const file of [
-		'packages/actions/src/index.js', 'extensions/viem/src/index.js', 'cli/src/index.ts',
-		'tevm/jsr.json', 'tevm/package.json', 'tevm/typedoc.json',
-		'docs/node/src/content/docs/reference/json-rpc.mdx', 'sites/core/pages/index.mdx',
+		'packages/actions/src/index.js',
+		'extensions/viem/src/index.js',
+		'cli/src/index.ts',
+		'tevm/jsr.json',
+		'tevm/package.json',
+		'tevm/typedoc.json',
+		'docs/node/src/content/docs/reference/json-rpc.mdx',
+		'sites/core/pages/index.mdx',
 		...['ts', 'js', 'js.map', 'cjs', 'cjs.map', 'd.ts', 'd.cts'].flatMap((ext) => [
-			`tevm/index.${ext}`, `tevm/actions/index.${ext}`,
+			`tevm/index.${ext}`,
+			`tevm/actions/index.${ext}`,
 		]),
 	]) {
-		assert.ok(patterns.some((pattern) => matchesGlob(file, pattern)), file)
+		assert.ok(
+			patterns.some((pattern) => matchesGlob(file, pattern)),
+			file,
+		)
 	}
 })
 
@@ -192,10 +234,14 @@ test('public workflows admit only facade entry artifacts and run candidate-safe 
 		assert.equal(allowed('tevm/cli.js'), false)
 		assert.equal(allowed('tevm/actions/other.js'), false)
 		const imports = new Map(
-			[...source.matchAll(/import \{ Package as (\w+) \} from '\.\.\/\.\.\/(.+)\.js'/g)]
-				.map(([, alias, path]) => [alias, `${path}.ts`]),
+			[...source.matchAll(/import \{ Package as (\w+) \} from '\.\.\/\.\.\/(.+)\.js'/g)].map(([, alias, path]) => [
+				alias,
+				`${path}.ts`,
+			]),
 		)
-		const gates = source.split('gates: [')[1].split(']')[0]
+		const gates = source
+			.split('gates: [')[1]
+			.split(']')[0]
 			.split(',')
 			.map((item) => item.trim())
 			.filter(Boolean)
@@ -218,7 +264,8 @@ test('the candidate check rejects stale JS, maps and types without rewriting the
 		writeFileSync(join(dir, file), file)
 	}
 	const outputs = ['js', 'js.map', 'cjs', 'cjs.map', 'd.ts', 'd.cts'].flatMap((ext) => [
-		`index.${ext}`, `actions/index.${ext}`,
+		`index.${ext}`,
+		`actions/index.${ext}`,
 	])
 	const emit = (cwd) => {
 		assert.equal(readFileSync(join(cwd, 'actions/index.ts'), 'utf8'), 'actions/index.ts')
@@ -229,7 +276,10 @@ test('the candidate check rejects stale JS, maps and types without rewriting the
 	for (const file of outputs) {
 		const output = join(dir, file)
 		writeFileSync(output, 'stale')
-		assert.throws(() => checkFacade(dir, emit), (error) => error.message.includes(file))
+		assert.throws(
+			() => checkFacade(dir, emit),
+			(error) => error.message.includes(file),
+		)
 		assert.equal(readFileSync(output, 'utf8'), 'stale')
 		writeFileSync(output, file)
 	}
@@ -237,12 +287,15 @@ test('the candidate check rejects stale JS, maps and types without rewriting the
 	assert.throws(() => checkFacade(dir, emit), /actions\/index.js/)
 })
 
-test('uncaptured external inputs cannot replay a preparation or differential test receipt', () => {
+test('conformance waits for the corpus and the Lean differentials never cache', () => {
 	const conformance = read('test/PACKAGE.ts')
 	assert.match(declaration(conformance, 'conformanceCorpus'), /S\.Shell\.Test\(/)
 	assert.match(declaration(conformance, 'conformanceCorpus'), /network: true/)
 	assert.match(declaration(conformance, 'nativeConformance'), /conformanceCorpus/)
 	assert.match(declaration(conformance, 'parityFast'), /\bhive,/)
+	for (const name of ['hiveSmokeRegression', 'hiveSmoke', 'hiveRpcCompat', 'parityFast', 'parityFull']) {
+		assert.match(declaration(conformance, name), /\bnativeAddon,/, name)
+	}
 	const lean = read('specs/lean/PACKAGE.ts')
 	for (const name of ['protocol', 'primitives']) assert.match(declaration(lean, name), /Shell\.Run\(/)
 })
@@ -250,5 +303,6 @@ test('uncaptured external inputs cannot replay a preparation or differential tes
 test('retained Hive reports are outside both ignored runtime and cleanup paths', () => {
 	assert.ok(read('.gitignore').includes('/test/hive/artifacts/'))
 	assert.ok(read('test/PACKAGE.ts').includes("'hive/artifacts'"))
-	for (const ext of ['json', 'log']) assert.ok(statSync(join(root, `test/hive/examples/tevm-hive-smoke.${ext}`)).isFile())
+	for (const ext of ['json', 'log'])
+		assert.ok(statSync(join(root, `test/hive/examples/tevm-hive-smoke.${ext}`)).isFile())
 })

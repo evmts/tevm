@@ -22,7 +22,9 @@ test('the facade metric checks every declared file without substituting index.js
 	const check = () => {
 		writeFileSync(metrics, '')
 		execFileSync(process.execPath, ['--input-type=module'], {
-			input: stripTypeScriptTypes(source), cwd: root, env: { UPHILL_METRICS: metrics },
+			input: stripTypeScriptTypes(source),
+			cwd: root,
+			env: { UPHILL_METRICS: metrics },
 		})
 		return readFileSync(metrics, 'utf8')
 	}

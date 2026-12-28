@@ -45,7 +45,11 @@ export async function smokeReport(rpc, fetchRpc = fetch) {
 	return { suite: 'smoke', rpc, checks: results, ok: results.every((result) => result.ok) }
 }
 
-if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+if (
+	process.argv[1] &&
+	existsSync(process.argv[1]) &&
+	realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
 	const url = process.env.TEVM_RPC_URL
 	if (process.argv[2] === '--ready') {
 		const check = await checkRpc(url, 'web3_clientVersion', fetch, 1000)

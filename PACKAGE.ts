@@ -180,7 +180,8 @@ const aggregateData = [
 	workspaceConfig,
 	S.file('//factory/native-dependencies.json'),
 	S.file('//.nxignore'),
-	S.file('//tsconfig.base.json'),
+	S.file('//tevm/project.json'),
+	S.file('//sites/contributor/project.json'),
 	S.file('//sites/contributor/index.html'),
 	S.file('//docs/node/public/tevm-logo-dark.png'),
 	S.Filegroup({ srcs: S.glob(['sites/contributor/public/**']) }),
@@ -330,7 +331,7 @@ const allApiCompat = S.Shell.Test({
 // fixtures as a check.
 const allFixtures = S.Shell.Test({
 	bin: S.PackageManager.bin,
-	args: ['exec', 'nx', 'run-many', '--target=dev:run'],
+	args: ['exec', 'nx', 'run-many', '--target=dev:run', '--skip-nx-cache'],
 	data: [...nativeTestData, allPackageLints],
 	env: nxEnvironment,
 	secrets: integrationSecrets,
@@ -640,7 +641,8 @@ const rootRegression = S.Shell.Test({
 		S.file('//.nxignore'),
 		S.file('//.nvmrc'),
 		S.file('//nx.json'),
-		S.file('//tsconfig.base.json'),
+		S.file('//tevm/project.json'),
+		S.file('//sites/contributor/project.json'),
 		S.file('//Dockerfile'),
 		S.file('//docker-compose.yml'),
 		S.file('//.github/workflows/ci.yml'),

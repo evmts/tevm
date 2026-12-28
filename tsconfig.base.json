@@ -1,5 +1,0 @@
-{
-	// Nx refuses to load the local plugin named in nx.json unless the root has this file.
-	// Packages extend their own configs, not this one.
-	"compilerOptions": {}
-}

@@ -8,9 +8,9 @@ import { Package as root } from '../PACKAGE.js'
 // as targets. The workspace packages under test/* (fuzz, the
 // integration suites) have their own PACKAGE.ts files.
 
-// The multi-gigabyte corpus lives outside the artifact store. Run the
-// materializer even on a warm executor so it verifies each pinned stamp
-// and restores missing fixtures before any offline consumer starts.
+// The multi-gigabyte corpus lives outside the artifact store. The materializer
+// verifies each pinned stamp and restores missing fixtures. A cached pass skips
+// it, so run this target with --no-cache after you delete the corpus.
 const conformanceCorpus = S.Shell.Test({
 	bin: S.Runtime.bin,
 	args: ['scripts/factory/fetch-conformance-corpus.mjs'],
@@ -134,7 +134,7 @@ const conformanceAll = nativeConformance(['specs', 'specs-blockchain'])
 const hiveSmokeRegression = S.Shell.Test({
 	bin: S.Runtime.bin,
 	args: ['--test', 'test/hive/run-hive.test.mjs', 'test/hive/smoke.test.mjs'],
-	data: [hive, built, workspaceBuild],
+	data: [hive, built, nativeAddon, workspaceBuild],
 	sandbox: 'none',
 })
 

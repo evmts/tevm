@@ -1,0 +1,55 @@
+{
+	"name": "tevm",
+	"$schema": "../node_modules/nx/schemas/project-schema.json",
+	"targets": {
+		"build:dist": {
+			"inputs": [
+				"sharedGlobals",
+				"buildConfigs",
+				"{projectRoot}/package.json",
+				"{projectRoot}/tsconfig.json",
+				"{projectRoot}/index.ts",
+				"{projectRoot}/*/index.ts",
+				"outputsDist"
+			],
+			"outputs": [
+				"{projectRoot}/index.js",
+				"{projectRoot}/*/index.js",
+				"{projectRoot}/index.cjs",
+				"{projectRoot}/*/index.cjs",
+				"{projectRoot}/index.js.map",
+				"{projectRoot}/*/index.js.map",
+				"{projectRoot}/index.cjs.map",
+				"{projectRoot}/*/index.cjs.map"
+			]
+		},
+		"build:types": {
+			"inputs": [
+				"sharedGlobals",
+				"buildConfigs",
+				"{projectRoot}/package.json",
+				"{projectRoot}/tsconfig.json",
+				"{projectRoot}/index.ts",
+				"{projectRoot}/*/index.ts",
+				"outputsDts"
+			],
+			"outputs": [
+				"{projectRoot}/index.d.ts",
+				"{projectRoot}/*/index.d.ts",
+				"{projectRoot}/index.d.cts",
+				"{projectRoot}/*/index.d.cts"
+			]
+		},
+		"typecheck": {
+			"inputs": [
+				"sharedGlobals",
+				"buildConfigs",
+				"{projectRoot}/package.json",
+				"{projectRoot}/tsconfig.json",
+				"{projectRoot}/index.ts",
+				"{projectRoot}/*/index.ts",
+				"outputsDts"
+			]
+		}
+	}
+}
