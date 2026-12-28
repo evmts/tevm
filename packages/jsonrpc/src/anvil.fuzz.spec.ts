@@ -47,6 +47,11 @@ const options = {
 	numRuns: Number(process.env['FUZZ_RUNS'] ?? 32),
 }
 const ids = fc.oneof(fc.integer(), fc.string(), fc.constantFrom(null, 0, '', undefined))
+const groups = fc.uniqueArray(ids, { minLength: 4, maxLength: 4 })
+const envelope = (id: number | string | null | undefined) => ({
+	jsonrpc: '2.0' as const,
+	...(id === undefined ? {} : { id }),
+})
 const amounts = fc.bigInt({ min: 0n, max: (1n << 256n) - 1n })
 
 it('preserves concurrent quantity, data, null and error envelopes against Anvil', { timeout: 60_000 }, async () => {
@@ -68,34 +73,33 @@ it('preserves concurrent quantity, data, null and error envelopes against Anvil'
 			error: { code: -32601, message: expect.any(String) },
 		})
 		await fc.assert(
-			fc.asyncProperty(ids, amounts, async (id, amount) => {
+			fc.asyncProperty(groups, amounts, async (group, amount) => {
 				const hex = amount.toString(16)
 				const word = `0x${hex.padStart(64, '0')}` as const
 				await control.setBalance({ address, value: amount })
 				await control.setStorageAt({ address, index: 1, value: word })
-				const base = { jsonrpc: '2.0' as const, ...(id === undefined ? {} : { id }) }
 				const requests = [
-					{ ...base, method: 'eth_getBalance', params: [address, 'latest'] },
-					{ ...base, method: 'eth_getStorageAt', params: [address, slot, 'latest'] },
-					{ ...base, method: 'eth_getTransactionReceipt', params: [unknownHash] },
-					{ ...base, method: 'missing_method', params: [] },
+					{ ...envelope(group[0]), method: 'eth_getBalance', params: [address, 'latest'] },
+					{ ...envelope(group[1]), method: 'eth_getStorageAt', params: [address, slot, 'latest'] },
+					{ ...envelope(group[2]), method: 'eth_getTransactionReceipt', params: [unknownHash] },
+					{ ...envelope(group[3]), method: 'missing_method', params: [] },
 				]
 				const responses = await Promise.all(requests.map((request) => reader.request(request)))
 				expect(responses).toStrictEqual([
-					{ ...base, method: 'eth_getBalance', result: `0x${hex}` },
-					{ ...base, method: 'eth_getStorageAt', result: word },
-					{ ...base, method: 'eth_getTransactionReceipt', result: null },
-					{ ...base, method: 'missing_method', error: reference.error },
+					{ ...envelope(group[0]), method: 'eth_getBalance', result: `0x${hex}` },
+					{ ...envelope(group[1]), method: 'eth_getStorageAt', result: word },
+					{ ...envelope(group[2]), method: 'eth_getTransactionReceipt', result: null },
+					{ ...envelope(group[3]), method: 'missing_method', error: reference.error },
 				])
 				expect(JSON.parse(JSON.stringify(responses))).toStrictEqual(responses)
 			}),
 			{
 				...options,
 				examples: [
-					[0, 0n],
-					['', 1n],
-					[null, (1n << 53n) + 1n],
-					[undefined, (1n << 256n) - 1n],
+					[[0, '', null, undefined], 0n],
+					[['', null, undefined, 0], 1n],
+					[[null, undefined, 0, ''], (1n << 53n) + 1n],
+					[[undefined, 0, '', null], (1n << 256n) - 1n],
 				],
 			},
 		)
