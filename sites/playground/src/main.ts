@@ -4,6 +4,7 @@ import { oneDark } from '@codemirror/theme-one-dark'
 import { EditorView, keymap } from '@codemirror/view'
 import { solidity } from '@replit/codemirror-lang-solidity'
 import { basicSetup } from 'codemirror'
+import { setupClipboard } from './clipboard'
 import { type Example, examples } from './examples'
 import { type RunLine, runCode } from './runner'
 import './style.css'
@@ -24,10 +25,16 @@ app.innerHTML = `
 		<section class="pane">
 			<div class="pane-head"><span>TypeScript — edit me</span>
 				<span class="pane-actions">
+					<button class="btn btn-reset" title="Restore the original example">Reset</button>
 					<button class="btn btn-copy" title="Copy a complete runnable file">Copy file</button>
 					<button class="btn btn-share" title="Copy a link that reproduces this exact state">Share</button>
 					<button class="btn btn-run">▶ Run</button>
 				</span>
+			</div>
+			<div class="copy-status" id="copy-status" role="status"></div>
+			<div class="copy-fallback" hidden>
+				<textarea class="copy-value" aria-label="Text to copy" aria-describedby="copy-status" readonly spellcheck="false" rows="5"></textarea>
+				<button class="btn btn-dismiss">Dismiss</button>
 			</div>
 			<div class="editor ts-editor"></div>
 		</section>
@@ -51,8 +58,8 @@ const blurbEl = app.querySelector<HTMLElement>('.blurb')!
 const outputEl = app.querySelector<HTMLPreElement>('.output')!
 const statusEl = app.querySelector<HTMLElement>('.run-status')!
 const runBtn = app.querySelector<HTMLButtonElement>('.btn-run')!
-const copyBtn = app.querySelector<HTMLButtonElement>('.btn-copy')!
-const shareBtn = app.querySelector<HTMLButtonElement>('.btn-share')!
+const resetBtn = app.querySelector<HTMLButtonElement>('.btn-reset')!
+const clipboard = setupClipboard(app)
 
 const dark = window.matchMedia('(prefers-color-scheme: dark)')
 const themeCompartment = new Compartment()
@@ -61,6 +68,7 @@ const themeExt = () => (dark.matches ? oneDark : [])
 
 let current: Example = examples[0]
 let selection = 0
+const drafts = new Map<string, EditorState>()
 
 const tsView = new EditorView({
 	parent: app.querySelector('.ts-editor')!,
@@ -97,6 +105,9 @@ const solState = (doc: string) =>
 	})
 
 dark.addEventListener('change', () => {
+	for (const [id, state] of drafts) {
+		drafts.set(id, state.update({ effects: themeCompartment.reconfigure(themeExt()) }).state)
+	}
 	tsView.dispatch({ effects: themeCompartment.reconfigure(themeExt()) })
 	solView.dispatch({ effects: solThemeCompartment.reconfigure(themeExt()) })
 })
@@ -146,9 +157,13 @@ const renderTabs = () => {
 }
 
 const select = (e: Example, code?: string) => {
+	clipboard.clear()
+	if (selection && current !== e) drafts.set(current.id, tsView.state)
+	const draft = code === undefined ? drafts.get(e.id) : undefined
+	drafts.delete(e.id)
 	selection++
 	current = e
-	tsView.setState(tsState(code ?? e.code))
+	tsView.setState(draft ?? tsState(code ?? e.code))
 	solView.setState(solState(e.solidity))
 	blurbEl.textContent = e.blurb
 	outputEl.innerHTML =
@@ -194,28 +209,17 @@ const run = async () => {
 	}
 }
 
-const feedback = (btn: HTMLButtonElement, label: string) => {
-	const original = btn.textContent
-	let timer: ReturnType<typeof setTimeout>
-	return () => {
-		clearTimeout(timer)
-		btn.textContent = label
-		timer = setTimeout(() => (btn.textContent = original), 1500)
+runBtn.onclick = run
+resetBtn.onclick = () => {
+	if (tsView.state.doc.toString() !== current.code && window.confirm('Discard edits and reset this example?')) {
+		select(current, current.code)
 	}
 }
-const copied = feedback(copyBtn, 'Copied ✓')
-const shared = feedback(shareBtn, 'Link copied ✓')
-
-runBtn.onclick = run
-copyBtn.onclick = async () => {
-	await navigator.clipboard.writeText(tsView.state.doc.toString())
-	copied()
-}
-shareBtn.onclick = async () => {
+clipboard.copyBtn.onclick = () => clipboard.copy('file', tsView.state.doc.toString())
+clipboard.shareBtn.onclick = () => {
 	const url = `${location.origin}${location.pathname}${encodeState()}`
 	history.replaceState(null, '', url)
-	await navigator.clipboard.writeText(url)
-	shared()
+	return clipboard.copy('link', url)
 }
 
 const loadHash = () => {
