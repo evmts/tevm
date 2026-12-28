@@ -176,7 +176,7 @@ Follow the [contributor setup](https://github.com/evmts/tevm/blob/main/CONTRIBUT
 
 5. ### Fork an upstream chain
 
-   Pass `fork.url` and pin `fork.blockNumber` for deterministic reads against live mainnet state. Missing accounts, code, and storage load lazily on cache miss while local writes stay in-process:
+   Pass `fork.url` and select a mainnet height with `fork.blockNumber`. Missing accounts, code, and storage load lazily on cache miss while local writes stay in-process.
 
    ```js title="fork.mjs"
    import { createMemoryClient } from 'tevm'
@@ -206,8 +206,8 @@ Follow the [contributor setup](https://github.com/evmts/tevm/blob/main/CONTRIBUT
    }
    ```
 
-   :::note[Why is blockNumber 0n on a new fork?]
-   ZEVM forks upstream **state** at your pinned `blockNumber` into a local chain starting at height `0`. Reads fall through to the upstream RPC at the pinned block, while locally mined blocks increment from `1`.
+   :::note[Fork height and identity]
+   ZEVM 0.2.0 and later start the local chain at the fork height. To replay the same block across reorgs, use [a hash-pinned fork](/guides/forking/#replay-an-exact-block) with a compatible ZEVM build.
    :::
 
 </Steps>

@@ -131,6 +131,18 @@ describe('native memory client', () => {
 		}
 	})
 
+	it('rejects a new hash pin without taking ownership of an existing engine', async () => {
+		const engine = createZevmEngine()
+		const fork = { url: 'https://upstream.example', blockHash: '0x' + 'ab'.repeat(32) }
+		try {
+			expect(() => create({ engine, fork })).toThrow('fork.blockHash')
+			expect(() => createTevmTransport({ engine, fork })).toThrow('fork.blockHash')
+			expect(await engine.request({ method: 'eth_blockNumber' })).toBe('0x0')
+		} finally {
+			await engine.close()
+		}
+	})
+
 	it('supports a supplied engine and standalone viem transport', async () => {
 		const engine = createZevmEngine({ chainId: 31337 })
 		const client = createClient({ transport: createTevmTransport({ engine }) }).extend(tevmViemActions())
