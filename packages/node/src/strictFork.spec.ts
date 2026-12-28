@@ -6,7 +6,7 @@ import type { EngineRequest, JsonValue, ZevmEngineOptions } from './ZevmEngine.j
 import type { ZevmWasmOptions } from './ZevmWasmOptions.js'
 
 const url = 'https://upstream.example/'
-const blockHash = '0x' + 'Ab'.repeat(32)
+const blockHash = `0x${'Ab'.repeat(32)}`
 const fork = { url, blockHash, blockNumber: 0, cacheDir: 'fork-cache' }
 const verified = { enabled: true, follow: false, blockNumber: '0x0', blockHash: blockHash.toLowerCase() }
 
@@ -72,7 +72,7 @@ describe('hash-pinned forks', () => {
 		{ fork: { enabled: true, blockNumber: '0x0' } },
 		{ fork: { ...verified, enabled: false } },
 		{ fork: { ...verified, follow: true } },
-		{ fork: { ...verified, blockHash: '0x' + '11'.repeat(32) } },
+		{ fork: { ...verified, blockHash: `0x${'11'.repeat(32)}` } },
 		{ fork: { ...verified, blockNumber: '0x1' } },
 		{ fork: { ...verified, blockNumber: '0x' } },
 	])('rejects unconfirmed metadata %j without resetting or reading caller state', async (info) => {
@@ -90,7 +90,7 @@ describe('hash-pinned forks', () => {
 		const backend = backendWith({ fork: verified })
 		const options = { backend, fork: { url, blockHash } }
 		const engine = createZevmEngine(options)
-		options.fork.blockHash = '0x' + '11'.repeat(32)
+		options.fork.blockHash = `0x${'11'.repeat(32)}`
 		try {
 			expect(await engine.request({ method: 'eth_chainId' })).toBe('0x1')
 			expect(backend.seen).toEqual(['zevm_nodeInfo', 'eth_chainId'])
@@ -99,7 +99,7 @@ describe('hash-pinned forks', () => {
 		}
 	})
 
-	it.each([null, 1, '', '0X' + '00'.repeat(32), blockHash.slice(0, -1), blockHash + '0', '0x' + 'xz'.repeat(32)])(
+	it.each([null, 1, '', `0X${'00'.repeat(32)}`, blockHash.slice(0, -1), `${blockHash}0`, `0x${'xz'.repeat(32)}`])(
 		'rejects an invalid block hash %j before touching an injected backend',
 		(value) => {
 			const backend = backendWith(null)

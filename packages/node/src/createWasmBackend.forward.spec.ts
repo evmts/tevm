@@ -26,7 +26,7 @@ const withBrowserModule = (module: Record<string, unknown>) => {
 
 describe('createWasmBackend forwarding', () => {
 	it.each([true, false])('verifies a strict fork on a fresh reactor even with constructor support %s', async (fork) => {
-		const hash = '0x' + '11'.repeat(32)
+		const hash = `0x${'11'.repeat(32)}`
 		const seen: unknown[] = []
 		const create = vi.fn(async () => ({
 			rpc: (json: string) => {
@@ -65,7 +65,7 @@ describe('createWasmBackend forwarding', () => {
 			return JSON.stringify({ jsonrpc: '2.0', id, result })
 		})
 		withBrowserModule({ createWasmLightClient: vi.fn(), createWasmBackend: async () => ({ rpc, close }) })
-		const fork = { url: 'https://upstream', blockNumber: 42, blockHash: '0x' + 'ab'.repeat(32) }
+		const fork = { url: 'https://upstream', blockNumber: 42, blockHash: `0x${'ab'.repeat(32)}` }
 		await expect(createWasmBackend({ fork })).rejects.toMatchObject({ code: -32016 })
 		expect(rpc).toHaveBeenCalledTimes(2)
 		expect(close).toHaveBeenCalledTimes(1)

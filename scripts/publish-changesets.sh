@@ -1,10 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ -f .changeset/.publish-hold ]]; then
+verify_only=false
+if [[ $# == 1 && "$1" == --verify-only ]]; then
+	verify_only=true
+elif [[ -f .changeset/.publish-hold ]]; then
 	echo "npm publication is on hold:" >&2
 	cat .changeset/.publish-hold >&2
 	exit 1
+else
+	for arg in "$@"; do
+		if [[ "$arg" == --verify-only ]]; then
+			echo "--verify-only must be used alone." >&2
+			exit 2
+		fi
+	done
 fi
 
 # Hold ownership across both preparation and publication. A leftover backup
@@ -60,16 +70,19 @@ export TEVM_PUBLISH_ARCHIVE_DIR="$archives"
 unset TEVM_PUBLISH_MANIFEST_SHA256
 
 checks=(--check-dist --check-registry)
-if [[ "${NODE_ENV:-}" == test && "${TEVM_SKIP_REGISTRY_CHECK:-}" == 1 ]]; then
+if [[ "$verify_only" == false && "${NODE_ENV:-}" == test && "${TEVM_SKIP_REGISTRY_CHECK:-}" == 1 ]]; then
 	checks=(--check-dist --skip-registry)
 fi
 node scripts/prepare-changeset-publish.mjs --apply --ordered "${checks[@]}"
 if [[ ${checks[1]} == --check-registry ]]; then
 	node scripts/verify-published-zevm.mjs
 	node scripts/factory/verify-publish-smoke.mjs --pack --archive-dir "$archives"
-	node scripts/factory/registry-consumers.mjs candidate "$archives"
 	TEVM_PUBLISH_MANIFEST_SHA256="$(node scripts/factory/verify-publish-smoke.mjs --archive-digest "$archives")"
 	export TEVM_PUBLISH_MANIFEST_SHA256
+fi
+if [[ "$verify_only" == true ]]; then
+	echo "Release rehearsal passed (manifest SHA-256: $TEVM_PUBLISH_MANIFEST_SHA256). Nothing published."
+	exit 0
 fi
 export TEVM_REAL_PNPM="$(command -v pnpm)"
 export PATH="$PWD/scripts/pnpm-publish-wrapper:$PATH"

@@ -15,7 +15,9 @@ The [README transaction](../README.md#first-transaction-from-the-public-registry
 
 ## Testing packed 2.0 candidates
 
-After the normal [workspace setup](../CONTRIBUTING.md#quick-start), build and pack the runtime dependency closure. You can also pass a directory of archives staged by the existing release smoke test.
+After [workspace setup](../CONTRIBUTING.md#quick-start), run `pnpm exec bash scripts/publish-changesets.sh --verify-only` with Corepack available. This rehearses the coordinated release even during a publication hold. It builds the public packages, checks ZEVM, packs once and checks the README transaction with npm, pnpm and Yarn before recording the manifest digest. It restores the package manifests and removes the temporary archives without launching a publisher. The real release repeats these checks on the exact archives it uploads. A rehearsal cannot clear the fuzz and conformance hold or promote a dist-tag.
+
+For a narrower experiment with only the runtime dependency closure, use
 
 ```sh
 archives=$(mktemp -d)
@@ -37,4 +39,4 @@ npm install --prefix "$tools" --ignore-scripts --no-audit --no-fund esbuild@0.28
 node scripts/factory/registry-consumers.mjs candidate "$archives" "$tools"
 ```
 
-The browser worker hashes the reactor bytes before instantiation. The Workers check binds those bytes as a compiled module. The host checks fail on a digest or result mismatch. They run once against npm's install. All three managers still exercise both engines in Node. These checks do not move dist-tags or publish packages.
+The browser worker hashes the reactor bytes before instantiation. The Workers check binds those bytes as a compiled module. The host checks fail on a digest or result mismatch. They run once against npm's install. All three managers still exercise both engines in Node. The publication hold remains in effect. These checks do not move dist-tags or publish packages.

@@ -133,7 +133,7 @@ describe('native memory client', () => {
 
 	it('rejects a new hash pin without taking ownership of an existing engine', async () => {
 		const engine = createZevmEngine()
-		const fork = { url: 'https://upstream.example', blockHash: '0x' + 'ab'.repeat(32) }
+		const fork = { url: 'https://upstream.example', blockHash: `0x${'ab'.repeat(32)}` }
 		try {
 			expect(() => create({ engine, fork })).toThrow('fork.blockHash')
 			expect(() => createTevmTransport({ engine, fork })).toThrow('fork.blockHash')

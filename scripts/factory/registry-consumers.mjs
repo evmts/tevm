@@ -61,13 +61,16 @@ async function check(kind, manager) {
 		YARN_ENABLE_IMMUTABLE_INSTALLS: 'false',
 	}
 	async function run(command, ...args) {
+		// Release runners have Corepack but may have no global Yarn or a different default.
+		if (kind === 'candidate' && (command === 'pnpm' || command === 'yarn')) {
+			args.unshift(command === 'pnpm' ? 'pnpm@10.33.4' : 'yarn@4.19.0')
+			command = 'corepack'
+		}
 		const { stdout } = await execute(command, args, { cwd, env, timeout: 240_000, maxBuffer: 8 * 1024 * 1024 })
 		return stdout.trim()
 	}
 	try {
-		const useCorepack = kind === 'candidate' && manager === 'yarn' && process.env.TEVM_PUBLISH_ARCHIVE_DIR
-		const install = (...args) => (useCorepack ? run('corepack', 'yarn@4.19.0', ...args) : run(manager, ...args))
-		result.managerVersion = await install('--version')
+		result.managerVersion = await run(manager, '--version')
 		let dependencies = { tevm: 'latest', viem: 'latest' }
 		const args = ['install']
 		if (manager !== 'yarn') args.push('--ignore-scripts')
@@ -95,7 +98,7 @@ async function check(kind, manager) {
 		}
 		writeFileSync(join(cwd, 'package.json'), JSON.stringify({ private: true, dependencies }))
 		result.stage = 'install'
-		await install(...args)
+		await run(manager, ...args)
 		result.resolved = versions(cwd)
 		result.stage = 'versions'
 		if (kind === 'legacy') verifyVersions(result.resolved, legacy)

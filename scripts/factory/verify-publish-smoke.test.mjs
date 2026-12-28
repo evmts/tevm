@@ -312,6 +312,22 @@ test('reports an internal range that the pinned consumers would hide', (t) => {
 	)
 })
 
+test('a failed registry consumer leaves no publishable manifest or archives', (t) => {
+	const { root } = packFixture(t)
+	const kept = archiveDir(t)
+	const registry = (dir) => {
+		assert.equal(dir, realpathSync(kept))
+		assert.equal(readdirSync(dir).filter((name) => name.endsWith('.tgz')).length, 3)
+		assert.equal(readdirSync(dir).includes(ARCHIVE_MANIFEST), false)
+		throw new Error('consumer rejected candidate')
+	}
+	assert.throws(
+		() => verifyPack(root, workspacePackages(root), root, { archiveDir: kept, yarn: false, registry }),
+		/consumer rejected candidate/,
+	)
+	assert.deepEqual(readdirSync(kept), [])
+})
+
 test('keeps the tested archives beside a manifest and rejects any later difference', (t) => {
 	const { root } = packFixture(t)
 	const kept = archiveDir(t)
