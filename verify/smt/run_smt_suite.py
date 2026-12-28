@@ -57,6 +57,7 @@ TIMEOUT_SECONDS = 60
 
 POLLER = "packages/node/src/createBlockPoller.js"
 PARSE = "packages/node/src/parseRpcResponse.js"
+FETCHER = "packages/jsonrpc/src/createJsonRpcFetcher.js"
 RESOLVE = "packages/node/src/resolveEngineOptions.js"
 SELECT = "packages/node/src/selectEngineBackend.js"
 CONFIGURE = "packages/node/src/configureEngine.js"
@@ -304,7 +305,10 @@ class Constant:
     what: str
 
 
+PROVIDER_LIMIT = 32
+
 CONSTANTS: Sequence[Constant] = (
+    Constant(FETCHER, r"depth < (\d+) && current instanceof RpcError", PROVIDER_LIMIT, "provider cause depth"),
     Constant(POLLER, r"const MAX_BLOCK_REPLAY = (\d+)n", 64, "MAX_BLOCK_REPLAY"),
     Constant(RESOLVE, r"options\.cacheMb < (\d+)\)", 16, "cacheMb minimum"),
     Constant(BODY, r"receivedBytes -= (\d+)", 2, "split surrogate pair correction"),
@@ -387,6 +391,8 @@ U64 = 2**64
 EMIT = Pin(POLLER, "emitBlocks")
 REPLAY_CONST = Pin(POLLER, "MAX_BLOCK_REPLAY")
 PARSE_FN = Pin(PARSE, "parseRpcResponse")
+PROVIDER_FN = Pin(FETCHER, "providerError")
+RPC_CODE_FN = Pin(FETCHER, "rpcCode")
 
 # parseRpcResponse path conditions over the facts it reads.
 RPC_DECLS = bools("isObject", "version2", "idEq", "idNull", "hasResult", "hasError", "errorOk") + [
@@ -523,6 +529,43 @@ THEOREMS: Sequence[Theorem] = (
         declarations=RPC_DECLS,
         hypotheses=RPC_HYPS,
         claim=exactly_one("returnsResult", "throwsRpcError", "throwsFault"),
+    ),
+    Theorem(
+        name="rpc_provider_cause_progress",
+        title="Only HTTP or usable coded causes advance, consuming one unit of budget even on cycles.",
+        pins=(PROVIDER_FN, RPC_CODE_FN),
+        declarations=ints("depth", "current", "cause")
+        + bools("readable", "http", "object", "isNull", "hasCode", "usableCode")
+        + [
+            define("limit", "Int", str(PROVIDER_LIMIT)),
+            define("reject", "Bool", "(and (not http) (or (not object) isNull (not hasCode) (not usableCode)))"),
+            define("advance", "Bool", "(and readable (not reject))"),
+            define("nextDepth", "Int", "(ite advance (+ depth 1) depth)"),
+            define("nextRef", "Int", "(ite advance cause current)"),
+        ],
+        hypotheses=["(>= depth 0)", "(< depth limit)"],
+        claim="(and (= advance (and readable (or http (and object (not isNull) hasCode usableCode))))"
+        " (=> advance (and (= nextRef cause) (>= (- limit nextDepth) 0)"
+        " (< (- limit nextDepth) (- limit depth))))"
+        " (=> (not advance) (= nextRef current)))",
+        notes="One RpcError loop body. References may alias. readable means all attempted reads succeed.\n"
+        "http denotes a RpcRequestError cause. usableCode abstracts rpcCode returning a defined number.",
+    ),
+    Theorem(
+        name="rpc_provider_http_boundary",
+        title="An HTTP envelope behind at most 32 traversable wrappers is reached, including at the limit.",
+        pins=(PROVIDER_FN,),
+        declarations=ints("depth", "wrappers")
+        + [
+            define("limit", "Int", str(PROVIDER_LIMIT)),
+            define("loop", "Bool", "(and (< depth limit) (< depth wrappers))"),
+            define("returned", "Int", "(ite (= depth wrappers) (+ depth 1) depth)"),
+        ],
+        hypotheses=["(>= depth 0)", "(<= depth wrappers)", "(<= depth limit)", "(not loop)"],
+        claim="(and (= depth (ite (< wrappers limit) wrappers limit))"
+        " (= returned (ite (<= wrappers limit) (+ wrappers 1) limit)))",
+        notes="Normal exit on a readable chain of RpcError wrappers followed by one RpcRequestError.\n"
+        "All intermediate causes permit advance. The post-loop read returns its envelope one edge farther.",
     ),
     Theorem(
         name="request_body_split_surrogate_exact",

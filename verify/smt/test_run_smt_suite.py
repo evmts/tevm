@@ -70,6 +70,12 @@ class FailClosed(unittest.TestCase):
         errors = suite.check_constants()
         self.assertTrue(any("MAX_BLOCK_REPLAY is 128" in e for e in errors), errors)
 
+    def test_provider_limit_drift_fails(self):
+        original = self.read(suite.FETCHER)
+        suite._source_cache[suite.FETCHER] = original.replace("depth < 32", "depth < 31")
+        self.assertTrue(any("provider cause depth is 31" in e for e in suite.check_constants()))
+        self.assertTrue(any("::providerError" in e for e in suite.check_pins()))
+
     def test_missing_pin_file_fails(self):
         suite.PINS_FILE.unlink()
         self.assertTrue(any("missing" in e for e in suite.check_pins()))

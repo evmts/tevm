@@ -84,20 +84,24 @@ function toCallResult({ abi, functionName, args }, { error, ...outcome }) {
  * @param {import('./TevmActions.js').RpcClient} client
  * @param {import('./SimulateOutcome.js').PreparedCall[]} calls
  * @param {import('./SimulateParams.js').SimulateParams} params
+ * @param {string} executionId
  * @returns {Promise<{outcomes: import('./SimulateOutcome.js').SimulateOutcome[], traceTransfers: boolean}>}
  */
-async function execute(client, calls, { blockTag: block = 'latest', stateOverride, trace = true }) {
+async function execute(client, calls, { blockTag: block = 'latest', stateOverride, trace = true }, executionId) {
 	const blockTag = /^0x[\da-fA-F]{1,63}$/.test(block) ? toHex(BigInt(block)) : block
 	const overrides = stateOverride === undefined ? undefined : normalizeStateOverride(stateOverride)
-	const outcomes = await simulateWithSimulateV1(client, calls, blockTag, overrides)
+	const inspect = trace === true && calls.length === 1
+	const outcomes = await simulateWithSimulateV1(client, calls, blockTag, overrides, inspect ? executionId : undefined)
 	if (outcomes === undefined) {
 		if (blockTag !== 'latest') throw new Error(`Simulating at block ${blockTag} requires eth_simulateV1`)
-		return { outcomes: await simulateWithSnapshot(client, calls, overrides, trace), traceTransfers: false }
+		return { outcomes: await simulateWithSnapshot(client, calls, overrides, trace === 'replay'), traceTransfers: false }
 	}
 	const [call] = calls
 	const [outcome] = outcomes
-	if (trace && call && outcome && calls.length === 1)
-		outcomes[0] = { ...outcome, ...(await traceSimulateCall(client, call, blockTag, overrides)) }
+	if (trace === 'replay' && call && outcome && calls.length === 1) {
+		const replay = await traceSimulateCall(client, call, blockTag, overrides)
+		outcome.inspection = { source: 'replay', executionId: null, ...replay }
+	}
 	return { outcomes, traceTransfers: true }
 }
 
@@ -131,7 +135,8 @@ export async function tevmSimulate(client, params) {
 		? /** @type {import('viem').Address[]} */ (await client.request({ method: 'eth_accounts' }))
 		: []
 	const prepared = params.calls.map((call) => prepareCall(call, accounts[0]))
-	const { outcomes, traceTransfers } = await execute(client, prepared, params)
+	const executionId = toHex(globalThis.crypto.getRandomValues(new Uint8Array(16)))
+	const { outcomes, traceTransfers } = await execute(client, prepared, params, executionId)
 	/** @type {import('./SimulateResult.js').AssetChange[]} */
 	const assetChanges = []
 	const calls = outcomes.map((outcome, index) => {
@@ -145,6 +150,7 @@ export async function tevmSimulate(client, params) {
 	const stateDiff = calls.map((call) => call.stateDiff)
 	const callTrace = calls.map((call) => call.callTrace)
 	return {
+		executionId,
 		success: calls.every((call) => call.success),
 		calls,
 		assetChanges,
