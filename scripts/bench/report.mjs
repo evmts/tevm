@@ -56,8 +56,9 @@ for (const rel of benchPaths) {
 	for (const b of data.benchmarks) {
 		const key = `${data.package}::${b.suite}::${b.name}`
 		if (!Number.isFinite(b.hz) || b.hz <= 0) throw new Error(`Invalid throughput for ${key} in ${rel}`)
-		if (seen.has(key)) throw new Error(`Duplicate benchmark ${key} in ${rel}`)
-		seen.add(key)
+		const identity = JSON.stringify([data.package, b.suite, b.name])
+		if (seen.has(identity)) throw new Error(`Duplicate benchmark ${key} in ${rel}`)
+		seen.add(identity)
 		totalBenchmarks += 1
 		const base = baselineMap.get(key)
 		let deltaPct = null

@@ -30,6 +30,15 @@ test('valid package benchmarks reach the aggregate', (t) => {
 	assert.equal(JSON.parse(readFileSync(report, 'utf8')).benchmarkCount, 1)
 })
 
+test('keeps distinct benchmarks whose names contain the key separator', (t) => {
+	const { result, report } = aggregate(t, [
+		{ ...row, suite: 'rpc::cache', name: 'getBalance' },
+		{ ...row, suite: 'rpc', name: 'cache::getBalance' },
+	])
+	assert.equal(result.status, 0, result.stderr)
+	assert.equal(JSON.parse(readFileSync(report, 'utf8')).benchmarkCount, 2)
+})
+
 for (const [reason, benchmarks] of [
 	['missing benchmarks', undefined],
 	['empty benchmarks', []],
