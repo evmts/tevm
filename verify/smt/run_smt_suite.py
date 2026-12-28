@@ -434,28 +434,32 @@ SELECT_PINS = (
 # After validation, wasmRequested means true or a source accepted by isWasmSource.
 # The resolver and selector share that predicate. We assume stable options and
 # predicate results, and abstract away the binary representation of a source.
+# Dispatch is either sync, invalid, or one of async/omitted. A fork is present
+# precisely when resolveEngineOptions populated wasmOptions.fork. A native
+# selection denotes the loader route, before addon loading or initialization.
 SELECT_DECLS = bools(
-    "hasBackend", "wasmRequested", "wasmFalse", "hasCreateRequire", "isServer",
-    "invalidDispatch", "syncDispatch", "fork", *DISK_OPTION_VARS,
+    "hasBackend", "validBackend", "wasmRequested", "wasmFalse", "hasCreateRequire",
+    "isServer", "fork", "syncDispatch", "invalidDispatch", *DISK_OPTION_VARS
 ) + [
     define("hasDisk", "Bool", f"(or {' '.join(DISK_OPTION_VARS)})"),
-    # selectEngineBackend's branches, in order.
     define("throwsDispatch", "Bool", "(or invalidDispatch (and syncDispatch (or hasBackend wasmRequested fork hasDisk)))"),
-    define("pickCustom", "Bool", "(and (not throwsDispatch) hasBackend)"),
-    define("pickWasmExplicit", "Bool", "(and (not throwsDispatch) (not hasBackend) wasmRequested)"),
-    define("tryNative", "Bool", "(and (not throwsDispatch) (not hasBackend) (not wasmRequested))"),
-    define("pickNative", "Bool", "(and tryNative (or hasCreateRequire isServer))"),
-    define("noNative", "Bool", "(and tryNative (not hasCreateRequire) (not isServer))"),
+    define("dispatchOk", "Bool", "(not throwsDispatch)"),
+    define("throwsBackend", "Bool", "(and dispatchOk hasBackend (not validBackend))"),
+    define("pickCustom", "Bool", "(and dispatchOk hasBackend validBackend)"),
+    define("pickWasmExplicit", "Bool", "(and dispatchOk (not hasBackend) wasmRequested)"),
+    define("needsHost", "Bool", "(and dispatchOk (not hasBackend) (not wasmRequested))"),
+    define("pickNative", "Bool", "(and needsHost (or hasCreateRequire isServer))"),
+    define("noNative", "Bool", "(and needsHost (not hasCreateRequire) (not isServer))"),
     define("throwsUnavailable", "Bool", "(and noNative (or wasmFalse syncDispatch))"),
-    define("throwsDisk", "Bool", "(and noNative (not throwsUnavailable) hasDisk)"),
-    define("pickWasmAuto", "Bool", "(and noNative (not throwsUnavailable) (not hasDisk))"),
+    define("canFallback", "Bool", "(and noNative (not wasmFalse) (not syncDispatch))"),
+    define("throwsDisk", "Bool", "(and canFallback hasDisk)"),
+    define("pickWasmAuto", "Bool", "(and canFallback (not hasDisk))"),
     define("pickWasm", "Bool", "(or pickWasmExplicit pickWasmAuto)"),
     define("selected", "Bool", "(or pickCustom pickWasm pickNative)"),
 ]
-# A dispatch mode cannot be both invalid and 'sync'. resolveEngineOptions
-# rejects the remaining combinations before selection runs.
+# Mutually exclusive modes and combinations rejected by resolveEngineOptions.
 SELECT_HYPS = [
-    "(not (and invalidDispatch syncDispatch))",
+    "(not (and syncDispatch invalidDispatch))",
     "(not (and wasmRequested wasmFalse))",
     "(not (and hasBackend (or wasmRequested wasmFalse)))",
     "(not (and hasDisk wasmRequested))",
@@ -701,17 +705,31 @@ THEOREMS: Sequence[Theorem] = (
     ),
     Theorem(
         name="backend_selection_total_and_exclusive",
-        title="Backend selection picks exactly one backend or throws; it never does both or neither.",
+        title="Backend selection chooses one route or rejects the options before loading.",
         pins=SELECT_PINS,
         declarations=SELECT_DECLS,
         hypotheses=SELECT_HYPS,
-        claim="(and " + exactly_one("pickCustom", "pickWasm", "pickNative", "throwsUnavailable", "throwsDisk", "throwsDispatch")
+        claim="(and "
+        + exactly_one(
+            "pickCustom", "pickWasm", "pickNative", "throwsDispatch", "throwsBackend", "throwsUnavailable", "throwsDisk"
+        )
         + " (=> invalidDispatch throwsDispatch)"
         " (=> (and syncDispatch (or hasBackend wasmRequested fork hasDisk)) throwsDispatch)"
-        " (=> (and syncDispatch (not throwsDispatch) (not hasCreateRequire) (not isServer)) throwsUnavailable)"
-        " (=> (and syncDispatch selected) (and pickNative (not fork) (not hasDisk))))",
-        notes="Assumes an injected backend implements rpc and close. Native routing includes deferred ESM loading.\n"
+        " (=> (and syncDispatch (not throwsDispatch) (not hasCreateRequire) (not isServer)) throwsUnavailable))",
+        notes="validBackend means an injected backend implements rpc and close. Native routing includes deferred ESM loading.\n"
         "Loader and constructor errors are outside the routing decision.",
+    ),
+    Theorem(
+        name="synchronous_dispatch_requires_local_native",
+        title="Synchronous dispatch selects exactly the available local in-memory native routes.",
+        pins=SELECT_PINS,
+        declarations=SELECT_DECLS,
+        hypotheses=SELECT_HYPS,
+        claim="(and (=> invalidDispatch (not selected))"
+        " (=> syncDispatch (and (not pickWasm) (not pickCustom)"
+        " (= pickNative (and (not hasBackend) (not wasmRequested) (not fork) (not hasDisk)"
+        " (or hasCreateRequire isServer))))))",
+        notes="Native route selection only. Addon loading and subsequent RPC behavior are outside this model.",
     ),
     Theorem(
         name="disk_options_never_reach_wasm",

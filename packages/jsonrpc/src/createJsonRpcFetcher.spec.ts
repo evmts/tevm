@@ -435,6 +435,33 @@ describe('viem provider envelopes', () => {
 		expect(JSON.parse(JSON.stringify(response))).toEqual({ ...base, result: null })
 	})
 
+	it.each([31, 32, 33])('reads at most 32 causes from %i viem wrappers', async (depth) => {
+		const provider = { code: -32602, message: 'invalid argument', data: { index: 0 } }
+		let reads = 0
+		const wrap = (cause: unknown, index: number) => {
+			const error = new RpcError(new Error('inner'), { code: -32603, shortMessage: `wrapper ${index}` })
+			Object.defineProperty(error, 'cause', {
+				get() {
+					reads++
+					return cause
+				},
+			})
+			return error
+		}
+		const first = wrap(provider, 1)
+		let outer = first
+		for (let i = 2; i <= depth; i++) outer = wrap(outer, i)
+		const client = createJsonRpcFetcher({
+			request: async () => {
+				throw outer
+			},
+		})
+		const response = await client.request(request)
+		expect(reads).toBe(Math.min(depth, 32))
+		const error = depth === 33 ? { code: first.code, message: first.message } : provider
+		expect(JSON.parse(JSON.stringify(response))).toEqual({ ...base, error })
+	})
+
 	it('retains a directly supplied viem error with a codeless, invalid or cyclic cause', async () => {
 		const error = new RpcError(new Error('inner'), { code: -32603, shortMessage: 'outer' })
 		const client = createJsonRpcFetcher({

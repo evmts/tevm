@@ -152,27 +152,6 @@ class FailClosed(unittest.TestCase):
                 suite._source_cache.pop(path)
                 self.assertTrue(any(f"source drift in {path}::{symbol}" in e for e in errors), errors)
 
-    def test_dispatch_routing_witnesses(self):
-        theorem = next(t for t in suite.THEOREMS if t.name == "backend_selection_total_and_exclusive")
-        exclusions = ("hasBackend", "wasmRequested", "fork", *suite.DISK_OPTION_VARS)
-        # Require each option alone to trigger the guard, even when native loading is available.
-        def isolated(reason):
-            absent = " ".join(f"(not {other})" for other in exclusions if other != reason)
-            return f"(and syncDispatch hasCreateRequire {reason} {absent} throwsDispatch)"
-
-        for scenario in (
-            "(and invalidDispatch hasBackend throwsDispatch)",
-            "(and syncDispatch hasCreateRequire pickNative)",
-            "(and syncDispatch (not hasCreateRequire) isServer pickNative)",
-            "(and syncDispatch (not wasmFalse) (not hasCreateRequire) (not isServer) throwsUnavailable)",
-            *(isolated(reason) for reason in exclusions),
-        ):
-            with self.subTest(scenario=scenario):
-                path = self.tmp / "witness.smt2"
-                text = theorem.vacuity_text().replace("(check-sat)", f"(assert {scenario})\n(check-sat)")
-                path.write_text(text)
-                self.assertEqual(suite.solve(path)[0], "sat")
-
     def test_fork_routing_witnesses(self):
         theorem = next(t for t in suite.THEOREMS if t.name == "fork_configured_exactly_once")
         for scenario in (
@@ -186,6 +165,32 @@ class FailClosed(unittest.TestCase):
         ):
             with self.subTest(scenario=scenario):
                 path = self.tmp / "witness.smt2"
+                text = theorem.vacuity_text().replace("(check-sat)", f"(assert {scenario})\n(check-sat)")
+                path.write_text(text)
+                self.assertEqual(suite.solve(path)[0], "sat")
+
+    def test_dispatch_routes_are_reachable(self):
+        theorem = next(t for t in suite.THEOREMS if t.name == "synchronous_dispatch_requires_local_native")
+        exclusions = ("fork", "wasmRequested", "hasBackend", *suite.DISK_OPTION_VARS)
+
+        # Require each option alone to trigger the guard, even when native loading is available.
+        def isolated(reason):
+            absent = " ".join(f"(not {other})" for other in exclusions if other != reason)
+            return f"(and syncDispatch hasCreateRequire {reason} {absent} throwsDispatch)"
+
+        for scenario in (
+            "(and syncDispatch hasCreateRequire (not isServer) pickNative)",
+            "(and syncDispatch (not hasCreateRequire) isServer wasmFalse pickNative)",
+            "(and syncDispatch (not wasmFalse) throwsUnavailable)",
+            "(and invalidDispatch throwsDispatch)",
+            "(and hasBackend (not validBackend) throwsBackend)",
+            "(and (not syncDispatch) pickWasmAuto)",
+            "(and (not syncDispatch) throwsDisk)",
+            "(and invalidDispatch hasBackend throwsDispatch)",
+            *(isolated(reason) for reason in exclusions),
+        ):
+            with self.subTest(scenario=scenario):
+                path = self.tmp / "dispatch.smt2"
                 text = theorem.vacuity_text().replace("(check-sat)", f"(assert {scenario})\n(check-sat)")
                 path.write_text(text)
                 self.assertEqual(suite.solve(path)[0], "sat")
