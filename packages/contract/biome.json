@@ -1,5 +1,5 @@
 {
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
 	"extends": "//",
-	"files": { "includes": ["**", "!test/history"] }
+	"files": { "includes": ["**", "!dist", "!types", "!docs", "!coverage", "!test/history"] }
 }
