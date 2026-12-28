@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, matchesGlob } from 'node:path'
@@ -90,4 +90,11 @@ test('the contributor application caches the whole Vite output and builds once',
 		assert.doesNotMatch(libraries, /build:app/)
 		assert.match(apps, /--target=build:app --exclude=@tevm\/contributor/)
 	}
+})
+
+test('the root has the tsconfig Nx requires before it loads a local plugin', () => {
+	const local = nx.plugins.map((plugin) => plugin.plugin ?? plugin).filter((plugin) => plugin.startsWith('.'))
+	assert.ok(local.length > 0)
+	for (const plugin of local) assert.ok(existsSync(join(root, plugin)), plugin)
+	assert.ok(['tsconfig.base.json', 'tsconfig.json'].some((file) => existsSync(join(root, file))))
 })
