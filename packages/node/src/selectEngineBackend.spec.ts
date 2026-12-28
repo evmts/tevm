@@ -130,3 +130,41 @@ describe('selectEngineBackend outside server runtimes', () => {
 		])
 	})
 })
+
+describe('native dispatch', () => {
+	it.each([true, false])('honors sync dispatch through both addon loaders (require=%s)', async (useRequire) => {
+		const sync = vi.fn(() => null)
+		const asyncRpc = vi.fn(async () => null)
+		class NativeNode {
+			rpc = sync
+			rpcAsync = asyncRpc
+			close() {}
+		}
+		control.NativeNode = NativeNode
+		if (useRequire) control.nodeModule = { createRequire: () => () => ({ NativeNode }) }
+		const selected = select({ nativeDispatch: 'sync' })
+		const backend = selected.backend ?? (await selected.initBackend!())
+		await backend.rpc('{"jsonrpc":"2.0","method":"eth_chainId"}')
+		expect(sync).toHaveBeenCalledOnce()
+		expect(asyncRpc).not.toHaveBeenCalled()
+		await backend.close()
+	})
+
+	it('rejects invalid dispatch modes and implicit fallback to WASM', () => {
+		expect(() => select({ nativeDispatch: 'typo' as 'sync' })).toThrow(/nativeDispatch/)
+		control.server = false
+		expect(() => select({ nativeDispatch: 'sync' })).toThrow(/native/)
+		expect(control.wasmCalls).toEqual([])
+	})
+
+	it.each([
+		{ backend: { rpc: () => null, close() {} } },
+		{ wasm: true },
+		{ wasm: new Uint8Array([0]) },
+		{ fork: { url: 'http://localhost' } },
+		{ datadir: 'data' },
+		{ cacheMb: 32 },
+	])('prevents blocking dispatch with %j', (options) => {
+		expect(() => select({ ...options, nativeDispatch: 'sync' })).toThrow(/nativeDispatch/)
+	})
+})

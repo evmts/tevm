@@ -324,7 +324,7 @@ const nightlyConformance = S.Github.Workflow({
 	steps: nativeSteps('pnpm exec smthrs target //test:nightlyConformance'),
 })
 
-// claude-code-review.yml's checklist runs as //:prReview on every PR.
+// Run the independent Smithers review pool on pull requests.
 const review = S.Github.Workflow({
 	name: 'review',
 	on: { pullRequest: true },
@@ -350,14 +350,9 @@ const benchmarks = S.Github.Workflow({
 	steps: nativeSteps('pnpm exec smthrs target //:bench'),
 })
 
-// The drift-checked renderer. Hand-written workflows without target
-// equivalents are preserved: claude.yml (the @claude mention bot, driven by
-// GitHub issue and review events, not tree checks), claude-auto-update.yml
-// (the daily Claude Code maintenance job; its work is the agent lanes under
-// workflows/ once those run on a schedule), and claude-code-review.yml, which
-// //:prReview reads as its prompt. Factory intake and settlement remain
-// hand-written because they use an approval and artifact boundary the
-// current renderer cannot express.
+// Keep the mention bot and scheduled maintenance separate from PR review.
+// Factory intake and settlement use an approval and artifact boundary
+// the current renderer cannot express.
 // The pinned renderer interpolates cache inputs directly into a shell program.
 // Use its graph renderer with a local composite-action adapter until upstream
 // supports step env and a separate setup-node version file.
@@ -367,7 +362,6 @@ const github = S.Generate({
 		'scripts/factory/render-github.mjs',
 		'workflows/claude.yml',
 		'workflows/claude-auto-update.yml',
-		'workflows/claude-code-review.yml',
 		'workflows/factory-configure.yml',
 		'workflows/factory-intake.yml',
 		'workflows/factory-issue.yml',

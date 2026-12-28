@@ -16,6 +16,8 @@ Ticket-sized parity entry points for CI, local runs, and Smithers.
 
 EIP-3155 flags: `--input=<tevm-trace.json> --out=artifacts/eip3155/trace.jsonl` (convert); `--actual=<actual.jsonl> --reference=<reference.jsonl> --out=artifacts/eip3155/trace-diff.json` (compare).
 
+The full state suite uses Zig `ReleaseSafe`, matching the native addon's optimization and runtime checks. This keeps the maximum-depth call and large delegation cases within the runner's stack and time limits. All fixtures retain the same 60-second per-case timeout.
+
 ## Replaying blockchain fixtures on the native release pin
 
 Run `pnpm test:conformance:execspec:all` with the native checkouts from `node scripts/factory/checkout-native.mjs`. ZEVM still builds with Zig 0.15.2. Mini fixed branch replay [after its Zig upgrade](https://github.com/evmts/guillotine-mini/commit/ccb8e82048f7f826a7662f951962ddba31b8b6a5). The gate exports Mini at `695bd57` and the `ethereum-tests` corpus at `c67e485` from Git, then applies the two fixture-reader changes in a temporary directory. It checks the resulting file hashes, runs the pinned VM against the original fixtures, then removes the copy. The sibling checkout stays untouched.
