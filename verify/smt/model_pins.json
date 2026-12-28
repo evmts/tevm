@@ -1,4 +1,5 @@
 {
+  "packages/actions/src/readExecutionRevert.js::readRpcErrorCode": "99f418939824f0eb",
   "packages/actions/src/simulateWithSnapshot.js::executeCall": "680661b763ce76c4",
   "packages/actions/src/simulateWithSnapshot.js::simulateWithSnapshot": "5c37b67a0bbbcb96",
   "packages/actions/src/traceSimulateCall.js::traceSimulateCall": "60908db7ebd1d2cd",
@@ -7,7 +8,7 @@
   "packages/jsonrpc/src/createJsonRpcFetcher.js::providerError": "8bb44a1301f1bfda",
   "packages/jsonrpc/src/createJsonRpcFetcher.js::rpcCode": "a15db9427ebf06bf",
   "packages/mcp/src/diffAccountState.js::diffAccountState": "4d01440ee8e70776",
-  "packages/mcp/src/mineCall.js::chooseGas": "c03a88a10b86478c",
+  "packages/mcp/src/diffAccountState.js::sameQuantity": "e294d3f5b5d91fc4",
   "packages/mcp/src/withSnapshot.js::restore": "17c48daa790009a2",
   "packages/mcp/src/withSnapshot.js::withSnapshot": "dc6dfd394c7eaf96",
   "packages/node/src/configureEngine.js::configureEngine": "23cca49f091ee644",

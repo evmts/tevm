@@ -3,7 +3,7 @@ import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterAll, beforeAll, describe, expect, it, onTestFinished } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { coerceAbiValue } from './coerceAbiValue.js'
 import { compileSolidity } from './compileSolidity.js'
 import { createImportResolver } from './createImportResolver.js'
@@ -26,15 +26,15 @@ const A = '0x00000000000000000000000000000000000000aa'
 const B = '0x00000000000000000000000000000000000000bb'
 const C = '0x00000000000000000000000000000000000000dd'
 const word = (value: bigint) => `0x${value.toString(16).padStart(64, '0')}`
-/** Runtime `PUSH0 PUSH0 REVERT`, installed by the initcode below. */
+/** Runtime `PUSH0 PUSH0 REVERT`. */
 const REVERTS = '0x5f5ffd' as const
 /** Runtime that emits an empty LOG0. */
 const LOGS = '0x5f5fa000' as const
-/** Runtime that calls `LOGGER` and reverts when the call fails, so a gas estimate covers the log. */
 const LOGGER = '0x00000000000000000000000000000000000000cc'
+/** Runtime that calls `LOGGER` and reverts when the call fails, so a gas estimate covers the log. */
 const CALLS_LOGGER = `0x5f5f5f5f5f73${LOGGER.slice(2)}5af16022575f5ffd5b00` as const
-/** Initcode that stores 7 in slot 0, emits an empty LOG0 and returns the one-byte runtime `STOP`. */
-const LOGGING_INITCODE = '0x60075f555f5fa060015ff3' as const
+/** Initcode that stores 7 in slot 0 and returns the one-byte runtime `STOP`. It emits no log that names the contract. */
+const INITCODE = '0x60075f5560015ff3' as const
 
 describe('diffAccountState', () => {
 	it('reports accounts that execution created', () => {
@@ -226,8 +226,8 @@ describe('native engine sessions', () => {
 	it('includes a created account in a diff when the node has no access lists', async () => {
 		const traced = await traceFallback(
 			intercept({ eth_createAccessList: missing }),
-			{ from: ALICE, data: LOGGING_INITCODE },
-			{ tracer: 'prestateTracer', diffMode: true, params: { from: ALICE, data: LOGGING_INITCODE } },
+			{ from: ALICE, data: INITCODE },
+			{ tracer: 'prestateTracer', diffMode: true, params: { from: ALICE, data: INITCODE } },
 		)
 		expect(traced.failed).toBe(false)
 		const { post } = traced.result as { post: Record<string, { code?: string; nonce?: number }> }
@@ -254,9 +254,12 @@ describe('native engine sessions', () => {
 			return balance()
 		})
 		const write = executeTool('evm_set_account', { session, address: B, balance: '9' }, sessions)
-		// Give an unqueued write enough round trips to land.
-		for (let i = 0; i < 20; i++) await balance()
-		release.resolve()
+		try {
+			// Give an unqueued write enough round trips to land.
+			for (let i = 0; i < 20; i++) await balance()
+		} finally {
+			release.resolve()
+		}
 		expect(await holder).toBe(0n)
 		await write
 		expect(await balance()).toBe(9n)
@@ -265,17 +268,23 @@ describe('native engine sessions', () => {
 	it('finishes the work of every session before closing its engine', async () => {
 		const own = createSessionManager()
 		const { handle } = await own.createLocal()
+		const close = vi.spyOn(own.get(handle), 'tevmClose')
 		const release = Promise.withResolvers<void>()
 		const work = own.withSession(handle, async (engine) => {
 			await release.promise
 			return engine.getChainId()
 		})
 		const closed = own.closeAll()
-		expect(() => own.get(handle)).toThrow('Unknown or expired session handle')
-		await new Promise((resolve) => setTimeout(resolve, 20))
-		release.resolve()
+		try {
+			expect(() => own.get(handle)).toThrow('Unknown or expired session handle')
+			await new Promise((resolve) => setTimeout(resolve, 20))
+			expect(close).not.toHaveBeenCalled()
+		} finally {
+			release.resolve()
+		}
 		await expect(work).resolves.toBe(31337)
 		await closed
+		expect(close).toHaveBeenCalledOnce()
 	})
 })
 

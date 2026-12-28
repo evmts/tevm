@@ -6,6 +6,7 @@
 ; models: packages/actions/src/simulateWithSnapshot.js::simulateWithSnapshot
 ; models: packages/actions/src/simulateWithSnapshot.js::executeCall
 ; models: packages/actions/src/traceSimulateCall.js::traceSimulateCall
+; models: packages/actions/src/readExecutionRevert.js::readRpcErrorCode
 ; expected: sat (the hypotheses are consistent)
 (set-logic ALL)
 (declare-const answered Int)

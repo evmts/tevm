@@ -6,6 +6,7 @@
 ; models: packages/actions/src/simulateWithSnapshot.js::simulateWithSnapshot
 ; models: packages/actions/src/simulateWithSnapshot.js::executeCall
 ; models: packages/actions/src/traceSimulateCall.js::traceSimulateCall
+; models: packages/actions/src/readExecutionRevert.js::readRpcErrorCode
 ; expected: unsat (hypotheses and the negated claim have no model)
 (set-logic ALL)
 (declare-const answered Int)

@@ -1,9 +1,10 @@
 ; mcp_state_diff_restores_poststate_slot
-; A diffMode slot delta is exact: it is present only for a change, and applying it gives the poststate.
-; sameQuantity compares the values as integers, so the model does too.
+; A diffMode slot delta is present only for a change, and applying it gives the poststate.
+; Values are integers: this assumes that BigInt parses both, where sameQuantity compares them.
 ; Visiting only the poststate keys breaks the first conjunct for a cleared slot.
 ; Comparing a missing key as different from zero breaks the second.
 ; models: packages/mcp/src/diffAccountState.js::diffAccountState
+; models: packages/mcp/src/diffAccountState.js::sameQuantity
 ; expected: unsat (hypotheses and the negated claim have no model)
 (set-logic ALL)
 (declare-const rawBefore Int)

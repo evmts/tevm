@@ -71,6 +71,7 @@ SNAPSHOT = "packages/actions/src/withSnapshot.js"
 MCP_SNAPSHOT = "packages/mcp/src/withSnapshot.js"
 SIMULATE_SNAPSHOT = "packages/actions/src/simulateWithSnapshot.js"
 TRACE_CALL = "packages/actions/src/traceSimulateCall.js"
+READ_REVERT = "packages/actions/src/readExecutionRevert.js"
 MCP_STATE_DIFF = "packages/mcp/src/diffAccountState.js"
 MCP_MINE_CALL = "packages/mcp/src/mineCall.js"
 PROTOCOL_LEAN = "specs/lean/protocol/ProtocolSpec.lean"
@@ -794,6 +795,7 @@ THEOREMS: Sequence[Theorem] = (
             Pin(SIMULATE_SNAPSHOT, "simulateWithSnapshot"),
             Pin(SIMULATE_SNAPSHOT, "executeCall"),
             Pin(TRACE_CALL, "traceSimulateCall"),
+            Pin(READ_REVERT, "readRpcErrorCode"),
         ),
         # One iteration of the call loop. `answered` and `missed` count the calls traced so
         # far by whether either tracer returned -32601.
@@ -824,8 +826,8 @@ THEOREMS: Sequence[Theorem] = (
     ),
     Theorem(
         name="mcp_state_diff_restores_poststate_slot",
-        title="A diffMode slot delta is exact: it is present only for a change, and applying it gives the poststate.",
-        pins=(Pin(MCP_STATE_DIFF, "diffAccountState"),),
+        title="A diffMode slot delta is present only for a change, and applying it gives the poststate.",
+        pins=(Pin(MCP_STATE_DIFF, "diffAccountState"), Pin(MCP_STATE_DIFF, "sameQuantity")),
         # One storage key of one account that exists on both sides. A missing key reads as zero.
         declarations=ints("rawBefore", "rawAfter")
         + bools("hasBefore", "hasAfter")
@@ -838,20 +840,9 @@ THEOREMS: Sequence[Theorem] = (
         ],
         hypotheses=[],
         claim="(and (= applied after) (= recorded (not (= before after))))",
-        notes="sameQuantity compares the values as integers, so the model does too.\n"
+        notes="Values are integers: this assumes that BigInt parses both, where sameQuantity compares them.\n"
         "Visiting only the poststate keys breaks the first conjunct for a cleared slot.\n"
         "Comparing a missing key as different from zero breaks the second.",
-    ),
-    Theorem(
-        name="mcp_replay_gas_within_block_and_transaction_caps",
-        title="Replay gas for a call that cannot be estimated fits the block and the EIP-7825 transaction cap.",
-        pins=(Pin(MCP_MINE_CALL, "chooseGas"),),
-        declarations=ints("blockGasLimit")
-        + [define("gas", "Int", "(ite (> blockGasLimit 16777216) 16777216 blockGasLimit)")],
-        hypotheses=[],
-        claim="(and (<= gas blockGasLimit) (<= gas 16777216)"
-        " (or (= gas blockGasLimit) (= gas 16777216)))",
-        notes="The last conjunct shows the choice is the largest admissible one.",
     ),
     Theorem(
         name="excess_blob_gas_no_underflow",

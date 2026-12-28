@@ -42,7 +42,7 @@ const closesParameterList = (value) => {
 const signatureMessage = 'Signature must name a function and its parameter list, for example "balanceOf(address)"'
 const signature = z
 	.string()
-	.regex(/^(?:function\s+)?[A-Za-z_$][A-Za-z0-9_$]*\s*\(/, signatureMessage)
+	.regex(/^(?:function\s+)?[A-Za-z_$][A-Za-z0-9_$]*\s*\(/, { message: signatureMessage, abort: true })
 	.refine(closesParameterList, signatureMessage)
 	.describe('Human-readable function signature, for example "balanceOf(address) view returns (uint256)"')
 
