@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
@@ -20,6 +20,22 @@ it('runs editor projects against the installed native host without installing a 
 		cleanupProject(directory)
 	}
 }, 30000)
+
+it('returns the result of a script that also writes to stderr, and rejects a failed script', async () => {
+	const directory = mkdtempSync(join(tmpdir(), 'tevm-editor-'))
+	const forwarded = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+	try {
+		writeFileSync(join(directory, 'script.ts'), "console.error('note'); console.log('{\"ok\":true}')")
+		await expect(executeTsFile(directory)).resolves.toEqual({ ok: true })
+		expect(forwarded.mock.calls.map(([text]) => text).join('')).toContain('note\n')
+
+		writeFileSync(join(directory, 'script.ts'), "console.log('{\"ok\":true}'); throw new Error('script failed')")
+		await expect(executeTsFile(directory)).rejects.toThrow(/Execution failed \(code 1\)[\s\S]*script failed/)
+	} finally {
+		forwarded.mockRestore()
+		rmSync(directory, { recursive: true, force: true })
+	}
+})
 
 it.each(['parameters', 'templates'] as const)('leaves no editor project when %s fail', async (stage) => {
 	const root = mkdtempSync(join(tmpdir(), 'tevm-editor-'))

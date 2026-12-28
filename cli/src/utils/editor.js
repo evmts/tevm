@@ -145,10 +145,8 @@ export async function executeTsFile(projectDir) {
 		})
 		child.once('close', (code) => {
 			if (code === 0) {
-				if (stderr.trim()) {
-					reject(new Error(`Execution wrote to stderr: ${stderr}`))
-					return
-				}
+				// A script failure exits with a nonzero code. Node warnings and the user's own logs do not.
+				if (stderr) process.stderr.write(stderr)
 				try {
 					resolve(JSON.parse(stdout.trim()))
 				} catch {
