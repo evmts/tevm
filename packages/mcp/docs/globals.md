@@ -4,6 +4,10 @@
 
 # @tevm/mcp
 
+## Classes
+
+- [SnapshotRestoreError](classes/SnapshotRestoreError.md)
+
 ## Variables
 
 - [toolDefinitions](variables/toolDefinitions.md)

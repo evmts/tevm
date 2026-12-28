@@ -1,8 +1,7 @@
 import { once } from 'node:events'
-import { createServer, IncomingMessage } from 'node:http'
-import { type AddressInfo, Socket } from 'node:net'
+import { createServer } from 'node:http'
 import { PassThrough } from 'node:stream'
-import { expect, it, onTestFinished } from 'vitest'
+import { expect, it } from 'vitest'
 import type { Client } from './Client.js'
 import { createHttpHandler } from './createHttpHandler.js'
 
@@ -38,20 +37,48 @@ it('serves a framework request object that has a parsed body and no setTimeout o
 	expect([res.status, res.body]).toEqual([200, '{"jsonrpc":"2.0","id":7,"result":"0x1"}'])
 })
 
-it('still arms the request timeout on a real request stream', async () => {
-	const req = Object.assign(new PassThrough(), {
-		method: 'POST',
-		timeouts: [] as number[],
-		setTimeout(ms: number) {
-			req.timeouts.push(ms)
-			return req
-		},
-	})
+it('destroys a stalled request stream at the request timeout', async () => {
+	const req = Object.assign(new PassThrough(), { method: 'POST' })
 	const res = response()
-	const handled = createHttpHandler(client, { requestTimeout: 1234 })(req as never, res as never)
-	req.end('{"jsonrpc":"2.0","id":1,"method":"eth_chainId"}')
+	const handled = createHttpHandler(client, { requestTimeout: 20 })(req as never, res as never)
+	req.write('{')
 	await handled
-	expect(req.timeouts).toEqual([1234])
+	expect(req.destroyed).toBe(true)
+	expect(res.status).toBe(500)
+})
+
+it('does not apply the request timeout to RPC execution', async () => {
+	const slow = {
+		transport: {
+			tevm: {
+				rpc: async () => {
+					await new Promise((resolve) => setTimeout(resolve, 200))
+					return '{"jsonrpc":"2.0","id":1,"result":"0x1"}'
+				},
+			},
+		},
+	} as unknown as Client
+	const server = createServer(createHttpHandler(slow, { requestTimeout: 50 }))
+	server.listen(0, '127.0.0.1')
+	await once(server, 'listening')
+	try {
+		const url = `http://127.0.0.1:${(server.address() as { port: number }).port}`
+		const res = await fetch(url, { method: 'POST', body: '{"jsonrpc":"2.0","id":1,"method":"eth_chainId"}' })
+		expect(res.status).toBe(200)
+		expect(await res.json()).toEqual({ jsonrpc: '2.0', id: 1, result: '0x1' })
+	} finally {
+		await new Promise<void>((resolve) => server.close(() => resolve()))
+	}
+})
+
+it.each([2 ** 31 - 1, 2 ** 31])('allows the body to finish with requestTimeout %s', async (requestTimeout) => {
+	const req = Object.assign(new PassThrough(), { method: 'POST' })
+	const res = response()
+	const handled = createHttpHandler(client, { requestTimeout })(req as never, res as never)
+	req.write('{"jsonrpc":"2.0","id":1,')
+	await new Promise((resolve) => setTimeout(resolve, 50))
+	req.end('"method":"eth_chainId"}')
+	await handled
 	expect(res.status).toBe(200)
 })
 
@@ -64,74 +91,4 @@ it('answers 500 instead of hanging when the request stream was already consumed'
 	const res = response()
 	await createHttpHandler(client)(req as never, res as never)
 	expect(res.status).toBe(500)
-})
-
-it.each([0, 5_000])(
-	'answers a request that executes longer than requestTimeout (server.timeout %i)',
-	async (timeout) => {
-		const sockets: Socket[] = []
-		const timeouts: (number | undefined)[] = []
-		const slow = {
-			transport: {
-				tevm: {
-					rpc: async () => {
-						timeouts.push(sockets[0]?.timeout)
-						await new Promise((resolve) => setTimeout(resolve, 200))
-						return '{"jsonrpc":"2.0","id":1,"result":"0x1"}'
-					},
-				},
-			},
-		} as unknown as Client
-		const server = createServer(createHttpHandler(slow, { requestTimeout: 40 }))
-		server.timeout = timeout
-		server.on('connection', (socket) => sockets.push(socket))
-		server.listen(0, '127.0.0.1')
-		await once(server, 'listening')
-		try {
-			const result = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}`, {
-				method: 'POST',
-				body: '{"jsonrpc":"2.0","id":1,"method":"evm_mine"}',
-			})
-			expect(result.status).toBe(200)
-			expect(await result.json()).toEqual({ jsonrpc: '2.0', id: 1, result: '0x1' })
-			// The server's own idle timeout is back in force while the engine runs.
-			expect(timeouts).toEqual([timeout])
-		} finally {
-			server.closeAllConnections()
-			server.close()
-		}
-	},
-)
-
-it.each([
-	{ order: 'first, second', reversed: false },
-	{ order: 'second, first', reversed: true },
-])('restores the idle timeout after both reads on a shared socket complete ($order)', async ({ reversed }) => {
-	const socket = new Socket().setTimeout(5_000)
-	onTestFinished(() => {
-		socket.destroy()
-	})
-	const handler = createHttpHandler(client, { requestTimeout: 1234 })
-	const start = (id: number) => {
-		const req = new IncomingMessage(socket)
-		req.method = 'POST'
-		const res = response()
-		const handled = handler(req, res as never)
-		return async () => {
-			req.push(Buffer.from(JSON.stringify({ jsonrpc: '2.0', id, method: 'eth_chainId' })))
-			req.complete = true
-			req.push(null)
-			await handled
-			expect([res.status, res.body]).toEqual([200, JSON.stringify({ jsonrpc: '2.0', id, result: '0x1' })])
-		}
-	}
-	const first = start(1)
-	const second = start(2)
-	const finishEarlier = reversed ? second : first
-	const finishLater = reversed ? first : second
-
-	await finishEarlier()
-	expect(socket.timeout).toBe(1234)
-	await finishLater()
-	expect(socket.timeout).toBe(5_000)
 })

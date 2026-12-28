@@ -8,10 +8,8 @@
 
 > **GetAccountParams** = `object`
 
-Defined in: packages/actions/dist/index.d.ts:40
-
 ## Properties
 
-| Property | Type | Defined in |
-| ------ | ------ | ------ |
-| <a id="address"></a> `address` | `Address` | packages/actions/dist/index.d.ts:41 |
+| Property | Type |
+| ------ | ------ |
+| <a id="address"></a> `address` | `Address` |

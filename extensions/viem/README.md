@@ -4,7 +4,7 @@ TEVM actions over native ZEVM JSON-RPC. `createMemoryClient` already includes th
 
 ## Mine a block over HTTP
 
-From a consuming package in the [TEVM workspace](../../CONTRIBUTING.md#quick-start),
+From a consuming package in the [TEVM workspace](https://github.com/evmts/tevm/blob/main/CONTRIBUTING.md#quick-start),
 install the local extension and its viem peer, then build the JavaScript entry points.
 
 For a disposable example, use a fresh directory under `packages/` in a
@@ -19,7 +19,7 @@ pnpm --filter '@tevm/viem...' build:dist
 
 The example needs a TEVM server listening on `http://127.0.0.1:8545`.
 To run one locally, install the server packages in a separate workspace
-package and start the [server example](../../packages/server/README.md)
+package and start the [server example](https://github.com/evmts/tevm/blob/main/packages/server/README.md)
 with Node.js. For a disposable server, initialize a second directory
 under `packages/` with `pnpm init` as above.
 

@@ -11,9 +11,32 @@ const DEFAULT_MAX_PENDING_FRAMES = 1024
 /** Maximum buffered outbound bytes per IPC socket before closing stalled peers. */
 const DEFAULT_MAX_WRITABLE_BYTES = 16 * 1024 * 1024
 
+/**
+ * Drain replies on a client half-close. A full disconnect stops writes immediately,
+ * but cleanup must still wait for any RPC in flight.
+ * @param {import('node:net').Socket} socket
+ * @param {() => Promise<void>} getQueue
+ * @param {() => void} onClose
+ * @returns {Promise<void>}
+ */
+const waitForSocketClose = (socket, getQueue, onClose) =>
+	new Promise((resolve) => {
+		socket.once('end', () => {
+			void getQueue().then(() => {
+				if (!socket.destroyed && !socket.writableEnded) socket.end()
+			})
+		})
+		socket.once('close', () => {
+			onClose()
+			resolve(getQueue())
+		})
+	})
+
 /** Create an IPC server supporting native RPC and connection-scoped subscriptions.
  * @param {import('./Client.js').Client} client
- * @param {import('node:net').ServerOpts} [options]
+ * @param {import('node:net').ServerOpts} [options] By default, when the client finishes
+ * writing, the server sends all queued replies before closing. Set `allowHalfOpen`
+ * to `false` to close immediately when the client finishes writing.
  * @param {{maxMessageSize?: number; maxBatchSize?: number; maxSubscriptions?: number}} [limits] `maxSubscriptions` caps live
  * `eth_subscribe` subscriptions per connection (default 256, or `Infinity` for no cap).
  * @throws {RangeError} If any numeric limit option is invalid.
@@ -29,7 +52,7 @@ export function createIpcServer(client, options = {}, limits = {}) {
 	const sockets = new Set()
 	/** @type {Set<Promise<void>>} */
 	const cleanups = new Set()
-	const server = createServer(options, (socket) => {
+	const server = createServer({ ...options, allowHalfOpen: options.allowHalfOpen ?? true }, (socket) => {
 		sockets.add(socket)
 		let aborted = false
 		let pending = 0
@@ -44,7 +67,7 @@ export function createIpcServer(client, options = {}, limits = {}) {
 		const connection = createRpcConnection(
 			client.transport.tevm,
 			(json) => {
-				if (aborted || socket.destroyed) return
+				if (aborted || socket.destroyed || socket.writableEnded) return
 				if (socket.writableLength > DEFAULT_MAX_WRITABLE_BYTES) return abort()
 				socket.write(`${json}\n`)
 			},
@@ -72,15 +95,11 @@ export function createIpcServer(client, options = {}, limits = {}) {
 					})
 			}
 		})
-		const cleanup = new Promise((resolve) =>
-			socket.once('close', () => {
-				aborted = true
-				sockets.delete(socket)
-				resolve(undefined)
-			}),
-		)
-			.then(() => queue)
-			.then(() => connection.close())
+		const onClose = () => {
+			aborted = true
+			sockets.delete(socket)
+		}
+		const cleanup = waitForSocketClose(socket, () => queue, onClose).then(() => connection.close())
 		cleanups.add(cleanup)
 		void cleanup.finally(() => cleanups.delete(cleanup))
 	})

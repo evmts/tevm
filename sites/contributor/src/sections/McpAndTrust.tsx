@@ -13,12 +13,14 @@ import {
 	TabsList,
 	TabsTrigger,
 } from '@smthrs/ui'
+import { useState } from 'react'
 import { ExternalTextLink } from '../components/ExternalAction'
 import { sectionTitle } from '../components/sectionTitle'
-import { factoryData, type ViewerRole } from '../data'
+import { factoryData, type ViewerRole, visibleMcpClient } from '../data'
 
 export const McpAndTrust = ({ role }: { role: ViewerRole }) => {
 	const { repository, trust, commands, cloud } = factoryData
+	const [client, setClient] = useState('claude')
 	const cursorConfig = JSON.stringify({ mcpServers: { tevm: { url: repository.mcpUrl } } }, null, 2)
 
 	return (
@@ -107,7 +109,7 @@ export const McpAndTrust = ({ role }: { role: ViewerRole }) => {
 					<Badge variant="outline">OAuth 2.1 · Streamable HTTP</Badge>
 				</CardHeader>
 				<CardContent>
-					<Tabs defaultValue="claude" className="tevm-factory-tabs">
+					<Tabs value={visibleMcpClient(role, client)} onValueChange={setClient} className="tevm-factory-tabs">
 						<TabsList aria-label="MCP client setup">
 							<TabsTrigger value="claude">Claude Code</TabsTrigger>
 							<TabsTrigger value="codex">Codex CLI</TabsTrigger>

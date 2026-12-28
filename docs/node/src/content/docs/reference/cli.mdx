@@ -43,7 +43,7 @@ A named session persists local state between CLI invocations so you can chain de
 | `--run`, `-r` | `TEVM_RUN` | Execute immediately without opening the interactive parameter editor. |
 | `--rpc <url>` | `TEVM_RPC` | Fork or query the given upstream JSON-RPC URL. |
 
-A direct run (`--run` or `--json`) fails when a required option is missing, for example with `Missing required option --address`. Without those flags, the command opens the interactive editor with a placeholder for you to replace.
+A direct run (`--run` or `--json`) fails when a required option is missing, for example with `Missing required option --address`. Without those flags, read commands and `send-raw-transaction` open the interactive editor with a placeholder for you to replace. `set-code` and `set-nonce` always require their values.
 
 ## Node, session & server commands
 
@@ -94,8 +94,8 @@ A direct run (`--run` or `--json`) fails when a required option is missing, for 
 | `tevm estimate-gas` | Estimate gas required for a call or transaction (`eth_estimateGas`, requires `--to`). |
 | `tevm estimate-fees-per-gas` | Estimate EIP-1559 `maxFeePerGas` and `maxPriorityFeePerGas`. |
 | `tevm create-block-filter` | Create a new block filter (`eth_newBlockFilter`). |
-| `tevm create-event-filter` | Create a log filter (`eth_newFilter`, requires `--address`). |
-| `tevm create-contract-event-filter` | Create a typed contract event filter (requires `--address`). |
+| `tevm create-event-filter` | Create a log filter (`eth_newFilter`). Matches every contract unless you pass `--address`. |
+| `tevm create-contract-event-filter` | Create a typed contract event filter. Matches every contract unless you pass `--address`. |
 | `tevm get-ens-address` | Resolve an ENS name to an address (requires `--name`). |
 | `tevm get-ens-name` | Reverse-resolve an address to an ENS name (requires `--address`). |
 | `tevm get-ens-text` | Read an ENS text record (requires `--name` and `--key`). |

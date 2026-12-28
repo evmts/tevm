@@ -16,7 +16,7 @@ For an embedded Node.js engine use `createMemoryClient` from `@tevm/memory-clien
 
 Simulated calls accept runtime bytecode in `code`, including actions built with `withCode`. The call applies the code to the destination and preserves other account overrides. An addressless simulation uses the zero address. Submitting a transaction requires a sender or an account supplied by the node. With `addToBlockchain`, a pending transaction after mining or a reverted receipt throws an error carrying `txHash`.
 
-Use [`tevmDeal`](docs/functions/tevmDeal.md) to set a native or ERC-20 balance. For ordered call bundles, `tevmSimulate` returns each call's result or revert, gas used, and asset movements. A successful call with omitted or empty (`0x`) return bytes has no decoded `result`. Malformed return bytes in a successful `eth_simulateV1` response cause the simulation to reject.
+Use [`tevmDeal`](docs/functions/tevmDeal.md) to set a native or ERC-20 balance. For ordered call bundles, `tevmSimulate` returns each call's result or revert, gas used, and asset movements.
 
 ```js
 import { tevmSimulate } from '@tevm/actions'
@@ -32,5 +32,7 @@ try {
 	await client.close()
 }
 ```
+
+If a successful call returns bytes that do not match the ABI, `returnData` preserves the raw bytes and `result` is absent. The remaining calls are still reported. V1 encodes native transfers as three-topic Transfer events with a 32-byte value at `0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee`. These markers appear in `assetChanges` and are filtered from `logs`. A real event with the same address and shape is indistinguishable. Use `call.rawLogs ?? call.logs` to read all events in backend order.
 
 With `eth_simulateV1`, bundles run without persisting writes. Single calls can also include `debug_traceCall` output. A backend without `eth_simulateV1` uses the latest block and temporarily mines transactions inside a snapshot, so the caller needs exclusive use of the node until cleanup finishes. Full storage replacement with `state` requires `eth_simulateV1`; both paths support storage patches with `stateDiff`.

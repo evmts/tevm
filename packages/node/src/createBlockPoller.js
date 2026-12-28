@@ -16,7 +16,8 @@ const MAX_BLOCK_REPLAY = 64n
  *   isClosed: () => boolean
  *   observe: (work: () => Promise<void>) => Promise<void>
  * }} context
- * @returns {{ onChange: (event: string) => void; poll: () => Promise<void>; stop: () => void }}
+ * @returns {{ onChange: (event: string) => void; needsBaseline: () => boolean; poll: () => Promise<void>; stop: () => void }}
+ * `needsBaseline` indicates that a new subscription still needs its first head reading.
  * `onChange` follows listener changes, `poll` emits new blocks, `stop` clears the timer.
  * @example
  * import { createBlockPoller } from './createBlockPoller.js'
@@ -58,6 +59,7 @@ export const createBlockPoller = ({ enqueue, execute, events, isClosed, observe 
 			events.emit('block', block)
 		}
 	}
+	const needsBaseline = () => baselined !== subscription && events.listenerCount('block') > 0
 	const poll = async () => {
 		if (!isClosed() && events.listenerCount('block') > 0) await observe(emitBlocks)
 	}
@@ -72,8 +74,10 @@ export const createBlockPoller = ({ enqueue, execute, events, isClosed, observe 
 		if (events.listenerCount('block') === 0) return stop()
 		if (timer || isClosed()) return
 		subscription++
-		// The first emitBlocks of a subscription only records its baseline.
-		void enqueue(poll)
+		// A request ahead of this task may have already recorded the baseline.
+		void enqueue(async () => {
+			if (needsBaseline()) await poll()
+		})
 		timer = setInterval(() => {
 			if (pending) return
 			pending = true
@@ -85,5 +89,5 @@ export const createBlockPoller = ({ enqueue, execute, events, isClosed, observe 
 		const handle = /** @type {{unref?: unknown}} */ (timer)
 		if (typeof handle?.unref === 'function') handle.unref()
 	}
-	return { onChange, poll, stop }
+	return { onChange, needsBaseline, poll, stop }
 }

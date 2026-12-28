@@ -5,6 +5,7 @@ import { base, mainnet, optimism } from 'viem/chains'
 import { validateForkUrl } from './validateForkUrl.js'
 
 const chainByName = { mainnet, optimism, base }
+const MAX_DATE_MS = 8.64e15
 const MAX_SAFE_BIGINT = BigInt(Number.MAX_SAFE_INTEGER)
 
 /**
@@ -139,6 +140,10 @@ const runOnSession = (session, now, idleTtlMs, work) => {
 /**
  * Creates an isolated Tevm session manager with idle expiration and per-session serialization.
  *
+ * Set `idleTtlMs` (default 30 minutes), `maximumSessions` (default 32) or a custom `now` clock.
+ * Configure fork hosts with `allowedForkHosts` and `allowPrivateForkUrls`.
+ * Expiry timestamps beyond the JavaScript Date range are reported as the last valid ISO date.
+ *
  * @param {SessionManagerOptions} [options] - Session limits and fork URL policy.
  * @returns {{
  *   createLocal: () => Promise<{handle: string, chainId: number, blockNumber: bigint, expiresAt: string}>,
@@ -185,15 +190,17 @@ export const createSessionManager = (options = {}) => {
 		const starting = Promise.resolve().then(async () => {
 			try {
 				const { client, chainId, blockNumber } = await openClient(create, () => generation === startedIn)
-				if (generation !== startedIn) {
+				try {
+					if (generation !== startedIn) throw new Error('Session closed during creation')
+					const expiresAt = now() + idleTtlMs
+					const expiresIso = new Date(Math.min(expiresAt, MAX_DATE_MS)).toISOString()
+					const handle = randomUUID()
+					sessions.set(handle, { client, expiresAt, inFlight: 0, closing: false, tail: Promise.resolve() })
+					return { handle, chainId, blockNumber, expiresAt: expiresIso }
+				} catch (error) {
 					await client.tevmClose().catch(() => {})
-					throw new Error('Session closed during creation')
+					throw error
 				}
-				const expiresAt = now() + idleTtlMs
-				const expiresIso = new Date(expiresAt).toISOString()
-				const handle = randomUUID()
-				sessions.set(handle, { client, expiresAt, inFlight: 0, closing: false, tail: Promise.resolve() })
-				return { handle, chainId, blockNumber, expiresAt: expiresIso }
 			} finally {
 				pending.delete(starting)
 			}

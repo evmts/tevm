@@ -41,8 +41,8 @@ const benches = S.Filegroup({
 })
 
 // Workspace dependencies as data: the build outputs of every workspace:*
-// dependency in this manifest, in topological order. createZevmEngine.js
-// imports decodeHardhatConsoleLog from @tevm/utils, so its build is key
+// dependency in this manifest, in topological order. createConsoleLogDrain.js
+// dynamically imports decodeHardhatConsoleLog from @tevm/utils, so its build is key
 // material for build, types, typecheck and docs. Its sources are included
 // because vitest.config.ts and src/browserBundle.spec.ts alias @tevm/utils to
 // ../utils/src, so the test targets read them directly.
@@ -50,7 +50,8 @@ const deps = S.Filegroup({
 	srcs: [packageJson, pkg_errors.build, pkg_utils.build, pkg_utils.srcs, S.file('//factory/native-dependencies.json')],
 })
 
-const typeDeps = S.Filegroup({ srcs: [pkg_errors.types] })
+// ESM uses tsc's errors/types tree. CommonJS and @tevm/utils use the tsup declarations.
+const typeDeps = S.Filegroup({ srcs: [pkg_errors.declarations, pkg_errors.types, pkg_utils.types] })
 
 // build:dist.
 const build = Shell.Build({
@@ -72,7 +73,7 @@ const types = Shell.Build({
 const typecheck = Shell.Test({
 	bin: S.NodeModule.Bin('typescript', 'tsc'),
 	args: ['--noEmit'],
-	data: [srcs, deps, tsconfig],
+	data: [srcs, deps, typeDeps, tsconfig],
 })
 
 // The native hardfork regression gate includes the existing fork tests, which

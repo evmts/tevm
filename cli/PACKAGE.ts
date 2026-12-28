@@ -58,7 +58,7 @@ const testVitest = Shell.Test({
 	sandbox: { network: true },
 })
 
-const test = testVitest
+const test = S.Alias(testVitest)
 
 const testCoverage = Shell.Test({
 	bin: S.NodeModule.Bin('vitest'),

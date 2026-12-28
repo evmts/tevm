@@ -1,7 +1,10 @@
 import type { ZevmLightBackend, ZevmLightClientOptions, ZevmLightNetwork } from '@tevm/node'
 import type { Chain } from 'viem'
 
-/** Viem client options shared by both ways of creating a light client. */
+/**
+ * Viem client options shared by both ways of creating a light client.
+ * @inline
+ */
 type LightClientViemOptions = {
 	/**
 	 * Chain reported as `client.chain`. Defaults to viem's definition of `network`

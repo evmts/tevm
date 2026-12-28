@@ -41,11 +41,15 @@
 		"lint:check": "biome check . --verbose",
 		"lint:deps": "bunx depcheck",
 		"lint:package": "bunx publint --strict && attw --pack",
-		"test:run": "tsup --dts-only"
+		"test:run": "tsup --dts-only && vitest run test/createTsupOptions.spec.js"
 	},
 	"devDependencies": {
 		"@tevm/tsconfig": "workspace:^",
-		"@types/node": "24.19.4"
+		"@types/node": "24.19.4",
+		"tsup": "^9.0.0"
+	},
+	"peerDependencies": {
+		"tsup": "^8.5.1 || ^9.0.0"
 	},
 	"publishConfig": {
 		"access": "public"

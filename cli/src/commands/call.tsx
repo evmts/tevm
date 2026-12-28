@@ -41,8 +41,8 @@ export default function Call({ options }: Props) {
 					.filter(([key]) => key !== 'blockTag')
 					.map(([key, value]) => [key, typeof value === 'bigint' ? toHex(value) : value]),
 			)
-			const tracerName = options.tracer || envVar('tracer') || 'callTracer'
-			const tracer = tracerName === 'opcode' ? undefined : { tracer: tracerName }
+			const name = options.tracer || envVar('tracer') || 'callTracer'
+			const tracer = name === 'opcode' ? undefined : { tracer: name }
 			return client.transport.tevm.request({
 				method: 'debug_traceCall',
 				params: tracer ? [tx, params.blockTag ?? 'latest', tracer] : [tx, params.blockTag ?? 'latest'],

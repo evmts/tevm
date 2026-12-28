@@ -6,11 +6,13 @@
 
 # Function: createExpressMiddleware()
 
-> **createExpressMiddleware**(`client`, `options?`): `RequestHandler`\<`ParamsDictionary`, `any`, `any`, `ParsedQs`, `Record`\<`string`, `any`\>\>
+> **createExpressMiddleware**(`client`, `options?`): (`req`, `res`, `next?`) => `Promise`\<`void`\>
 
-Defined in: [packages/server/src/adapters/createExpressMiddleware.js:35](https://github.com/evmts/tevm/blob/main/packages/server/src/adapters/createExpressMiddleware.js#L35)
+Defined in: [adapters/createExpressMiddleware.js:33](https://github.com/evmts/tevm/blob/main/packages/server/src/adapters/createExpressMiddleware.js#L33)
 
-Creates express middleware for a Tevm JSON-RPC server
+Creates express middleware for a Tevm JSON-RPC server.
+Mount without `express.json()` on the RPC route so raw JSON-RPC `-32700` parse errors and
+body-size limits are preserved end to end.
 
 ## Parameters
 
@@ -25,7 +27,7 @@ Creates express middleware for a Tevm JSON-RPC server
 
 ## Returns
 
-`RequestHandler`\<`ParamsDictionary`, `any`, `any`, `ParsedQs`, `Record`\<`string`, `any`\>\>
+(`req`, `res`, `next?`) => `Promise`\<`void`\>
 
 ## Example
 
@@ -37,20 +39,16 @@ import { createMemoryClient } from 'tevm'
 const tevm = createMemoryClient()
 
 const app = express()
-app.use(express.json())
-app.use(createExpressMiddleware(tevm))
+app.post('/rpc', createExpressMiddleware(tevm))
 app.listen(8080, () => console.log('listening on 8080'))
 ```
 
 After creating an express server it can be interacted with using any JSON-RPC client
-including viem, ethers or the built in tevm client
+including viem, ethers or `@tevm/http-client`:
 ```typescript
-import { createClient } from 'tevm/client'
+import { createHttpClient } from 'tevm/http-client'
 
-const client = createClient({
- url: 'http://localhost:8080'
- })
-
- const blockNumber = await client.eth.getBlockNumber()
- const chainId = await client.eth.getChainId()
- ```
+const client = createHttpClient({ url: 'http://localhost:8080/rpc' })
+const blockNumber = await client.getBlockNumber()
+const chainId = await client.getChainId()
+```

@@ -7,6 +7,9 @@ const ENGINE_UNAVAILABLE_BODY = JSON.stringify({
 	error: { code: -32603, message: 'Native engine unavailable' },
 })
 
+/** Node replaces delays above this maximum with a 1 ms timer. */
+const MAX_TIMER_DELAY = 2 ** 31 - 1
+
 /** @param {import('node:http').ServerResponse} res */
 const canWriteResponse = (res) => !res.headersSent && !res.writableEnded && !res.destroyed
 
@@ -23,12 +26,9 @@ const sendOversized = (req, res) => {
 	})
 }
 
-/** @type {WeakMap<import('node:net').Socket, { timeout: number; reads: number }>} */
-const socketReads = new WeakMap()
-
 /**
  * Read the request body under an explicit total deadline so byte-trickling (Slowloris) cannot
- * hold connections open past `requestTimeout`, and clear both timers before RPC execution runs.
+ * hold connections open past `requestTimeout`, and clear the timer before RPC execution runs.
  * @param {import('node:http').IncomingMessage} req
  * @param {number} maxBodySize
  * @param {number} requestTimeout
@@ -36,36 +36,15 @@ const socketReads = new WeakMap()
 const readBoundedBody = async (req, maxBodySize, requestTimeout) => {
 	/** @type {ReturnType<typeof setTimeout> | undefined} */
 	let timer
-	const socket = req.socket
-	const bounded = Number.isFinite(requestTimeout)
-	// Overlapping requests share one socket. Only the first sees the original idle timeout.
-	const shared =
-		bounded && socket && typeof req.setTimeout === 'function'
-			? (socketReads.get(socket) ?? { timeout: socket.timeout ?? 0, reads: 0 })
-			: undefined
-	if (shared) {
-		shared.reads++
-		socketReads.set(socket, shared)
+	// A socket inactivity timeout would outlive the body read and interrupt slow RPCs.
+	if (Number.isFinite(requestTimeout) && typeof req.destroy === 'function') {
+		timer = setTimeout(() => req.destroy(), Math.min(requestTimeout, MAX_TIMER_DELAY))
+		timer.unref?.()
 	}
 	try {
-		if (bounded) {
-			if (typeof req.setTimeout === 'function') req.setTimeout(requestTimeout, () => req.destroy())
-			if (typeof req.destroy === 'function') {
-				timer = setTimeout(() => req.destroy(), requestTimeout)
-				timer.unref?.()
-			}
-		}
 		return await getRequestBody(req, { maxBodySize })
 	} finally {
 		if (timer !== undefined) clearTimeout(timer)
-		// Restore the server timer after the last body, before waiting on the engine.
-		if (shared) {
-			shared.reads--
-			if (shared.reads === 0) {
-				socketReads.delete(socket)
-				socket.setTimeout?.(shared.timeout)
-			}
-		}
 	}
 }
 
@@ -92,6 +71,9 @@ const exceedsBatchLimit = (body, maxBatchSize) => {
 /**
  * Expose the native JSON-RPC dispatcher over HTTP. Parsing, batches, error
  * encoding and notification semantics are owned by ZEVM.
+ * `requestTimeout` limits body reading in milliseconds (default 30,000). The deadline
+ * ends before RPC execution. Finite values above 2,147,483,647 use that maximum.
+ * Pass `Infinity` to disable the body deadline.
  * @param {import('./Client.js').Client} client
  * @param {{maxBodySize?: number; maxBatchSize?: number; requestTimeout?: number; cors?: boolean}} [options]
  * @returns {import('node:http').RequestListener}

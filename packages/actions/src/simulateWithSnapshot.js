@@ -52,7 +52,11 @@ async function withImpersonation(client, from, accounts, run) {
  */
 async function executeCall(client, call, traceState, accounts) {
 	const traced = traceState.enabled ? await traceSimulateCall(client, call, 'latest', undefined, traceState) : undefined
-	const traces = { stateDiff: traced?.stateDiff ?? null, callTrace: traced?.callTrace ?? null }
+	const traces = {
+		stateDiff: null,
+		callTrace: null,
+		inspection: traced ? { source: /** @type {const} */ ('replay'), executionId: null, ...traced } : null,
+	}
 	/** @type {import('viem').Hex} */
 	let returnData
 	try {

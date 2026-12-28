@@ -6,15 +6,28 @@
 
 # Type Alias: SerializeToJson\<T\>
 
-> **SerializeToJson**\<`T`\> = `T` *extends* [`JsonSerializableSet`](JsonSerializableSet.md)\<infer S\> ? `ReadonlyArray`\<`S`\> : `T` *extends* [`JsonSerializableObject`](JsonSerializableObject.md) ? `{ [P in keyof T]: SerializeToJson<T[P]> }` : `T` *extends* [`JsonSerializableArray`](JsonSerializableArray.md) ? `SerializeToJson`\<`T`\[`number`\]\>[] : [`BigIntToHex`](BigIntToHex.md)\<[`SetToHex`](SetToHex.md)\<`T`\>\>
+> **SerializeToJson**\<`T`\> = `T` *extends* [`JsonSerializableSet`](JsonSerializableSet.md)\<infer S\> ? `ReadonlyArray`\<`SerializeToJson`\<`S`\>\> : `T` *extends* [`JsonSerializableArray`](JsonSerializableArray.md) ? `SerializeToJson`\<`T`\[`number`\]\>[] : `T` *extends* `ReadonlyArray`\<`unknown`\> ? `{ [P in keyof T]: SerializeToJson<T[P]> }` : `T` *extends* `object` ? `Extract`\<`T`, `Callable`\> \| `MethodKeys`\<`T`\> *extends* `never` ? `{ [P in keyof T]: SerializeToJson<T[P]> }` : [`SetToHex`](SetToHex.md)\<`T`\> : [`BigIntToHex`](BigIntToHex.md)\<`T`\>
 
-Defined in: [packages/utils/src/SerializeToJson.ts:44](https://github.com/evmts/tevm/blob/main/packages/utils/src/SerializeToJson.ts#L44)
+Defined in: [packages/utils/src/SerializeToJson.ts:63](https://github.com/evmts/tevm/blob/main/packages/utils/src/SerializeToJson.ts#L63)
 
-A helper type that converts a widened JSON-serializable value to a JSON-serializable value.
-It replaces bigint with hex strings and sets with arrays.
+Converts data records (including interfaces) and arrays recursively.
+Bigints become hex strings and sets of supported primitives become readonly arrays.
+Data interfaces need no string index signature. Property modifiers are preserved.
+Functions and instances with methods, such as Date, keep their original type.
 
 ## Type Parameters
 
 | Type Parameter |
 | ------ |
-| `T` |
+| <a id="type-parameter-t"></a> `T` |
+
+## Example
+
+```ts
+import type { SerializeToJson } from '@tevm/utils'
+
+interface Receipt {
+  readonly gasUsed: bigint
+}
+const receipt: SerializeToJson<Receipt> = { gasUsed: '0x5208' }
+```

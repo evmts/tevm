@@ -61,7 +61,7 @@ const declarations = Shell.Build({
 const typecheck = Shell.Test({
 	bin: S.NodeModule.Bin('typescript', 'tsc'),
 	args: ['--noEmit', '-p', 'tsconfig.test.json'],
-	data: [srcs, tests, deps, tsconfig, testTsconfig],
+	data: [srcs, tests, benches, deps, tsconfig, testTsconfig],
 })
 
 // Native action tests run locally without external RPC services.

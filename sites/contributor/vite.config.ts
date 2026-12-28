@@ -8,6 +8,8 @@ export default defineConfig({
 	preview: { port: 4311 },
 	build: { target: 'es2022' },
 	test: {
+		// Keep the stylesheet available to the responsive navigation tests.
+		css: { include: [/styles\.css\?raw$/] },
 		coverage: {
 			provider: 'v8',
 			include: ['src/data.ts'],

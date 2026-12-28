@@ -11,27 +11,30 @@ import type { Contract } from './Contract.js'
  * @typeParam TAddress - The contract address type (optional)
  * @typeParam TBytecode - The contract creation bytecode type (optional)
  * @typeParam TDeployedBytecode - The deployed bytecode type (optional)
- * @typeParam TCode - The runtime bytecode type (optional)
- *
- * @see {@link CreateContract}
+ * @typeParam TCode - The encoded creation bytecode type (optional)
  *
  * @example
  * Using human-readable ABI:
  * ```typescript
- * const params: CreateContractParams = {
+ * import { createContract } from '@tevm/contract'
+ *
+ * const params = {
  *   name: 'ERC20',
  *   humanReadableAbi: [
  *     'function balanceOf(address owner) view returns (uint256)',
  *     'function transfer(address to, uint256 amount) returns (bool)',
  *   ],
  *   address: '0x6B175474E89094C44Da98b954EedeAC495271d0F',
- * }
+ * } as const
+ * const token = createContract(params)
  * ```
  *
  * @example
  * Using JSON ABI:
  * ```typescript
- * const params: CreateContractParams = {
+ * import { createContract } from '@tevm/contract'
+ *
+ * const params = {
  *   name: 'ERC20',
  *   abi: [
  *     {
@@ -43,7 +46,8 @@ import type { Contract } from './Contract.js'
  *     },
  *   ],
  *   address: '0x6B175474E89094C44Da98b954EedeAC495271d0F',
- * }
+ * } as const
+ * const token = createContract(params)
  * ```
  */
 export type CreateContractParams<
@@ -66,7 +70,7 @@ export type CreateContractParams<
 			bytecode?: TBytecode
 			/** Optional deployed bytecode of the contract */
 			deployedBytecode?: TDeployedBytecode
-			/** Optional runtime bytecode of the contract */
+			/** Optional creation bytecode with encoded constructor arguments */
 			code?: TCode
 	  }
 	| {
@@ -81,6 +85,6 @@ export type CreateContractParams<
 			bytecode?: TBytecode
 			/** Optional deployed bytecode of the contract */
 			deployedBytecode?: TDeployedBytecode
-			/** Optional runtime bytecode of the contract */
+			/** Optional creation bytecode with encoded constructor arguments */
 			code?: TCode
 	  }

@@ -2,7 +2,6 @@ import { z } from 'zod'
 import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
 import type { CliActionOptions } from '../utils/action-types.js'
-import { directInput } from '../utils/direct-input.js'
 import { createCommonOptions, strOpt } from '../utils/options.js'
 
 export const description =
@@ -27,25 +26,19 @@ const defaultValues: CliActionOptions = {
 	rpc: 'http://localhost:8545',
 }
 
-/** Build `setCode` parameters. Direct runs must supply both inputs. */
-export function buildSetCodeParams(enhancedOptions: CliActionOptions) {
-	return {
-		address: directInput(enhancedOptions, 'address', '0x0000000000000000000000000000000000000000'),
-		bytecode: directInput(
-			enhancedOptions,
-			'bytecode',
-			'0x608060405260043610610057576000357c0100000000000000000000000000000000000000000000000000000000900463ffffffff16806318160ddd1461005c57',
-		),
-	}
-}
-
 export default function SetCode({ options }: Props) {
 	const actionResult = useAction({
 		actionName: 'setCode',
 		options,
 		defaultValues,
 		optionDescriptions,
-		createParams: buildSetCodeParams,
+		createParams: (enhancedOptions: CliActionOptions) => {
+			const address = enhancedOptions['address']
+			if (typeof address !== 'string' || !address.trim()) throw new Error('Address is required (--address)')
+			const bytecode = enhancedOptions['bytecode']
+			if (typeof bytecode !== 'string' || !bytecode.trim()) throw new Error('Bytecode is required (--bytecode)')
+			return { address, bytecode }
+		},
 		executeAction: async (client, params) => {
 			if (!client.setCode) {
 				throw new Error(

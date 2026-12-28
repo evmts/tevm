@@ -20,7 +20,10 @@
 	"main": "dist/cli.js",
 	"module": "dist/cli.js",
 	"types": "dist/cli.d.ts",
-	"bin": "dist/cli.js",
+	"bin": {
+		"tevm": "dist/cli.js",
+		"cli": "dist/cli.js"
+	},
 	"files": [
 		"dist"
 	],

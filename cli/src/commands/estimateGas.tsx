@@ -4,7 +4,7 @@ import { z } from 'zod'
 import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
 import type { CliActionOptions } from '../utils/action-types.js'
-import { parseOptionalBigInt } from '../utils/cli-parsers.js'
+import { parseBlockSelection, parseOptionalBigInt } from '../utils/cli-parsers.js'
 import { directInput } from '../utils/direct-input.js'
 import { createCommonOptions, strOpt } from '../utils/options.js'
 
@@ -83,10 +83,7 @@ export function buildEstimateGasParams(enhancedOptions: CliActionOptions): Recor
 		params['gasPrice'] = gasPrice
 	}
 
-	if (enhancedOptions['blockTag']) {
-		params['blockTag'] = enhancedOptions['blockTag']
-	}
-	return params
+	return { ...params, ...parseBlockSelection(enhancedOptions['blockTag']) }
 }
 
 export default function EstimateGas({ options }: Props) {

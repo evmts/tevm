@@ -8,8 +8,6 @@
 
 > `const` **toolDefinitions**: `object`[]
 
-Defined in: packages/mcp/src/toolDefinitions.js:58
-
 MCP tool metadata with agent-oriented names, descriptions, and JSON Schemas.
 
 ## Type Declaration
