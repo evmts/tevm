@@ -14,12 +14,11 @@ flowchart TD
 
 ## Five-Minute Local Onboarding
 
-Run the native checkout before installing dependencies so pnpm links ZEVM's platform package from the pinned sibling workspace.
+Run the native checkout before bootstrap so pnpm links ZEVM's platform package from the pinned sibling workspace. Bootstrap needs `mise` on the host. It installs the pinned tools, the dependencies and the `smthrs` CLI that the Git hooks use.
 
 ```sh
-git submodule update --init -- vendor/flows
 node scripts/factory/checkout-native.mjs
-pnpm install --frozen-lockfile
+node scripts/factory/bootstrap.mjs --install
 pnpm factory:preflight
 pnpm exec smthrs target //:zevm
 pnpm exec smthrs target //factory:check
