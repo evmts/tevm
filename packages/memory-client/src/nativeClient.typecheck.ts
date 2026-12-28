@@ -1,4 +1,4 @@
-import type { DealParams, Erc20DealResult, RpcClient, SimulateResult } from '@tevm/actions'
+import type { DealParams, DeployParams, Erc20DealResult, RpcClient, SimulateResult } from '@tevm/actions'
 import { tevmContract } from '@tevm/actions'
 import type { MemoryClient } from './MemoryClient.js'
 
@@ -44,3 +44,13 @@ async function assertContractTypes(client: MemoryClient, rpc: RpcClient, dealPar
 	return [result, directResult, erc20Deal, sim, _notString, _noMissingFn, _requireBigint, _jsonSafeWire]
 }
 void assertContractTypes
+
+type NativeRequest = Parameters<MemoryClient['transport']['tevm']['request']>[0]
+/** The chain is absent until the caller names one, so reading it requires a check. */
+type ChainIsOptional = Expect<IsAssignable<undefined, MemoryClient['chain']>>
+/** Native requests accept `as const` tuples and named parameters. */
+type ReadonlyParams = Expect<IsAssignable<{ method: string; params: readonly ['0x1', false] }, NativeRequest>>
+type NamedParams = Expect<IsAssignable<{ method: string; params: { readonly block: '0x1' } }, NativeRequest>>
+/** A deployment runs its init code, so it takes no runtime code override. */
+type DeployTakesNoCode = Expect<Not<IsAssignable<'code', keyof DeployParams>>>
+export type NativeClientTypeChecks = [ChainIsOptional, ReadonlyParams, NamedParams, DeployTakesNoCode]

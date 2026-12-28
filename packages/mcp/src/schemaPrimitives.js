@@ -25,12 +25,25 @@ const quantity = z
 	.describe('Non-negative base-10 uint256 encoded as a string')
 const abi = z.array(z.record(z.string(), z.unknown())).min(1).describe('JSON ABI array')
 const jsonArgs = z.array(z.unknown()).default([])
+
+/**
+ * Returns whether the first parameter list closes and only whitespace-separated text follows it.
+ *
+ * @param {string} value - Function signature.
+ */
+const closesParameterList = (value) => {
+	let depth = 0
+	for (let index = value.indexOf('('); index >= 0 && index < value.length; index++) {
+		if (value[index] === '(') depth++
+		else if (value[index] === ')' && --depth === 0) return /^(?:\s|$)/.test(value.slice(index + 1))
+	}
+	return false
+}
+const signatureMessage = 'Signature must name a function and its parameter list, for example "balanceOf(address)"'
 const signature = z
 	.string()
-	.regex(
-		/^(?:function\s+)?[A-Za-z_$][A-Za-z0-9_$]*\s*\([^)]*\)(?:\s+.*)?$/s,
-		'Signature must name a function and its parameter list, for example "balanceOf(address)"',
-	)
+	.regex(/^(?:function\s+)?[A-Za-z_$][A-Za-z0-9_$]*\s*\(/, { message: signatureMessage, abort: true })
+	.refine(closesParameterList, signatureMessage)
 	.describe('Human-readable function signature, for example "balanceOf(address) view returns (uint256)"')
 
 /**

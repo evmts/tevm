@@ -7,9 +7,11 @@ TEVM's correctness suite combines **four complementary fuzzing engines** spannin
    - Stateful EVM state machine (`src/evm-state-machine.fuzz.spec.ts`): reference-model verification of arbitrary interleaved sequences of account mutations, ETH transfers, contract deploys/calls, mining, nested `evm_snapshot`/`evm_revert`, `tevmDumpState`/`tevmLoadState` round-trips across fresh native engines, log filters, and deferred mempool mining.
    - ABI & client parity (`src/abi-memory-client.fuzz.spec.ts`): universal EVM ABI echo oracle round-tripping primitives, dynamic strings/bytes/arrays, and tuples through native ZEVM; `@tevm/contract`, `@tevm/predeploys`, and `@tevm/viem` differential parity.
    - Forking & root facade (`src/fork-and-facade.fuzz.spec.ts`): cross-process HTTP upstream fork fuzzing with local overrides and snapshot/revert isolation, `tevm` root facade parity.
+   - `@tevm/actions` on partial backends (`src/rpc-hardening.fuzz.spec.ts`): storage-word padding, trace probing, balance-slot discovery and error classification when a node lacks methods, omits fields or wraps errors.
    - `@tevm/server` (`src/server-protocol.fuzz.spec.ts`): `extractJsonRpcFrames` chunk-splitting invariance, `getRequestBody` UTF-8 split & `maxBodySize` enforcement, real loopback HTTP/WebSocket/IPC fuzzing, stateful `createRpcConnection` subscription lifecycles.
    - `@tevm/jsonrpc`, `@tevm/http-client`, `@tevm/errors`, `@tevm/utils`, `@tevm/common` (`src/jsonrpc-http-errors.fuzz.spec.ts`).
    - `@tevm/mcp` (`src/mcp.fuzz.spec.ts`): `toJsonValue` total JSON-serializability, adversarial tool names, schema fuzzing, trace truncation bounds, stateful MCP sessions.
+   - `@tevm/mcp` state diffs (`src/mcp-state-diff.fuzz.spec.ts`): a diff applied to the prestate gives the poststate, asset deltas sum to zero in one order, and every signature the ABI parser encodes passes the tool schema.
 2. **Effect Feedback-Guided Fuzzing & Deterministic Fiber Simulation (`@smthrs/fuzz` + `effect@4.1.1`)** — `src/effect-feedback.fuzz.spec.ts`
    - AFL++ fast energy scheduling over `Fuzz.observe` / `Fuzz.score` and `FuzzSimulation.execution()` preemptive fiber interleaving simulation.
 3. **Coverage-Guided Native LibFuzzer for Node.js (`@jazzer.js/core`)** — `jazzer/*.fuzz.mjs` (5 targets)

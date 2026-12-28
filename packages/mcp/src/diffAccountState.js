@@ -56,7 +56,7 @@ export const diffAccountState = (pre, post) => {
 		for (const key of storageKeys) {
 			const prevVal = before.storage?.[key] ?? ZERO_WORD
 			const nextVal = after.storage?.[key] ?? ZERO_WORD
-			if (prevVal.toLowerCase() !== nextVal.toLowerCase()) storage[key] = nextVal
+			if (!sameQuantity(prevVal, nextVal)) storage[key] = nextVal
 		}
 		if (Object.keys(storage).length > 0) delta.storage = storage
 		if (Object.keys(delta).length === 0) continue
