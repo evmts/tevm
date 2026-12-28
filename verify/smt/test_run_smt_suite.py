@@ -119,6 +119,37 @@ class FailClosed(unittest.TestCase):
         errors = suite.check_pins()
         self.assertTrue(any("validateBackendOptions" in e for e in errors), errors)
 
+    def test_fork_routing_sources_are_pinned(self):
+        for path, symbol, condition in (
+            (suite.ENGINE, "createZevmEngine", "await configureEngine(execute, setup, chainId, forkHandled)"),
+            (suite.FORK, "resolveFork", "blockHash === undefined"),
+            (suite.CONFIGURE, "configureFork", "!injected || blockHash === undefined"),
+            (suite.WASM, "createWasmBackend", "fork?.blockHash === undefined"),
+            (suite.WASM, "resetWasmFork", "await configureFork("),
+        ):
+            with self.subTest(symbol=symbol):
+                suite._source_cache[path] = self.read(path).replace(condition, f"/* changed */ {condition}", 1)
+                errors = suite.check_pins()
+                self.assertTrue(any(f"{path}::{symbol}" in e for e in errors), errors)
+                suite._source_cache.pop(path)
+
+    def test_fork_routing_witnesses(self):
+        theorem = next(t for t in suite.THEOREMS if t.name == "fork_configured_exactly_once")
+        for scenario in (
+            "(and pickCustom hasHash checksExisting (not engineResets))",
+            "(and pickCustom fork (not hasHash) engineResets)",
+            "(and pickNative hasHash engineResets checksPin)",
+            "(and pickWasmExplicit hasHash wasmSupportsFork wasmResets checksPin)",
+            "(and pickWasmAuto fork wasmSupportsFork wasmForwards)",
+            "(and pickWasmAuto fork (not wasmSupportsFork) (not hasHash) wasmResets)",
+            "(and pickWasm (not fork) (not checksPin))",
+        ):
+            with self.subTest(scenario=scenario):
+                path = self.tmp / "witness.smt2"
+                text = theorem.vacuity_text().replace("(check-sat)", f"(assert {scenario})\n(check-sat)")
+                path.write_text(text)
+                self.assertEqual(suite.solve(path)[0], "sat")
+
     def test_lexer_aware_span_handles_strings_comments_and_multiline_params(self):
         fake = "fake/multiline.js"
         suite._source_cache[fake] = (

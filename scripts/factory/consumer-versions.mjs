@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path'
 
 // Walk dependencies as seen by the importer. A flat scan would miss
 // nested npm installs and pnpm's symlinked packages.
-export function versions(directory) {
+export function versions(directory, roots = ['tevm', 'viem', '@tevm/voltaire', 'esbuild']) {
 	const resolved = {}
 	const seen = new Set()
 	function visit(parent, name) {
@@ -17,14 +17,17 @@ export function versions(directory) {
 			const values = (resolved[name] ??= [])
 			if (!values.includes(pkg.version)) values.push(pkg.version)
 			for (const dep of Object.keys({ ...pkg.dependencies, ...pkg.optionalDependencies, ...pkg.peerDependencies })) {
-				if (dep.startsWith('@tevm/') || ['viem', '@evmts/zevm', '@ethereumjs/evm'].includes(dep)) {
+				if (
+					dep.startsWith('@tevm/') ||
+					['tevm', 'viem', '@evmts/zevm', '@ethereumjs/evm', '@nomicfoundation/edr'].includes(dep)
+				) {
 					visit(dirname(path), dep)
 				}
 			}
 			return
 		}
 	}
-	for (const name of ['tevm', 'viem', '@tevm/voltaire', 'esbuild']) visit(directory, name)
+	for (const name of roots) visit(directory, name)
 	return resolved
 }
 
