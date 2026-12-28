@@ -29,7 +29,9 @@ SHELL ["/bin/bash", "-c"]
 # Use the packageManager pin from package.json without sourcing an interactive shell.
 ENV PNPM_HOME="/root/.local/share/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable && \
+# The base image ships its own pnpm, so put Corepack's shims in the first PATH directory.
+RUN mkdir -p "$PNPM_HOME" && \
+  corepack enable --install-directory "$PNPM_HOME" && \
   corepack prepare pnpm@10.33.4 --activate && \
   test "$(pnpm --version)" = "10.33.4" && \
   pnpm config set store-dir "$PNPM_HOME/store" && \

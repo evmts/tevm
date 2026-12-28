@@ -120,6 +120,12 @@ const nativeAddonStampTest = S.Shell.Test({
 	data: [scripts],
 })
 
+const devcontainerTest = S.Shell.Test({
+	bin: S.Runtime.bin,
+	args: ['--test', '.devcontainer/toolchain.test.mjs'],
+	data: [S.glob(['//.devcontainer/**']), S.file('//.nvmrc'), S.file('//package.json')],
+})
+
 const labelsTest = S.Shell.Test({
 	bin: S.Runtime.bin,
 	args: ['scripts/factory/labels.mjs'],
@@ -279,6 +285,7 @@ const check = S.Suite({
 		changesetCandidateTest,
 		conformanceCorpusTest,
 		nativeAddonStampTest,
+		devcontainerTest,
 		labelsTest,
 		declarationsTypecheck,
 		shellScopeLint,
@@ -306,6 +313,7 @@ export const Package = S.Package({
 		contributorDataWrite,
 		declarations,
 		declarationsTypecheck,
+		devcontainerTest,
 		devxToolsTest,
 		docsLlmsInputs,
 		issueForms,
