@@ -21,6 +21,19 @@ it('runs editor projects against the installed native host without installing a 
 	}
 }, 30000)
 
+it("ignores the caller's color settings when it runs the edited script", async () => {
+	const directory = mkdtempSync(join(tmpdir(), 'tevm-editor-'))
+	try {
+		vi.stubEnv('NO_COLOR', '1')
+		vi.stubEnv('FORCE_COLOR', '1')
+		writeFileSync(join(directory, 'script.ts'), 'console.log([42])')
+		expect(await executeTsFile(directory)).toEqual([42])
+	} finally {
+		vi.unstubAllEnvs()
+		rmSync(directory, { recursive: true, force: true })
+	}
+}, 30000)
+
 it('keeps a result that comes with stderr output, and rejects a caught or thrown script error', async () => {
 	const directory = mkdtempSync(join(tmpdir(), 'tevm-editor-'))
 	const forwarded = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
