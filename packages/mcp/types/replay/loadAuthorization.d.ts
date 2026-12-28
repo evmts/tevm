@@ -1,0 +1,2 @@
+export function loadAuthorization(tx: any, chainId: number, reader: import("./types.js").StateReader): Promise<import("./types.js").ReplayAuthorization | undefined>;
+//# sourceMappingURL=loadAuthorization.d.ts.map

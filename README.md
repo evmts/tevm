@@ -198,7 +198,7 @@ WebSocket and IPC subscriptions use native block, log, and pending-transaction f
 
 ## MCP server for AI agents (`@tevm/mcp`)
 
-Give Claude Code, Codex, Cursor, or Antigravity isolated EVM sessions over stdio with 19 tools (forking, multi-file Foundry `solc` compilation, deploy/call/send, impersonation, snapshots/revert, ERC-20 deals, bundle simulation, and bounded `debug_traceCall` traces):
+Let Claude Code, Codex, Cursor, or Antigravity explain a reverted transaction, save it as a replay that runs offline, and work in isolated EVM sessions. The stdio server has 22 tools (revert explanation, offline replays, forking, multi-file Foundry `solc` compilation, deploy/call/send, impersonation, snapshots/revert, ERC-20 deals, bundle simulation, and bounded `debug_traceCall` traces):
 
 ```sh
 npx -y @tevm/mcp

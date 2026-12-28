@@ -19,5 +19,7 @@
 - [createMcpServer](functions/createMcpServer.md)
 - [createSessionManager](functions/createSessionManager.md)
 - [executeTool](functions/executeTool.md)
+- [parseReplay](functions/parseReplay.md)
+- [runReplay](functions/runReplay.md)
 - [startMcpServer](functions/startMcpServer.md)
 - [toJsonValue](functions/toJsonValue.md)

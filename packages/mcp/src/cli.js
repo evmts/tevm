@@ -1,19 +1,13 @@
 #!/usr/bin/env node
 
-import { startMcpServer } from './startMcpServer.js'
+import { runCli } from './runCli.js'
 
-startMcpServer()
-	.then((server) => {
-		let shuttingDown = false
-		const shutdown = () => {
-			if (shuttingDown) return
-			shuttingDown = true
-			void server.close().finally(() => process.exit(0))
-		}
-		process.once('SIGINT', shutdown)
-		process.once('SIGTERM', shutdown)
-	})
-	.catch((error) => {
-		console.error(error)
-		process.exitCode = 1
-	})
+runCli(process.argv.slice(2)).then(
+	(code) => {
+		if (code !== undefined) process.exitCode = code
+	},
+	(error) => {
+		console.error(error instanceof Error ? error.message : error)
+		process.exitCode = 2
+	},
+)

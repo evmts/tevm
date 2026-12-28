@@ -1,0 +1,2 @@
+export function syncDeveloperAccounts(request: (method: string, params?: unknown[]) => Promise<any>, reader: import("./types.js").StateReader, input: unknown): Promise<void>;
+//# sourceMappingURL=syncDeveloperAccounts.d.ts.map

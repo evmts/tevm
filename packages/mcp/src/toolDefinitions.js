@@ -3,6 +3,12 @@ import { toolSchemas } from './toolSchemas.js'
 
 /** @type {Record<string, string>} */
 const descriptions = {
+	evm_explain_revert:
+		'Explain why a mined transaction or an unsent call reverted. Start here when a user gives a failed transaction hash. Runs the transaction locally, compares status, gas and logs with the receipt, then returns the first contract that failed, the decoded error, the call path, the storage it read, and which single change makes it succeed. Sends nothing to the chain and needs no API key. Returns a replayId for evm_export_replay.',
+	evm_export_replay:
+		'Save an explained revert as one file that runs offline: json for tests and bug reports, or html that re-runs the transaction in a browser. Takes the replayId from evm_explain_revert. Writes only inside the server working directory and never replaces a file unless overwrite is true.',
+	evm_run_replay:
+		'Run an exported json replay with no network access and check that it still gives the recorded status, gas, return data and logs. Use it to confirm a bug report or to verify a replay from someone else.',
 	evm_create_session:
 		'Create a fresh local in-process EVM. Use this before compiling, deploying, or testing contracts without a fork. Returns an isolated session handle.',
 	evm_fork_chain:
@@ -43,6 +49,24 @@ const descriptions = {
 		'Simulate an ordered list of calls or deployments as mined transactions, then restore the session exactly. Returns each receipt status, gas used, logs, decoded output or revert reason, ERC-20 Transfer logs and top-level ETH value transfers, and their net per token and holder (gas fees, internal ETH transfers, and ERC-721/1155 transfers are not counted). Senders are impersonated and replays are fee-free, so unfunded senders work.',
 }
 
+/** Tools that only return data. Session state, files and chains stay as they were. */
+const READ_ONLY = new Set([
+	'evm_explain_revert',
+	'evm_run_replay',
+	'evm_compile_solidity',
+	'evm_call_contract',
+	'evm_get_account',
+	'evm_get_block',
+	'evm_get_transaction_receipt',
+	'evm_get_txpool',
+	'evm_trace_call',
+	'evm_simulate_bundle',
+])
+/** Tools that discard session state or can replace a file. Other writes only change an isolated session. */
+const DESTRUCTIVE = new Set(['evm_close_session', 'evm_revert', 'evm_set_account', 'evm_export_replay'])
+/** Tools that contact a server the caller names. */
+const OPEN_WORLD = new Set(['evm_explain_revert', 'evm_fork_chain'])
+
 /**
  * MCP tool metadata with agent-oriented names, descriptions, and JSON Schemas.
  *
@@ -59,4 +83,9 @@ export const toolDefinitions = Object.entries(toolSchemas).map(([name, schema]) 
 	name,
 	description: descriptions[name] ?? `Execute the ${name} Tevm EVM operation.`,
 	inputSchema: z.toJSONSchema(schema),
+	annotations: {
+		readOnlyHint: READ_ONLY.has(name),
+		destructiveHint: DESTRUCTIVE.has(name),
+		openWorldHint: OPEN_WORLD.has(name),
+	},
 }))

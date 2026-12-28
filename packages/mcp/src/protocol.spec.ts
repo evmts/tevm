@@ -29,6 +29,16 @@ describe('Tevm MCP stdio protocol', () => {
 		const listed = await client.listTools()
 		expect(listed.tools.some((tool) => tool.name === 'evm_create_session')).toBe(true)
 
+		const hinted = (hint: 'readOnlyHint' | 'destructiveHint' | 'openWorldHint') =>
+			listed.tools.filter((tool) => tool.annotations?.[hint]).map((tool) => tool.name)
+		expect(hinted('readOnlyHint')).toEqual(expect.arrayContaining(['evm_explain_revert', 'evm_run_replay']))
+		expect(hinted('readOnlyHint')).not.toContain('evm_mine')
+		expect(hinted('destructiveHint')).toEqual(
+			expect.arrayContaining(['evm_close_session', 'evm_export_replay', 'evm_revert', 'evm_set_account']),
+		)
+		expect(hinted('readOnlyHint').filter((name) => hinted('destructiveHint').includes(name))).toEqual([])
+		expect(hinted('openWorldHint').sort()).toEqual(['evm_explain_revert', 'evm_fork_chain'])
+
 		const response = await client.callTool({ name: 'evm_create_session', arguments: {} })
 		expect(response.isError).not.toBe(true)
 		expect(response.content[0]).toMatchObject({ type: 'text' })

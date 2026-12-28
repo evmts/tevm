@@ -1,0 +1,2 @@
+export function applyTransaction(engine: Awaited<ReturnType<typeof import("./openReplayEngine.js").openReplayEngine>>, transaction: import("./types.js").ReplayTransaction): Promise<void>;
+//# sourceMappingURL=applyTransaction.d.ts.map

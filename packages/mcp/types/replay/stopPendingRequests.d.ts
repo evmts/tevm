@@ -1,0 +1,2 @@
+export function stopPendingRequests(request: (method: string, params: unknown[]) => Promise<any>, signal: AbortSignal): (method: string, params: unknown[]) => Promise<any>;
+//# sourceMappingURL=stopPendingRequests.d.ts.map
