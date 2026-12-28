@@ -60,6 +60,11 @@ async function check(kind, manager) {
 		YARN_ENABLE_IMMUTABLE_INSTALLS: 'false',
 	}
 	async function run(command, ...args) {
+		// Release runners have Corepack but may have no global Yarn or a different default.
+		if (kind === 'candidate' && (command === 'pnpm' || command === 'yarn')) {
+			args.unshift(command === 'pnpm' ? 'pnpm@10.33.4' : 'yarn@4.19.0')
+			command = 'corepack'
+		}
 		const { stdout } = await execute(command, args, { cwd, env, timeout: 240_000, maxBuffer: 8 * 1024 * 1024 })
 		return stdout.trim()
 	}

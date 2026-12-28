@@ -15,7 +15,9 @@ The [README transaction](../README.md#first-transaction-from-the-public-registry
 
 ## Testing packed 2.0 candidates
 
-After the normal [workspace setup](../CONTRIBUTING.md#quick-start), build and pack the runtime dependency closure. You can also pass a directory of archives staged by the existing release smoke test.
+After [workspace setup](../CONTRIBUTING.md#quick-start), run `pnpm exec bash scripts/publish-changesets.sh --verify-only` with Corepack available. This rehearses the coordinated release even during a publication hold. It builds the public packages, checks ZEVM, packs once and checks the README transaction with npm, pnpm and Yarn before recording the manifest digest. It restores the package manifests and removes the temporary archives without launching a publisher. The real release repeats these checks on the exact archives it uploads. A rehearsal cannot clear the fuzz and conformance hold or promote a dist-tag.
+
+For a narrower experiment with only the runtime dependency closure, use
 
 ```sh
 archives=$(mktemp -d)
@@ -24,4 +26,4 @@ pnpm -r --filter 'tevm...' --workspace-concurrency=4 exec pnpm pack --pack-desti
 node scripts/factory/registry-consumers.mjs candidate "$archives"
 ```
 
-The root package comes from its tarball. A temporary loopback registry serves only the packed `@tevm` scope so each package manager resolves the declared dependency ranges itself. In this disposable project Yarn preapproves the local scope for its package age check. The remaining dependencies, including viem 2.58.15 and ZEVM 0.2.0 with its platform binary, must resolve from npm. These are in-memory checks. Passing them does not qualify full-client storage, change release gates or move any dist-tags.
+The root package comes from its tarball. A temporary loopback registry serves only the packed `@tevm` scope so each package manager resolves the declared dependency ranges itself. In this disposable project Yarn preapproves the local scope for its package age check. The remaining dependencies, including viem 2.58.15 and ZEVM 0.2.0 with its platform binary, must resolve from npm. These are in-memory checks. Passing them does not qualify full-client storage, clear a publication hold or move any dist-tags.
