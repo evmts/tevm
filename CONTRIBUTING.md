@@ -30,9 +30,12 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 The factory uses unpublished Flows source at the pinned `vendor/flows` gitlink. It must not resolve Smithers packages from npm. Native execution builds from sibling `../zevm`, `../voltaire`, `../guillotine-mini`, and `../guillotine` checkouts (pinned in `factory/native-dependencies.json`); keep these repositories beside TEVM.
 
 ```bash
+node scripts/factory/checkout-native.mjs
 node scripts/factory/bootstrap.mjs --install
 pnpm factory:preflight
 ```
+
+Run the native checkout first. It creates missing siblings and stops if an existing sibling differs from its pin, preserving that checkout. Bootstrap runs pnpm, which needs ZEVM's workspace packages in place to link the correct platform addon. If you installed dependencies first, rerun `pnpm install --frozen-lockfile` after checkout.
 
 The bootstrapper never rewrites an existing checkout. If a submodule worktree is at a different revision, reconcile it manually (`git submodule update -- vendor/flows`).
 

@@ -14,8 +14,13 @@ flowchart TD
 
 ## Five-Minute Local Onboarding
 
+Run the native checkout before installing dependencies so pnpm links ZEVM's platform package from the pinned sibling workspace.
+
 ```sh
-pnpm install
+git submodule update --init -- vendor/flows
+node scripts/factory/checkout-native.mjs
+pnpm install --frozen-lockfile
+pnpm factory:preflight
 pnpm exec smthrs target //:zevm
 pnpm exec smthrs target //factory:check
 pnpm exec smthrs target //:mechanicalPrePush

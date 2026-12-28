@@ -133,6 +133,46 @@ class FailClosed(unittest.TestCase):
                 self.assertTrue(any(f"{path}::{symbol}" in e for e in errors), errors)
                 suite._source_cache.pop(path)
 
+    def test_full_client_mapping_and_presence_are_pinned(self):
+        config = "packages/node/src/fullClientConfig.js"
+        for path, symbol, before, after in (
+            (config, "fields", "'history_retention'", "'retention'"),
+            (config, "fullClientConfig", "options[key] === undefined", "!options[key]"),
+            (config, "fullClientConfig", "config[key] !== undefined", "Boolean(config[key])"),
+            (suite.RESOLVE, "resolveFullClientOptions", "fullClientConfig.isSet(config)", "false"),
+            (suite.RESOLVE, "resolveEngineOptions", "...fullClient,", ""),
+            (suite.SELECT, "selectEngineBackend", "fork !== undefined ||\n\t\t\tfullClientConfig.isSet(resolved.nativeConfig)", "fork !== undefined"),
+            (suite.SELECT, "selectEngineBackend", "if (fullClientConfig.isSet(resolved.nativeConfig))", "if (false)"),
+        ):
+            with self.subTest(path=path, before=before):
+                original = self.read(path)
+                self.assertIn(before, original)
+                suite._source_cache[path] = original.replace(before, after, 1)
+                errors = suite.check_pins()
+                suite._source_cache.pop(path)
+                self.assertTrue(any(f"source drift in {path}::{symbol}" in e for e in errors), errors)
+
+    def test_dispatch_routing_witnesses(self):
+        theorem = next(t for t in suite.THEOREMS if t.name == "backend_selection_total_and_exclusive")
+        exclusions = ("hasBackend", "wasmRequested", "fork", *suite.DISK_OPTION_VARS)
+        # Require each option alone to trigger the guard, even when native loading is available.
+        def isolated(reason):
+            absent = " ".join(f"(not {other})" for other in exclusions if other != reason)
+            return f"(and syncDispatch hasCreateRequire {reason} {absent} throwsDispatch)"
+
+        for scenario in (
+            "(and invalidDispatch hasBackend throwsDispatch)",
+            "(and syncDispatch hasCreateRequire pickNative)",
+            "(and syncDispatch (not hasCreateRequire) isServer pickNative)",
+            "(and syncDispatch (not wasmFalse) (not hasCreateRequire) (not isServer) throwsUnavailable)",
+            *(isolated(reason) for reason in exclusions),
+        ):
+            with self.subTest(scenario=scenario):
+                path = self.tmp / "witness.smt2"
+                text = theorem.vacuity_text().replace("(check-sat)", f"(assert {scenario})\n(check-sat)")
+                path.write_text(text)
+                self.assertEqual(suite.solve(path)[0], "sat")
+
     def test_fork_routing_witnesses(self):
         theorem = next(t for t in suite.THEOREMS if t.name == "fork_configured_exactly_once")
         for scenario in (

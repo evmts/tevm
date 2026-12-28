@@ -2,14 +2,17 @@
 ; Each requested fork takes one initialization path. Injected hash pins are checked without reset.
 ; Models routing through successful initialization, not the contents of a backend's confirmation.
 ; models: packages/node/src/selectEngineBackend.js::selectEngineBackend
+; models: packages/node/src/resolveEngineOptions.js::resolveEngineOptions
+; models: packages/node/src/resolveEngineOptions.js::validateBackendOptions
+; models: packages/node/src/resolveEngineOptions.js::resolveFullClientOptions
+; models: packages/node/src/fullClientConfig.js::fields
+; models: packages/node/src/fullClientConfig.js::fullClientConfig
 ; models: packages/node/src/createZevmEngine.js::createZevmEngine
 ; models: packages/node/src/configureEngine.js::configureEngine
 ; models: packages/node/src/configureEngine.js::configureFork
 ; models: packages/node/src/createWasmBackend.js::createWasmBackend
 ; models: packages/node/src/createWasmBackend.js::resetWasmFork
 ; models: packages/node/src/resolveFork.js::resolveFork
-; models: packages/node/src/resolveEngineOptions.js::resolveEngineOptions
-; models: packages/node/src/resolveEngineOptions.js::validateBackendOptions
 ; expected: sat (the hypotheses are consistent)
 (set-logic ALL)
 (declare-const hasBackend Bool)
@@ -17,6 +20,9 @@
 (declare-const wasmFalse Bool)
 (declare-const hasCreateRequire Bool)
 (declare-const isServer Bool)
+(declare-const invalidDispatch Bool)
+(declare-const syncDispatch Bool)
+(declare-const fork Bool)
 (declare-const optDatadir Bool)
 (declare-const optStorageEngine Bool)
 (declare-const optCacheMb Bool)
@@ -25,16 +31,17 @@
 (declare-const optGenesisAllocPath Bool)
 (declare-const optAllowEngineMethods Bool)
 (define-fun hasDisk () Bool (or optDatadir optStorageEngine optCacheMb optHistoryRetention optEra1Dir optGenesisAllocPath optAllowEngineMethods))
-(define-fun pickCustom () Bool hasBackend)
-(define-fun pickWasmExplicit () Bool (and (not hasBackend) wasmRequested))
-(define-fun pickNative () Bool (and (not hasBackend) (not wasmRequested) (or hasCreateRequire isServer)))
-(define-fun noNative () Bool (and (not hasBackend) (not wasmRequested) (not hasCreateRequire) (not isServer)))
-(define-fun throwsUnavailable () Bool (and noNative wasmFalse))
-(define-fun throwsDisk () Bool (and noNative (not wasmFalse) hasDisk))
-(define-fun pickWasmAuto () Bool (and noNative (not wasmFalse) (not hasDisk)))
+(define-fun throwsDispatch () Bool (or invalidDispatch (and syncDispatch (or hasBackend wasmRequested fork hasDisk))))
+(define-fun pickCustom () Bool (and (not throwsDispatch) hasBackend))
+(define-fun pickWasmExplicit () Bool (and (not throwsDispatch) (not hasBackend) wasmRequested))
+(define-fun tryNative () Bool (and (not throwsDispatch) (not hasBackend) (not wasmRequested)))
+(define-fun pickNative () Bool (and tryNative (or hasCreateRequire isServer)))
+(define-fun noNative () Bool (and tryNative (not hasCreateRequire) (not isServer)))
+(define-fun throwsUnavailable () Bool (and noNative (or wasmFalse syncDispatch)))
+(define-fun throwsDisk () Bool (and noNative (not throwsUnavailable) hasDisk))
+(define-fun pickWasmAuto () Bool (and noNative (not throwsUnavailable) (not hasDisk)))
 (define-fun pickWasm () Bool (or pickWasmExplicit pickWasmAuto))
 (define-fun selected () Bool (or pickCustom pickWasm pickNative))
-(declare-const fork Bool)
 (declare-const hasHash Bool)
 (declare-const wasmSupportsFork Bool)
 (define-fun forkHandled () Bool pickWasm)
@@ -45,6 +52,7 @@
 (define-fun engineResets () Bool (and engineConfigures (or (not hasBackend) (not hasHash))))
 (define-fun checksExisting () Bool (and engineConfigures hasBackend hasHash))
 (define-fun checksPin () Bool (and (or engineConfigures wasmResets) hasHash))
+(assert (not (and invalidDispatch syncDispatch)))
 (assert (not (and wasmRequested wasmFalse)))
 (assert (not (and hasBackend (or wasmRequested wasmFalse))))
 (assert (not (and hasDisk wasmRequested)))

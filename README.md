@@ -272,10 +272,14 @@ Use Node from `.nvmrc`, pnpm from `package.json`, Rust (required by ZEVM's addon
 ```sh
 nvm use
 mise install
-pnpm install
+git submodule update --init -- vendor/flows
+node scripts/factory/checkout-native.mjs
+pnpm install --frozen-lockfile
 pnpm factory:preflight
 pnpm build:host
 ```
+
+Check out the native sources before installing dependencies so pnpm links ZEVM's platform package from the sibling workspace. If you installed dependencies first, rerun `pnpm install --frozen-lockfile` after checkout.
 
 Rebuild ZEVM's native Node-API addon after local Zig changes:
 
