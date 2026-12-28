@@ -26,7 +26,7 @@ The second command writes the changes. The codemod follows TEVM imports and reco
 | `miningConfig: { type: 'auto' }` | `mining: { auto: true }` *(default)* | Omit `mining` for automining. |
 | `miningConfig: { type: 'interval', blockTime: 5 }` | `mining: { auto: false, interval: 5 }` | `interval` is whole seconds (`0` disables the timer). |
 | `mining: { interval: 5_000 }` | `mining: { auto: false, interval: 5 }` | V1 `mining.interval` used milliseconds. Divide legacy values by 1,000 and choose a supported whole-second interval if needed. |
-| `fork: { transport: http(url)({}), blockTag: 20_000_000n }` | `fork: { url, blockNumber: 20_000_000 }` | `blockNumber` is an unsigned safe integer `number`. Local chain starts at height `0`. |
+| `fork: { transport: http(url)({}), blockTag: 20_000_000n }` | `fork: { url, blockNumber: 20_000_000 }` | Use an unsigned safe integer height. ZEVM 0.2.0 and later start at the fork height. Set `blockHash` for [strict replay](/guides/forking/#replay-an-exact-block). |
 | `client.tevmMine({ blockCount: 2 })` | `client.tevmMine({ blocks: 2 })` | Matches viem's `client.mine({ blocks: 2 })`. |
 | *(no cleanup required)* | `await client.tevmClose()` | Required to free native/WASM handles and stop interval threads. |
 

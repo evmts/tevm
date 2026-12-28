@@ -92,6 +92,15 @@ export function createZevmEngine(options) {
 	const resolved = resolveEngineOptions(options)
 	const { chainId, postQuantum } = resolved
 	const { backend: initialBackend, initBackend, forkHandled } = selectEngineBackend(options, resolved)
+	// Keep the resolved fork across the async boundary. Spreading the caller's options
+	// would drop inherited and non-enumerable backends and invoke unrelated getters.
+	const { backend: injected, mining } = options
+	const { fork } = resolved.wasmOptions
+	const setup = {
+		...(injected === undefined ? {} : { backend: injected }),
+		...(fork === undefined ? {} : { fork }),
+		...(mining === undefined ? {} : { mining }),
+	}
 	let backend = initialBackend
 	let closed = false
 	let initializedOk = false
@@ -135,7 +144,7 @@ export function createZevmEngine(options) {
 	const initialized = enqueue(async () => {
 		try {
 			if (initBackend) backend = await initBackend()
-			await configureEngine(execute, options, chainId, forkHandled)
+			await configureEngine(execute, setup, chainId, forkHandled)
 			initializedOk = true
 		} catch (error) {
 			await shutdown().catch(() => {})
