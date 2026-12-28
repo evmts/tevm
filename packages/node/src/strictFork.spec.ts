@@ -86,6 +86,39 @@ describe('hash-pinned forks', () => {
 		expect(backend.close).toHaveBeenCalledTimes(1)
 	})
 
+	it.each(['inherited', 'non-enumerable'])('preserves the %s backend when capturing a fork', async (kind) => {
+		const backend = backendWith({ fork: verified })
+		const options: ZevmEngineOptions =
+			kind === 'inherited' ? Object.create({ backend }) : Object.defineProperty({}, 'backend', { value: backend })
+		options.fork = { url: 'not a URL', blockHash }
+		const engine = createZevmEngine(options)
+		try {
+			await engine.ready()
+			expect(backend.seen).toEqual(['zevm_nodeInfo'])
+		} finally {
+			await engine.close()
+		}
+		expect(backend.close).toHaveBeenCalledTimes(1)
+	})
+
+	it('does not evaluate unrelated options while capturing a fork', async () => {
+		const backend = backendWith({ fork: verified })
+		const options = {
+			backend,
+			fork,
+			get unrelated() {
+				throw new Error('unrelated getter')
+			},
+		}
+		const engine = createZevmEngine(options)
+		try {
+			await engine.ready()
+			expect(backend.seen).toEqual(['zevm_nodeInfo'])
+		} finally {
+			await engine.close()
+		}
+	})
+
 	it('accepts an already pinned backend and captures the pin before asynchronous initialization', async () => {
 		const backend = backendWith({ fork: verified })
 		const options = { backend, fork: { url, blockHash } }
