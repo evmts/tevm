@@ -286,6 +286,25 @@ test('pins every local candidate in both consumers and lists only roots and thei
 	assert.throws(() => consumerManifests(archives, '5.9.9'), /publishable @tevm\/memory-client package is missing/)
 })
 
+test('rejects floating prerelease siblings even when the only staged candidate satisfies the range', () => {
+	const version = '1.0.0-next.149'
+	const consumer = {
+		name: 'tevm',
+		version,
+		dependencies: { '@tevm/actions': '^1.0.0-next.149' },
+		optionalDependencies: { '@tevm/node': '~1.0.0-next.149' },
+		peerDependencies: { '@tevm/errors': '^1.0.0-next.149' },
+	}
+	const siblings = ['@tevm/actions', '@tevm/node', '@tevm/errors'].map((name) => ({ name, version }))
+	assert.deepEqual(internalRangeProblems([consumer, ...siblings]), [
+		'tevm dependencies.@tevm/actions: pin the packed prerelease to 1.0.0-next.149, found "^1.0.0-next.149"',
+		'tevm optionalDependencies.@tevm/node: pin the packed prerelease to 1.0.0-next.149, found "~1.0.0-next.149"',
+	])
+	consumer.dependencies['@tevm/actions'] = version
+	consumer.optionalDependencies['@tevm/node'] = version
+	assert.deepEqual(internalRangeProblems([consumer, ...siblings]), [])
+})
+
 test('reports an internal range that the pinned consumers would hide', (t) => {
 	assert.deepEqual(
 		internalRangeProblems([
@@ -310,6 +329,22 @@ test('reports an internal range that the pinned consumers would hide', (t) => {
 		() => verifyPack(root, workspacePackages(root), root, { yarn: false }),
 		/tevm dependencies\.@tevm\/common: range "\^0\.9\.0" excludes the packed candidate 1\.0\.0/,
 	)
+})
+
+test('a failed registry consumer leaves no publishable manifest or archives', (t) => {
+	const { root } = packFixture(t)
+	const kept = archiveDir(t)
+	const registry = (dir) => {
+		assert.equal(dir, realpathSync(kept))
+		assert.equal(readdirSync(dir).filter((name) => name.endsWith('.tgz')).length, 3)
+		assert.equal(readdirSync(dir).includes(ARCHIVE_MANIFEST), false)
+		throw new Error('consumer rejected candidate')
+	}
+	assert.throws(
+		() => verifyPack(root, workspacePackages(root), root, { archiveDir: kept, yarn: false, registry }),
+		/consumer rejected candidate/,
+	)
+	assert.deepEqual(readdirSync(kept), [])
 })
 
 test('keeps the tested archives beside a manifest and rejects any later difference', (t) => {

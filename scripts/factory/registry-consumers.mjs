@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
 import { candidateRegistry } from './candidate-registry.mjs'
+import { verifyHosts } from './consumer-hosts.mjs'
 import { knownDiagnostics, verifyVersions, versions } from './consumer-versions.mjs'
+import { checkDeployoor } from './deployoor-consumer.mjs'
 
-const modes = ['legacy', 'latest', 'voltaire']
-const [mode, archives] = process.argv.slice(2)
+const modes = ['legacy', 'latest', 'voltaire', 'deployoor']
+const [mode, archives, tools] = process.argv.slice(2)
 if (mode === 'candidate' ? !archives : archives || (mode && ![...modes, 'monitor'].includes(mode))) {
 	throw new Error(
-		'Usage: node scripts/factory/registry-consumers.mjs [legacy | latest | voltaire | candidate <archives> | monitor]',
+		'Usage: node scripts/factory/registry-consumers.mjs [legacy | latest | voltaire | deployoor | candidate <archives> [host-tools] | monitor]',
 	)
 }
 const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8')
@@ -49,7 +51,24 @@ await build({
 const registry = archives ? await candidateRegistry(resolve(archives)) : undefined
 const report = []
 const execute = promisify(execFile)
+function record(result) {
+	console.log(JSON.stringify(result))
+	report.push(result)
+	try {
+		writeFileSync('registry-consumers.json', `${JSON.stringify(report, null, 2)}\n`)
+	} catch (error) {
+		console.error(`Failed to write registry-consumers.json: ${error.message}`)
+		process.exitCode = 1
+	}
+}
+
 async function check(kind, manager) {
+	if (kind === 'deployoor') {
+		const result = checkDeployoor({ profile: 'pinned', manager })
+		record({ kind, ...result })
+		if (result.stage !== 'passed') process.exitCode = 1
+		return
+	}
 	const cwd = mkdtempSync(join(tmpdir(), 'tevm-registry-'))
 	const result = { kind, manager, node: process.version, stage: 'setup' }
 	const env = {
@@ -60,6 +79,11 @@ async function check(kind, manager) {
 		YARN_ENABLE_IMMUTABLE_INSTALLS: 'false',
 	}
 	async function run(command, ...args) {
+		// Release runners have Corepack but may have no global Yarn or a different default.
+		if (kind === 'candidate' && (command === 'pnpm' || command === 'yarn')) {
+			args.unshift(command === 'pnpm' ? 'pnpm@10.33.4' : 'yarn@4.19.0')
+			command = 'corepack'
+		}
 		const { stdout } = await execute(command, args, { cwd, env, timeout: 240_000, maxBuffer: 8 * 1024 * 1024 })
 		return stdout.trim()
 	}
@@ -76,6 +100,7 @@ async function check(kind, manager) {
 			if (manager === 'pnpm') writeFileSync(join(cwd, 'pnpm-workspace.yaml'), `minimumReleaseAge: ${minutes}\n`)
 			if (manager === 'yarn') env.YARN_NPM_MINIMAL_AGE_GATE = String(minutes)
 		} else if (kind === 'candidate') {
+			result.archives = registry.integrities
 			dependencies = { tevm: `file:${registry.root}`, viem: '2.58.15' }
 			writeFileSync(join(cwd, '.npmrc'), `@tevm:registry=${registry.url}\n`)
 			writeFileSync(
@@ -96,7 +121,7 @@ async function check(kind, manager) {
 		result.stage = 'versions'
 		if (kind === 'legacy') verifyVersions(result.resolved, legacy)
 		if (kind === 'candidate') {
-			const expected = { ...registry.expected, viem: dependencies.viem, '@evmts/zevm': '0.2.0' }
+			const expected = { ...registry.expected, viem: dependencies.viem }
 			for (const name of Object.keys(result.resolved)) {
 				if (name.startsWith('@tevm/')) expected[name] = expected.tevm
 			}
@@ -110,6 +135,21 @@ async function check(kind, manager) {
 			throw new Error(result.diagnostics[0])
 		}
 		result.output = output
+		if (kind === 'candidate') {
+			result.stage = 'simulation'
+			for (const name of ['consumer-native.mjs', 'consumer-simulation.mjs']) {
+				copyFileSync(new URL(name, import.meta.url), join(cwd, name))
+			}
+			const { wasmFile, ...observation } = JSON.parse(await run(process.execPath, 'consumer-native.mjs'))
+			result.simulation = observation
+			const reference = report.find((entry) => entry.simulation)?.simulation
+			if (reference)
+				assert.deepEqual(observation, reference, 'Candidate engines or simulation results differ by manager')
+			if (tools && manager === 'npm') {
+				result.stage = 'workers'
+				result.hosts = await verifyHosts(cwd, resolve(tools), wasmFile, observation)
+			}
+		}
 		result.stage = 'passed'
 	} catch (error) {
 		const lines = (error.stderr || error.stdout || error.message).split('\n')
@@ -121,13 +161,8 @@ async function check(kind, manager) {
 			console.warn(`::warning::${kind} ${manager} still fails. See registry-consumers.json`)
 		else process.exitCode = 1
 	} finally {
-		console.log(JSON.stringify(result))
-		report.push(result)
 		try {
-			writeFileSync('registry-consumers.json', `${JSON.stringify(report, null, 2)}\n`)
-		} catch (error) {
-			console.error(`Failed to write registry-consumers.json: ${error.message}`)
-			process.exitCode = 1
+			record(result)
 		} finally {
 			rmSync(cwd, { recursive: true, force: true })
 		}

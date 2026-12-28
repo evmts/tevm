@@ -19,6 +19,10 @@ export async function candidateRegistry(directory) {
 	}
 	const root = packages.get('tevm')
 	if (!root) throw new Error('Missing tevm archive')
+	const engine = packages.get('@tevm/node')?.manifest.optionalDependencies?.['@evmts/zevm']
+	if (typeof engine !== 'string' || !/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(engine)) {
+		throw new Error('Packed @tevm/node must declare an exact @evmts/zevm version')
+	}
 	const server = createServer((request, response) => {
 		const [name, tarball] = request.url.slice(1).replace(/%2f/gi, '/').split('/-/')
 		const pkg = packages.get(name)
@@ -39,9 +43,10 @@ export async function candidateRegistry(directory) {
 	server.listen(0, '127.0.0.1')
 	await once(server, 'listening')
 	const url = `http://127.0.0.1:${server.address().port}`
-	const expected = { tevm: root.manifest.version }
+	const expected = { tevm: root.manifest.version, '@evmts/zevm': engine }
 	for (const name of Object.keys(root.manifest.dependencies)) {
 		if (name.startsWith('@tevm/')) expected[name] = root.manifest.version
 	}
-	return { url, root: root.path, expected, close: () => server.close() }
+	const integrities = Object.fromEntries(Array.from(packages, ([name, pkg]) => [name, pkg.integrity]))
+	return { url, root: root.path, expected, integrities, close: () => server.close() }
 }

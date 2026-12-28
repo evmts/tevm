@@ -217,6 +217,15 @@ export function resolveWorkspaceRange(spec, targetVersion) {
 	return explicit || `^${targetVersion}`
 }
 
+// A range like ^1.0.0-next.149 also accepts 1.0.0-rc.153. Ship only
+// the runtime siblings exercised together, even after the next tag moves.
+function internalRange(spec, version, field) {
+	if ((field === 'dependencies' || field === 'optionalDependencies') && parseSemver(version)?.prerelease) {
+		return version
+	}
+	return resolveWorkspaceRange(spec, version)
+}
+
 /**
  * Enforce lockstep (`fixed`) versioning in `.changeset/config.json` to prevent #2097 skew.
  * @param {string} repoRoot
@@ -501,10 +510,11 @@ function jsrImports(pkg) {
 	return Object.fromEntries(
 		Object.entries({ ...pkg.peerDependencies, ...pkg.dependencies })
 			.filter(([name]) => name.startsWith('@tevm/') || name === 'viem')
-			.map(([name, spec]) => [
-				name,
-				`npm:${name}@${spec.startsWith('workspace:') ? resolveWorkspaceRange(spec, pkg.version) : spec}`,
-			]),
+			.map(([name, spec]) => {
+				const field = pkg.dependencies?.[name] ? 'dependencies' : 'peerDependencies'
+				const range = spec.startsWith('workspace:') ? internalRange(spec, pkg.version, field) : spec
+				return [name, `npm:${name}@${range}`]
+			}),
 	)
 }
 
@@ -639,7 +649,7 @@ export function planZevmPublishResolution(allPackages, repoRoot, ordered = false
 			if (!deps || typeof deps !== 'object') continue
 			for (const [depName, spec] of Object.entries(deps)) {
 				if (ordered && internal.has(depName) && ['workspace:*', 'workspace:^', 'workspace:~'].includes(spec)) {
-					deps[depName] = resolveWorkspaceRange(spec, internal.get(depName))
+					deps[depName] = internalRange(spec, internal.get(depName), field)
 					mutated = true
 					continue
 				}
