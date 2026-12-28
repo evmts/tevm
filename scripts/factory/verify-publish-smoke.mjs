@@ -19,7 +19,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
 // The two release guards import each other. Neither calls the other while loading.
-import { satisfiesRange } from '../prepare-changeset-publish.mjs'
+import { parseSemver, satisfiesRange } from '../prepare-changeset-publish.mjs'
 import { repositoryRoot } from './lib.mjs'
 
 /** @typedef {{ dir: string, manifest: Record<string, any> }} SmokePackage */
@@ -612,8 +612,8 @@ const packedManifest = (archive, label) =>
 	JSON.parse(run('tar', ['-xOzf', archive, 'package/package.json'], dirname(archive), `${label} manifest`))
 
 /**
- * Report a declared range between two packed candidates that excludes the candidate's version.
- * The consumers pin every candidate, so their installs cannot reveal such a range.
+ * Verify compatibility and exact prerelease runtime pins between packed packages.
+ * A registry serving one candidate cannot expose drift after a later publish.
  * @param {Record<string, any>[]} manifests Packed manifests.
  * @returns {string[]}
  */
@@ -624,7 +624,15 @@ export function internalRangeProblems(manifests) {
 		for (const field of dependencyFields) {
 			for (const [name, range] of Object.entries(manifest[field] ?? {})) {
 				const version = versions.get(name)
-				if (version === undefined || (typeof range === 'string' && satisfiesRange(version, range))) continue
+				if (version === undefined) continue
+				if (typeof range === 'string' && satisfiesRange(version, range)) {
+					if (field !== 'peerDependencies' && parseSemver(version)?.prerelease && range !== version) {
+						problems.push(
+							`${manifest.name} ${field}.${name}: pin the packed prerelease to ${version}, found ${JSON.stringify(range)}`,
+						)
+					}
+					continue
+				}
 				problems.push(
 					`${manifest.name} ${field}.${name}: range ${JSON.stringify(range)} excludes the packed candidate ${version}`,
 				)
@@ -922,6 +930,11 @@ export function archiveManifestDigest(dir) {
 	return digest
 }
 
+function checkRegistry(dir, cwd) {
+	const script = join(import.meta.dirname, 'registry-consumers.mjs')
+	console.log(run(process.execPath, [script, 'candidate', dir], cwd, 'registry consumers', { PATH: process.env.PATH }))
+}
+
 // Publication keeps its archives in a private directory outside the checkout,
 // where neither a build step nor another user can replace them.
 function checkArchiveDir(root, archiveDir) {
@@ -970,14 +983,14 @@ function packPackage(pkg, scratch) {
  * @param {string} root
  * @param {SmokePackage[]} [packages]
  * @param {string} [tempRoot] Parent of the consumer directories.
- * @param {{ archiveDir?: string, yarn?: boolean }} [options] `yarn: false` is for offline unit tests only.
+ * @param {{ archiveDir?: string, yarn?: boolean, registry?: (dir: string, cwd: string) => void }} [options] `yarn: false` is for offline unit tests only.
  * @returns {number} Number of packed archives.
  */
 export function verifyPack(
 	root,
 	packages = workspacePackages(root),
 	tempRoot = tmpdir(),
-	{ archiveDir, yarn = true } = {},
+	{ archiveDir, yarn = true, registry = yarn ? checkRegistry : undefined } = {},
 ) {
 	const publishable = packages.filter((pkg) => isPublishable(root, pkg))
 	const missing = publishable.flatMap((pkg) => entryProblems(pkg, (target) => hasExportFile(pkg.dir, target)))
@@ -1003,7 +1016,10 @@ export function verifyPack(
 			yarnConsumer(join(scratch, 'yarn'), consumers.yarn)
 		}
 
-		// Both installs read the archives. Publication must receive what was packed.
+		// Exercise the real dependency ranges before signing off on any publishable set.
+		if (kept) registry?.(kept, scratch)
+
+		// Publication must receive exactly the bytes every consumer read.
 		for (const { archive, manifest, integrity } of archives.values()) {
 			if (integrityOf(readFileSync(archive)) !== integrity) {
 				throw new Error(`${manifest.name}: the archive changed while the consumers ran`)
@@ -1022,7 +1038,7 @@ export function verifyPack(
 
 const usage = `Usage: node scripts/factory/verify-publish-smoke.mjs
   --static                        check built entries and workspace imports
-  --pack [--archive-dir <dir>]    also pack and run the npm and Yarn consumers
+  --pack [--archive-dir <dir>]    pack and test consumers (includes npm, pnpm and Yarn registry installs with --archive-dir)
   --archive-digest <dir>          recheck kept archives and print the manifest digest
   --staged-archive <dir> <package.json>
                                   print the tested archive for one package`

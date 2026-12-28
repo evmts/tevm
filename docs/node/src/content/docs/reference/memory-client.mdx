@@ -30,7 +30,7 @@ Extends [`ZevmEngineOptions`](/reference/engine/#zevmengineoptions):
 | `hardfork` | `'osaka' \| 'amsterdam' \| 'bogota' \| string` | `'osaka'` | Execution hardfork selector (`'bogota'` / `'hegota'` enables EIP-8141 by default). |
 | `postQuantum` | `{ enableEip8141?: boolean; enablePqPrecompiles?: boolean }` | `undefined` | Post-quantum EIP-8141 and PQ precompile (`0x0200`–`0x0204`) flags. |
 | `mining` | `{ auto?: boolean; interval?: number }` | `{ auto: true }` | Automine flag and optional background interval in whole seconds (`0` disables timer). |
-| `fork` | `{ url: string; blockNumber?: number; cacheDir?: string }` | `undefined` | Upstream JSON-RPC endpoint, optional pinned block number, and optional native on-disk `cacheDir` (`@evmts/zevm >= 0.2.0`). |
+| `fork` | `{ url: string; blockNumber?: number; blockHash?: string; cacheDir?: string }` | `undefined` | Select a height or use [strict hash replay](/guides/forking/#replay-an-exact-block). Set `blockHash` when creating the engine. Native `cacheDir` requires `@evmts/zevm >= 0.2.0`. |
 | `fetch` | `typeof fetch` | `globalThis.fetch` | Custom `fetch` forwarded to the `@evmts/zevm/browser` WASM backend. |
 | `backend` | `ZevmBackend` | `undefined` | Custom `{ rpc, close }` JSON-RPC backend. Mutually exclusive with `wasm`. |
 | `wasm` | `boolean \| ZevmWasmSource` | auto outside server runtimes | Force (`true` / bytes / `WebAssembly.Module`) or disable (`false`) `@evmts/zevm/browser` WASM reactor. Mutually exclusive with `backend`. |
@@ -51,7 +51,7 @@ Extends [`ZevmEngineOptions`](/reference/engine/#zevmengineoptions):
 
 `FullClientOptions = Omit<MemoryClientOptions, 'datadir' | 'wasm'> & { datadir: string }`.
 
-`createFullClient(options)` requires a non-empty `datadir` path (throws `TypeError` otherwise) and calls `createMemoryClient` with defaults `storageEngine: 'flat_lsm'`, `allowEngineMethods: true`, `name: 'TEVM Full Client'`, and `key: 'tevm-full'`. Requires the native `@evmts/zevm >= 0.2.0` backend.
+`createFullClient(options)` requires a non-empty `datadir` path (throws `TypeError` otherwise) and calls `createMemoryClient` with defaults `storageEngine: 'flat_lsm'`, `allowEngineMethods: true`, `name: 'TEVM Full Client'`, and `key: 'tevm-full'`. The [ZEVM changelog](https://github.com/evmts/zevm/blob/main/CHANGELOG.md) places full-client storage in 0.3.0. The published `@evmts/zevm@0.2.0` used by the 2.0 candidate has no verified close-and-reopen path. Use the in-memory client for the registry examples.
 
 ### `LightClientOptions` & `LightClient` (`createLightClient`)
 
@@ -86,25 +86,6 @@ const client = createMemoryClient({
 try {
 	await client.tevmReady()
 	console.log(await client.getChainId()) // 10
-} finally {
-	await client.tevmClose()
-}
-```
-
-### Persistent `flat_lsm` full client
-
-```ts
-import { createFullClient } from 'tevm'
-
-const client = createFullClient({
-	datadir: './.zevm-data',
-	cacheMb: 512,
-	historyRetention: 128,
-})
-
-try {
-	await client.tevmReady()
-	console.log(await client.getBlockNumber())
 } finally {
 	await client.tevmClose()
 }

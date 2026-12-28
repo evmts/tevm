@@ -34,6 +34,26 @@ const zigFuzzRunnerTest = S.Shell.Test({
 	args: ['--test', 'scripts/fuzz/run-zig-fuzz-remote.test.mjs'],
 	data: [S.Filegroup({ srcs: S.glob(['fuzz/run-zig-fuzz-*.mjs', 'fuzz/run-zig-fuzz-linux.sh']) })],
 })
+// CI checks the onboarding pages without network access. The external
+// integration suite separately installs the published packages from npm.
+const npmQuickstartTest = S.Shell.Test({
+	bin: S.Runtime.bin,
+	args: ['--test', 'scripts/verify-npm-quickstart.test.mjs'],
+	data: [
+		S.file('verify-npm-quickstart.mjs'),
+		S.file('verify-npm-quickstart.test.mjs'),
+		S.file('//README.md'),
+		S.file('//tevm/README.md'),
+		S.file('//docs/node/src/content/docs/index.mdx'),
+		S.Filegroup({ srcs: S.glob(['//docs/node/src/content/docs/start/*.mdx']) }),
+	],
+})
+const npmQuickstartLive = S.Shell.Test({
+	bin: S.Runtime.bin,
+	args: ['scripts/verify-npm-quickstart.mjs'],
+	data: [S.file('verify-npm-quickstart.mjs'), S.file('//docs/node/src/content/docs/start/quickstart.mdx')],
+	sandbox: { network: true },
+})
 // context7-config.test.mjs validates //context7.json against a vendored copy of the
 // Context7 schema and checks which docs pages Context7 would index (#2058).
 const context7ConfigTest = S.Shell.Test({
@@ -141,6 +161,8 @@ export const Package = S.Package({
 		context7ConfigTest,
 		createBarrelFiles,
 		findMissingJsdoc,
+		npmQuickstartLive,
+		npmQuickstartTest,
 		prepareChangesetPublish,
 		prepareChangesetPublishTest,
 		publishJsr,

@@ -292,6 +292,29 @@ const paritySuites = S.Github.Workflow({
 	),
 })
 
+// Install in fresh directories outside the checkout, without workspace links,
+// registry credentials or the project's frozen lockfile.
+const registryConsumers = S.Github.Workflow({
+	name: 'registry-consumers',
+	on: { schedule: ['17 6 * * *'], workflowDispatch: true },
+	permissions: { contents: 'read' },
+	setup,
+	steps: [
+		{ uses: 'actions/checkout@v5', with: { 'persist-credentials': 'false' } },
+		{ uses: 'actions/setup-node@v5', with: { 'node-version-file': '.nvmrc' } },
+		{
+			run: 'npm install --prefix "$RUNNER_TEMP/tools" --ignore-scripts --no-audit --no-fund pnpm@10.33.4 @yarnpkg/cli-dist@4.19.0',
+		},
+		{ run: 'node --test scripts/factory/registry-consumers.test.mjs' },
+		{ run: 'PATH="$RUNNER_TEMP/tools/node_modules/.bin:$PATH" node scripts/factory/registry-consumers.mjs monitor' },
+		{
+			if: 'always()',
+			uses: 'actions/upload-artifact@v4',
+			with: { name: 'registry-consumers', path: 'registry-consumers.json', 'if-no-files-found': 'warn' },
+		},
+	],
+})
+
 // Native sibling sources must exist before the shared pnpm installation.
 const nightlyConformance = S.Github.Workflow({
 	name: 'cron-nightlyConformance',
@@ -301,7 +324,7 @@ const nightlyConformance = S.Github.Workflow({
 	steps: nativeSteps('pnpm exec smthrs target //test:nightlyConformance'),
 })
 
-// claude-code-review.yml's checklist runs as //:prReview on every PR.
+// Run the independent Smithers review pool on pull requests.
 const review = S.Github.Workflow({
 	name: 'review',
 	on: { pullRequest: true },
@@ -327,14 +350,9 @@ const benchmarks = S.Github.Workflow({
 	steps: nativeSteps('pnpm exec smthrs target //:bench'),
 })
 
-// The drift-checked renderer. Hand-written workflows without target
-// equivalents are preserved: claude.yml (the @claude mention bot, driven by
-// GitHub issue and review events, not tree checks), claude-auto-update.yml
-// (the daily Claude Code maintenance job; its work is the agent lanes under
-// workflows/ once those run on a schedule), and claude-code-review.yml, which
-// //:prReview reads as its prompt. Factory intake and settlement remain
-// hand-written because they use an approval and artifact boundary the
-// current renderer cannot express.
+// Keep the mention bot and scheduled maintenance separate from PR review.
+// Factory intake and settlement use an approval and artifact boundary
+// the current renderer cannot express.
 // The pinned renderer interpolates cache inputs directly into a shell program.
 // Use its graph renderer with a local composite-action adapter until upstream
 // supports step env and a separate setup-node version file.
@@ -344,7 +362,6 @@ const github = S.Generate({
 		'scripts/factory/render-github.mjs',
 		'workflows/claude.yml',
 		'workflows/claude-auto-update.yml',
-		'workflows/claude-code-review.yml',
 		'workflows/factory-configure.yml',
 		'workflows/factory-intake.yml',
 		'workflows/factory-issue.yml',
@@ -376,6 +393,7 @@ export const Package = S.Package({
 		github,
 		jsrPublish,
 		paritySuites,
+		registryConsumers,
 		nightlyConformance,
 		pr,
 		prerelease,

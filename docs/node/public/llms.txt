@@ -21,7 +21,7 @@
 ## Guides
 
 - [Browser trace viewer](https://node.tevm.sh/guides/debugger-ui.md): Build a lightweight browser opcode trace viewer powered by @tevm/server (or in-browser WASM) and Guillotine Mini's debug_traceCall.
-- [Forking upstream chains](https://node.tevm.sh/guides/forking.md): Overlay local native execution on any upstream EVM JSON-RPC endpoint at a pinned block number.
+- [Forking upstream chains](https://node.tevm.sh/guides/forking.md): Fork EVM state by height or replay an exact historical block by hash on native and Wasm backends.
 - [HTTP, WebSocket & IPC server](https://node.tevm.sh/guides/json-rpc-server.md): Expose a native TEVM engine over HTTP POST/batch, WebSocket eth_subscribe, Unix IPC sockets, Express, and Next.js, and connect remotely with createHttpClient.
 - [MCP server for AI agents](https://node.tevm.sh/guides/mcp-server.md): Give Claude Code, Codex, Cursor, or Antigravity isolated native EVM sessions via @tevm/mcp and connect to TEVM's Smithers Cloud Coding Factory MCP.
 - [Migrating to TEVM 2.0](https://node.tevm.sh/guides/migration.md): Complete before-and-after mapping from the legacy EthereumJS-based TEVM engine to the native ZEVM and WebAssembly engine.

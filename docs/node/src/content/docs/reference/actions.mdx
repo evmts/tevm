@@ -50,7 +50,11 @@ Simulates an ordered bundle of calls whose state writes are visible to later cal
 | `calls` | `readonly SimulateCall[]` | Ordered calls (`to?`, `from?`, `data?`, `value?`, `gas?`, `abi?`, `functionName?`, `args?`). |
 | `blockTag` | `string` | Target block (default `'latest'`). Backends without `eth_simulateV1` fall back to a reverted snapshot on `'latest'`. |
 | `stateOverride` | `Record<string, JsonValue>` | Account overrides applied before the first call. |
-| `trace` | `boolean` | Collect `prestateTracer` diffs and `callTracer` traces (default `true`). |
+| `trace` | `boolean` or `'replay'` | Request inline inspection for a single call (default `true`), skip it with `false`, or request separate debug calls. |
+
+Each invocation has an `executionId`. A call with inline data has `inspection.source === 'simulation'` and the same `inspection.executionId`. Only this data populates `stateDiff` and `callTrace`. These fields are `null` when inspection is unavailable, including older engines, bundles and snapshot fallback. With `trace: 'replay'`, find diagnostic data under `calls[i].inspection`. The two debug calls can each see different state or block context, so their execution ID is `null`. V1 replay supports one call. Snapshot replay happens before each call. Use `trace: false` for a sparse offline fork when you only have the reads needed for execution. Inspection can need extra account data.
+
+`gasUsed` and `totalGasUsed` report charged gas. When the backend supplies `maxUsedGas`, this separate per-call field records the peak before refunds.
 
 ### `DealParams` (`tevmDeal`)
 
