@@ -12,12 +12,17 @@ export function useInteractiveAction<TParams>(
 	enabled: boolean,
 ) {
 	const project = useRef<string | undefined>(undefined)
+	const mounted = useRef(false)
 	const [editorActive, setEditorActive] = useState(false)
 	const task = useCommandTask(
 		key,
 		async () => {
 			if (project.current) return executeTsFile(project.current)
 			const directory = await createEditorProject(actionName, options, createParams)
+			if (!mounted.current) {
+				cleanupProject(directory)
+				throw new Error('Command closed before its editor opened')
+			}
 			project.current = directory
 			setEditorActive(true)
 			try {
@@ -30,11 +35,12 @@ export function useInteractiveAction<TParams>(
 		},
 		enabled,
 	)
-	useEffect(
-		() => () => {
+	useEffect(() => {
+		mounted.current = true
+		return () => {
+			mounted.current = false
 			if (project.current) cleanupProject(project.current)
-		},
-		[],
-	)
+		}
+	}, [])
 	return { ...task, editorActive }
 }
