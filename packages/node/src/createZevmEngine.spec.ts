@@ -299,3 +299,14 @@ describe('native ZEVM engine', () => {
 		await expect(node.request({ method: 'eth_chainId' })).rejects.toThrow('engine is closed')
 	})
 })
+
+it('preserves FIFO isolation and close ordering with inline native dispatch', async () => {
+	const engine = create({ nativeDispatch: 'sync', hardfork: 'osaka', chainId: 31337 })
+	const read = () => engine.request({ method: 'eth_getBalance', params: [address, 'latest'] })
+	const write = engine.request({ method: 'anvil_setBalance', params: [address, '0x2a'] })
+	const balance = read()
+	const close = engine.close()
+	expect(balance).toBeInstanceOf(Promise)
+	await expect(Promise.all([write, balance, close])).resolves.toEqual([true, '0x2a', undefined])
+	await expect(read()).rejects.toThrow(/closed/)
+})
