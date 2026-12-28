@@ -201,8 +201,11 @@ WebSocket and IPC subscriptions use native block, log, and pending-transaction f
 Give Claude Code, Codex, Cursor, or Antigravity isolated EVM sessions over stdio with 19 tools (forking, multi-file Foundry `solc` compilation, deploy/call/send, impersonation, snapshots/revert, ERC-20 deals, bundle simulation, and bounded `debug_traceCall` traces):
 
 ```sh
-npx -y @tevm/mcp
+pnpm --filter @tevm/mcp build
+node packages/mcp/dist/cli.js
 ```
+
+`@tevm/mcp` 2.0 is not on npm yet. Its npm page is an empty `0.0.0` placeholder, so `npx -y @tevm/mcp` starts nothing until 2.0 is published.
 
 See the [MCP Server Guide](docs/node/src/content/docs/guides/mcp-server.mdx) and [`packages/mcp/README.md`](packages/mcp/README.md).
 

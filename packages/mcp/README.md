@@ -4,13 +4,7 @@ Give an AI agent an isolated, in-process EVM through the Model Context Protocol.
 
 ## Install and run
 
-The published command is:
-
-```sh
-npx -y @tevm/mcp
-```
-
-For this checkout, build once with `pnpm --filter @tevm/mcp build`, then replace `npx -y @tevm/mcp` in the configurations below with:
+Version 2.0 is not on npm yet: npm has only an empty `0.0.0` placeholder. Until it is published, build once in this checkout with `pnpm --filter @tevm/mcp build` and replace `npx -y @tevm/mcp` in the configurations below with:
 
 ```text
 node /absolute/path/to/tevm-monorepo/packages/mcp/dist/cli.js

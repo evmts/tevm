@@ -52,8 +52,8 @@ args = ["-y", "@tevm/mcp"]
 </TabItem>
 </Tabs>
 
-:::note[Running from a local monorepo checkout]
-Build once with `pnpm --filter @tevm/mcp build`, then replace `npx -y @tevm/mcp` with `node /absolute/path/to/tevm-monorepo/packages/mcp/dist/cli.js`. Standard output is reserved strictly for MCP protocol frames.
+:::caution[Not on npm yet]
+npm has only an empty `0.0.0` placeholder for `@tevm/mcp`. Until 2.0 is published, build once in a Tevm checkout with `pnpm --filter @tevm/mcp build`, then replace `npx -y @tevm/mcp` with `node /absolute/path/to/tevm-monorepo/packages/mcp/dist/cli.js`. Standard output is reserved strictly for MCP protocol frames.
 :::
 
 ## Available `@tevm/mcp` tools (19)
