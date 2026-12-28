@@ -9,12 +9,13 @@ Instead of running a separate Solidity compile step, copying ABI JSON files, and
 
 <Steps>
 
-1. ### Install TEVM and viem
+1. ### Set up the runtime and bundler
 
-   Install the runtime and add your bundler plugin as a development dependency. This example uses Vite:
+   The contract example uses the [TEVM 2.x workspace](/start/quickstart/#tevm-2x-from-source). Use a disposable checkout and work in `tevm/` after the native build. For a standalone block read with the published 1.x prerelease, see the [pinned npm example](/start/quickstart/#standalone-npm-example).
+
+   The [bundler plugins](https://github.com/evmts/tevm-bundler) are separate development dependencies. For Vite, add the following packages in `tevm/`:
 
    ```bash
-   pnpm add tevm viem
    pnpm add -D vite @tevm/vite-plugin@rc @tevm/ts-plugin@rc
    ```
 
@@ -171,9 +172,12 @@ Instead of running a separate Solidity compile step, copying ABI JSON files, and
 
    If your framework runs strict type-checking outside the bundler (such as Next.js `tsc` builds), generate `.ts` contract modules alongside your `.sol` files instead:
 
+   From `tevm/`, build the workspace CLI first. The host build does not compile it. The local `cli.js` entry point loads that build and scans `src/` for Solidity files.
+
    ```bash
+   pnpm --filter @tevm/cli build
    pnpm add -D @tevm/base-bundler@rc @tevm/bundler-cache@rc @tevm/config@rc solc
-   pnpm exec tevm generate contract
+   node cli.js generate contract
    ```
 
 </Steps>

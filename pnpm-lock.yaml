@@ -228,6 +228,9 @@ importers:
       '@types/node':
         specifier: 24.19.4
         version: 24.19.4
+      tsup:
+        specifier: ^9.0.0
+        version: 9.0.0(jiti@2.7.0)(postcss@8.5.34)(tsx@4.23.15)(typescript@6.0.3)(yaml@2.9.1)
 
   docs/node:
     dependencies:
@@ -529,6 +532,9 @@ importers:
       '@tevm/node':
         specifier: workspace:^
         version: link:../node
+      '@types/ws':
+        specifier: ^8.18.2
+        version: 8.18.2
       ws:
         specifier: ^8.23.1
         version: 8.23.1
@@ -545,9 +551,6 @@ importers:
       '@types/express':
         specifier: ^5.0.6
         version: 5.0.6
-      '@types/ws':
-        specifier: ^8.18.2
-        version: 8.18.2
       express:
         specifier: ^5.3.0
         version: 5.3.0
@@ -585,6 +588,12 @@ importers:
 
   scripts:
     dependencies:
+      '@tevm/memory-client':
+        specifier: workspace:^
+        version: link:../packages/memory-client
+      '@tevm/server':
+        specifier: workspace:^
+        version: link:../packages/server
       recursive-readdir:
         specifier: ^2.2.3
         version: 2.2.3

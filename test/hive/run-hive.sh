@@ -8,7 +8,10 @@ HIVE_BIN="${HIVE_BIN:-hive}"
 HIVE_SIM="${HIVE_SIM:-ethereum/rpc-compat}"
 TEVM_RPC_URL="${TEVM_RPC_URL:-http://127.0.0.1:8545}"
 START_LOCAL_TEVM="${START_LOCAL_TEVM:-true}"
-TEVM_CLIENT_CMD="${TEVM_CLIENT_CMD:-$ROOT_DIR/test/hive/scripts/tevm-hive-node.sh}"
+TEVM_CLIENT_CMD="${TEVM_CLIENT_CMD:-}"
+if [[ "$SUITE" != "smoke" && -z "$TEVM_CLIENT_CMD" ]]; then
+  TEVM_CLIENT_CMD="$ROOT_DIR/test/hive/scripts/tevm-hive-node.sh"
+fi
 TEVM_HIVE_PREFLIGHT="${TEVM_HIVE_PREFLIGHT:-true}"
 
 LOG_FILE="$ARTIFACT_DIR/tevm-hive-${SUITE}.log"
@@ -55,7 +58,11 @@ preflight() {
   if [[ "$START_LOCAL_TEVM" == "true" ]]; then
     (
       cd "$ROOT_DIR"
-      pnpm exec nx run @tevm/cli:build:app
+      if [[ -z "$TEVM_CLIENT_CMD" ]]; then
+        pnpm exec nx run-many --target=build:dist --projects=@tevm/memory-client,@tevm/server
+      else
+        pnpm exec nx run @tevm/cli:build:app
+      fi
     ) >>"$LOG_FILE" 2>&1
   fi
 }
@@ -73,7 +80,13 @@ start_tevm_if_needed() {
     return 0
   fi
 
-  (cd "$ROOT_DIR" && exec bash "$TEVM_CLIENT_CMD") >>"$LOG_FILE" 2>&1 &
+  (
+    cd "$ROOT_DIR"
+    if [[ -z "$TEVM_CLIENT_CMD" ]]; then
+      exec node test/hive/scripts/tevm-smoke.mjs
+    fi
+    exec bash "$TEVM_CLIENT_CMD"
+  ) >>"$LOG_FILE" 2>&1 &
   TEVM_PID="$!"
 
   for _ in $(seq 1 60); do

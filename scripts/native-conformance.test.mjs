@@ -24,7 +24,7 @@ test('scoped conformance runs prefilled vectors and rejects a partial count', (t
 if [ "$*" = "build specs -Dspecs-use-existing=true" ]; then
   test -f "execution-specs/tests/eest/static/state_tests/$TEST_FILTER/transaction_intrinsic_gas_cost.json" || exit 2
   printf '{"success":true,"passed":%s}\\n' "$COUNT"
-elif [ "$*" != "build specs" ] || [ -n "$TEST_FILTER" ]; then
+elif [ "$*" != "build specs -Doptimize=ReleaseSafe" ] || [ -n "$TEST_FILTER" ]; then
   echo "unexpected Zig arguments: $*" >&2
   exit 3
 elif [ "$UV_PYTHON" != "3.12.16" ] || [ "$UV_LOCKED" != "true" ]; then
@@ -56,4 +56,33 @@ fi
 	assert.deepEqual(readdirSync(join(mini, 'execution-specs/tests/eest/static/state_tests')), [])
 	const full = run('specs', '0')
 	assert.equal(full.status, 0, full.stderr)
+})
+
+test('the full blockchain gate rejects missing, partial and substituted results', async () => {
+	const { checkBlockchainReport } = await import('./factory/blockchain-replay.mjs')
+	assert.throws(() => checkBlockchainReport(''), /Missing Mini/)
+	const report = {
+		success: true,
+		todo: 0,
+		total: 1,
+		passed: 1,
+		failed: 0,
+		skipped: 0,
+		tests: [{ status: 'passed', name: 'x' }],
+	}
+	assert.throws(() => checkBlockchainReport(JSON.stringify(report)), /1404 active/)
+	const tests = Array.from({ length: 1488 }, (_, i) => ({ status: i < 1404 ? 'passed' : 'skipped', name: String(i) }))
+	const substituted = { ...report, tests, total: 1488, passed: 1404, skipped: 84 }
+	assert.throws(() => checkBlockchainReport(JSON.stringify(substituted)), /1404 active/)
+})
+
+test('the replay adapter refuses an unrelated Mini checkout before staging files', async (t) => {
+	const { runBlockchainReplay } = await import('./factory/blockchain-replay.mjs')
+	const root = mkdtempSync(join(tmpdir(), 'tevm-pin-'))
+	t.after(() => rmSync(root, { recursive: true, force: true }))
+	const git = (...args) => assert.equal(spawnSync('git', args, { cwd: root }).status, 0)
+	git('init', '-q')
+	git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--allow-empty', '-qm', 'fixture')
+	assert.throws(() => runBlockchainReplay(root), /Update the Mini blockchain replay/)
+	assert.deepEqual(readdirSync(root), ['.git'])
 })

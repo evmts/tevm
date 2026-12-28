@@ -1,4 +1,4 @@
-import type { AddressInfo } from 'node:net'
+import { type AddressInfo, isIPv6 } from 'node:net'
 import { Box, Text, useInput } from 'ink'
 import { option } from 'pastel'
 import { useEffect, useState } from 'react'
@@ -8,6 +8,7 @@ import HomeTab from '../components/HomeTab.js'
 import LogViewer from '../components/LogViewer.js'
 import RawOutput from '../components/RawOutput.js'
 import Spinner from '../components/Spinner.js'
+import { ServerClientContext } from '../hooks/serverClient.js'
 import { useCommandTask } from '../hooks/useCommandTask.js'
 import { formatJsonFailure, formatJsonSuccess } from '../utils/output.js'
 import { initializeServer } from '../utils/server.js'
@@ -89,6 +90,11 @@ function renderTabPanel(
 	return <LogViewer interactive={isInteractive} />
 }
 
+/** Format an HTTP RPC endpoint, including brackets around IPv6 literals. */
+export function formatRpcUrl(host: string, port: number) {
+	return `http://${isIPv6(host) ? `[${host}]` : host}:${port}`
+}
+
 export default function Serve({ options }: Props) {
 	const [activeTab, setActiveTab] = useState(0)
 	const [isInteractive, setIsInteractive] = useState(false)
@@ -143,7 +149,7 @@ export default function Serve({ options }: Props) {
 
 	const address = data?.server.address()
 	const boundPort = address && typeof address !== 'string' ? (address as AddressInfo).port : options.port
-	const rpcUrl = `http://${options.host}:${boundPort}`
+	const rpcUrl = formatRpcUrl(options.host, boundPort)
 
 	if (json) {
 		return (
@@ -176,7 +182,9 @@ export default function Serve({ options }: Props) {
 					))}
 				</Box>
 			)}
-			<Box marginTop={1}>{renderTabPanel(activeTab, isInteractive, rpcUrl, boundPort, options)}</Box>
+			<ServerClientContext.Provider value={data?.client}>
+				<Box marginTop={1}>{renderTabPanel(activeTab, isInteractive, rpcUrl, boundPort, options)}</Box>
+			</ServerClientContext.Provider>
 			<Box marginTop={1}>
 				{isInteractive ? (
 					<Text>Press Escape to return to tabs</Text>

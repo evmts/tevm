@@ -6,24 +6,23 @@
 
 # Function: walletActions()
 
-> **walletActions**\<`transport`, `chain`, `account`\>(`client`): `WalletActions`\<`chain`, `account`\>
-
-Defined in: node\_modules/.pnpm/viem@2.49.3\_bufferutil@4.1.0\_typescript@6.0.3\_utf-8-validate@5.0.10\_zod@4.4.3/node\_modules/viem/\_types/clients/decorators/wallet.d.ts:936
+> **walletActions**\<`transport`, `chain`, `account`, `tokens`\>(`client`): `WalletActions`\<`chain`, `account`, `tokens`\>
 
 ## Type Parameters
 
 | Type Parameter | Default type |
 | ------ | ------ |
-| `transport` *extends* `Transport` | - |
-| `chain` *extends* `Chain` \| `undefined` | `Chain` \| `undefined` |
-| `account` *extends* `Account` \| `undefined` | `Account` \| `undefined` |
+| <a id="type-parameter-transport"></a> `transport` *extends* `Transport` | - |
+| <a id="type-parameter-chain"></a> `chain` *extends* `Chain` \| `undefined` | `Chain` \| `undefined` |
+| <a id="type-parameter-account"></a> `account` *extends* `Account` \| `undefined` | `Account` \| `undefined` |
+| <a id="type-parameter-tokens"></a> `tokens` *extends* `Tokens` \| `undefined` | `Tokens` \| `undefined` |
 
 ## Parameters
 
 | Parameter | Type |
 | ------ | ------ |
-| `client` | `Client`\<`transport`, `chain`, `account`\> |
+| `client` | `Client`\<`transport`, `chain`, `account`, `undefined`, `undefined`, `tokens`\> |
 
 ## Returns
 
-`WalletActions`\<`chain`, `account`\>
+`WalletActions`\<`chain`, `account`, `tokens`\>

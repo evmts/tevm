@@ -20,6 +20,7 @@ export type ZevmWasmOptions = {
 	wasm?: ZevmWasmSource
 	/**
 	 * Fork upstream state in the constructor when supported, or through `anvil_reset` otherwise.
+	 * Hash-pinned forks always use reset on a new reactor and verify the pin before returning.
 	 */
 	fork?: ZevmEngineOptions['fork']
 	/**

@@ -5,8 +5,7 @@ import { scopedShell } from '../../factory/scoped-shell.js'
 
 const Shell = scopedShell('sites/playground')
 
-// The playground site: a vite app around a pinned npm tevm (not a
-// workspace dependency), so there is no WorkspaceDeps edge.
+// The playground uses the published viem package and has no workspace dependencies.
 const packageJson = S.file('package.json')
 const tsconfig = S.file('tsconfig.json')
 const viteConfig = S.file('vite.config.ts')
@@ -16,8 +15,16 @@ const srcs = S.Filegroup({
 	srcs: S.glob(['src/**', 'public/**']),
 })
 
-// build. vite build. vite.config.ts aliases node builtins to src/shims and
-// excludes tevm from prebundling, so the config is key material.
+const tests = S.Filegroup({
+	srcs: S.glob(['test/**']),
+})
+
+const test = Shell.Test({
+	bin: S.NodeModule.Bin('vitest'),
+	args: ['run'],
+	data: [srcs, tests, viteConfig, tsconfig, packageJson],
+})
+
 const build = Shell.Build({
 	bin: S.NodeModule.Bin('vite'),
 	args: ['build'],
@@ -46,5 +53,6 @@ export const Package = S.Package({
 		dev,
 		preview,
 		srcs,
+		test,
 	},
 })

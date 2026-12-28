@@ -6,14 +6,14 @@
 
 # Type Alias: JsonRpcResponse\<TMethod, TResult, TErrorCode\>
 
-> **JsonRpcResponse**\<`TMethod`, `TResult`, `TErrorCode`\> = \{ `error?`: `never`; `id?`: `string` \| `number` \| `null`; `jsonrpc`: `"2.0"`; `method`: `TMethod`; `result`: `TResult`; \} \| \{ `error`: \{ `code`: `TErrorCode`; `message`: `string`; \}; `id?`: `string` \| `number` \| `null`; `jsonrpc`: `"2.0"`; `method`: `TMethod`; `result?`: `never`; \}
+> **JsonRpcResponse**\<`TMethod`, `TResult`, `TErrorCode`\> = \{ `error?`: `never`; `id?`: `string` \| `number` \| `null`; `jsonrpc`: `"2.0"`; `method`: `TMethod`; `result`: `TResult`; \} \| \{ `error`: \{ `code`: `TErrorCode`; `data?`: `unknown`; `message`: `string`; \}; `id?`: `string` \| `number` \| `null`; `jsonrpc`: `"2.0"`; `method`: `TMethod`; `result?`: `never`; \}
 
-Defined in: [packages/jsonrpc/src/JsonRpcResponse.ts:1](https://github.com/evmts/tevm/blob/main/packages/jsonrpc/src/JsonRpcResponse.ts#L1)
+A JSON-RPC 2.0 response envelope carrying either a typed `result` or a structured `error`.
 
 ## Type Parameters
 
 | Type Parameter |
 | ------ |
-| `TMethod` *extends* `string` |
-| `TResult` |
-| `TErrorCode` *extends* `string` \| `number` |
+| <a id="type-parameter-tmethod"></a> `TMethod` *extends* `string` |
+| <a id="type-parameter-tresult"></a> `TResult` |
+| <a id="type-parameter-terrorcode"></a> `TErrorCode` *extends* `string` \| `number` |

@@ -1,10 +1,11 @@
-import { useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 
 import type { CliActionOptions, CliClient } from '../utils/action-types.js'
 import { parseEnvBoolean } from '../utils/cli-parsers.js'
 import { executeDirectAction } from '../utils/execute-direct-action.js'
 import { shouldRunDirectly } from '../utils/global-options.js'
 import { formatHumanResult, formatJsonFailure, formatJsonSuccess, safeJsonStringify } from '../utils/output.js'
+import { ServerClientContext } from './serverClient.js'
 import { useCommandTask } from './useCommandTask.js'
 import { useInteractiveAction } from './useInteractiveAction.js'
 
@@ -43,6 +44,9 @@ function applyEnvironment(
 	defaultValues: CliActionOptions,
 	descriptions: Record<string, string>,
 ): CliActionOptions {
+	// An embedded action targets the running server. Blank fields must stay blank
+	// even when the shell defines session or account defaults.
+	if (options['embedded'] === true) return { ...defaultValues, ...options }
 	const enhanced = { ...options }
 	for (const key of Object.keys(descriptions)) {
 		const envKey = key.replace(/([A-Z])/g, '_$1').toLowerCase()
@@ -69,7 +73,7 @@ function formatActionResult(actionName: string, options: CliActionOptions, resul
 	const session = typeof options['session'] === 'string' ? options['session'] : undefined
 	const json = options['json'] === true && options['embedded'] !== true
 	const formattedResult =
-		result == null
+		result === undefined
 			? undefined
 			: json
 				? formatJsonSuccess(command, result, session)
@@ -88,12 +92,20 @@ export function useAction<TParams, TResult>(action: UseActionOptions<TParams, TR
 		() => applyEnvironment(options, defaultValues, optionDescriptions),
 		[options, defaultValues, optionDescriptions],
 	)
+	const serverClient = useContext(ServerClientContext)
 	const direct = shouldRunDirectly(baseOptions)
 	const key = `${actionName}:${safeJsonStringify(baseOptions)}`
 	const interactive = useInteractiveAction(key, actionName, baseOptions, createParams, !direct)
 	const execution = useCommandTask(
 		key,
-		() => executeDirectAction({ actionName, createParams, executeAction }, baseOptions),
+		async () => {
+			// Forking our own RPC listener can block it while waiting for the fork.
+			if (serverClient && options['embedded'] === true) {
+				const value = await executeAction(serverClient as unknown as CliClient, await createParams(baseOptions))
+				return value === undefined ? {} : value
+			}
+			return executeDirectAction({ actionName, createParams, executeAction }, baseOptions)
+		},
 		direct,
 	)
 	const editorActive = interactive.editorActive && !direct

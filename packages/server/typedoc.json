@@ -4,6 +4,9 @@
 	"entryPoints": ["./src/index.ts"],
 	"plugin": ["typedoc-plugin-markdown"],
 	"gitRevision": "main",
+	"disableGit": true,
+	"basePath": "./src",
+	"sourceLinkTemplate": "https://github.com/evmts/tevm/blob/{gitRevision}/packages/server/src/{path}#L{line}",
 	"parametersFormat": "table",
 	"propertiesFormat": "table"
 }

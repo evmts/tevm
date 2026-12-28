@@ -43,15 +43,10 @@ export type ValueOf<T> = T[keyof T]
  *
  * @example
  * ```typescript
- * // Creating an event filter for a Transfer event
- * const filter = MyContract.events.Transfer({
- *   fromBlock: 'latest',
- *   toBlock: 'latest',
- *   args: { from: '0x1234...', to: '0x5678...' }
- * })
+ * import { ERC20 } from '@tevm/contract'
  *
- * // Using the filter with tevm
- * const logs = await tevm.eth.getLogs(filter)
+ * const token = ERC20.withAddress('0x2222222222222222222222222222222222222222')
+ * const filter = token.events.Transfer({ args: { from: '0x1111111111111111111111111111111111111111' } })
  * ```
  */
 export type EventActionCreator<

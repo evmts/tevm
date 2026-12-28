@@ -27,8 +27,8 @@ export type SimulateParams = {
 	/** Account overrides before the first call. Full storage replacement with `state` requires V1. */
 	stateOverride?: Record<string, JsonValue>
 	/**
-	 * Collect `prestateTracer` diffs and `callTracer` output. Defaults to `true`. Traces are `null` for
-	 * multi-call `eth_simulateV1` bundles or when the backend lacks tracer support.
+	 * Request inline inspection for single-call V1 simulations (default true). Unsupported engines
+	 * return null. Use 'replay' to run two independent debug calls for diagnostic purposes only.
 	 */
-	trace?: boolean
+	trace?: boolean | 'replay'
 }

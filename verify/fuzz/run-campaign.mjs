@@ -3,6 +3,7 @@
 //
 // For every seed it runs, in order:
 //
+//   poller       subscription replacement and failed fetches across backend awaits
 //   transition   Lean oracle vs live JavaScript: poller, response classification, storage rollback
 //   host         Lean oracle vs live JavaScript: stream framing, console.log, semver rules
 //   engine       Lean oracle vs createZevmEngine: lifecycle and snapshot/revert traces
@@ -51,6 +52,12 @@ const createStage = (spawn, summary) => (name, seed, command, commandArgs, env, 
 const count = (output, pattern) => Number(pattern.exec(output)?.[1] ?? 0)
 
 const runSeed = (stage, summary, seed, baseSeed, statefulRuns, leanBuilt) => {
+	const poller = stage('poller', seed, process.execPath, ['--test', 'verify/fuzz/block-poller.test.mjs'], {
+		FUZZ_SEED: String(seed),
+	})
+	const polls = count(poller, /poller steps: (\d+)/)
+	if (!polls) throw new Error(`Missing poller evidence for seed ${seed}`)
+	summary.vectors.poller += polls
 	// The first seed builds each oracle; later seeds reuse the binaries.
 	const lean = leanBuilt ? { LEAN_SKIP_BUILD: '1' } : {}
 	const transition = stage(
@@ -117,7 +124,7 @@ export const runCampaign = (args, spawn = spawnSync) => {
 		statefulSeeds,
 		seeds,
 		stages: 0,
-		vectors: { transition: 0, host: 0, engineTraces: 0, statefulSequences: 0, adversarial: 0 },
+		vectors: { poller: 0, transition: 0, host: 0, engineTraces: 0, statefulSequences: 0, adversarial: 0 },
 		total: 0,
 	}
 

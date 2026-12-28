@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { createZevmEngine } from '@tevm/node'
+import { describe, expect, it, vi } from 'vitest'
 import { createFullClient } from './createFullClient.js'
+
+// ESM exports are immutable. Record the factory arguments while running the real engine.
+vi.mock(import('@tevm/node'), { spy: true })
 
 describe('createFullClient', () => {
 	it('requires a non-empty datadir path without NUL bytes', () => {
@@ -36,11 +40,29 @@ describe('createFullClient', () => {
 			},
 		})
 		try {
+			expect(client.name).toBe('TEVM Full Client')
+			expect(client.key).toBe('tevm-full')
+			expect(createZevmEngine).toHaveBeenLastCalledWith(
+				expect.objectContaining({
+					datadir: '/tmp/tevm-full-spec',
+					cacheMb: 128,
+					storageEngine: 'flat_lsm',
+					allowEngineMethods: true,
+				}),
+			)
 			expect(await client.getBlockNumber()).toBe(42n)
 			expect(seen).toContain('eth_blockNumber')
 		} finally {
 			await client.tevmClose()
 		}
 		expect(closed).toBe(true)
+	})
+})
+
+describe('createFullClient', () => {
+	it('rejects an options object with no datadir', () => {
+		expect(() => Reflect.apply(createFullClient, undefined, [{}])).toThrow(
+			'createFullClient requires a non-empty datadir path without NUL bytes',
+		)
 	})
 })

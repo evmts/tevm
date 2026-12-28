@@ -15,7 +15,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Optional real TEVM hot-path probes loaded once at startup so runSuite() stays synchronous.
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+let probeFailure;
 let tevmProbes = null;
 try {
   const [{ extractJsonRpcFrames }, { parseRpcResponse }, { decodeHardhatConsoleLog }] = await Promise.all([
@@ -24,11 +24,10 @@ try {
     import(new URL("../packages/utils/src/decodeHardhatConsoleLog.js", import.meta.url).href),
   ]);
   tevmProbes = { extractJsonRpcFrames, parseRpcResponse, decodeHardhatConsoleLog };
-} catch {
+} catch (error) {
   // Running outside a built/installed TEVM checkout falls back to hardware calibration probes only.
-  tevmProbes = null;
+  probeFailure = String(error);
 }
-void repoRoot;
 
 function splitmix32(seed) {
   let a = seed >>> 0;
@@ -106,6 +105,7 @@ function measureCase(name, category, opsPerIter, warmup, iterations, fn) {
 export function runSuite({ iterations = 15, warmup = 3 } = {}) {
   requirePositiveInt("iterations", iterations);
   requireNonNegativeInt("warmup", warmup);
+  if (probeFailure) console.warn(`TEVM hot-path probes unavailable: ${probeFailure}`);
   const benchmarks = [];
 
   // 1. Hardware L1d -> L2 -> L3 dependent pointer-chase ladder
@@ -369,11 +369,13 @@ function normalizedMetric(entry) {
 
 export function compareReports(base, cand, { maxRegressionPct = 8.0, alpha = 0.05 } = {}) {
   const baseMap = new Map((base.benchmarks || []).map((b) => [b.name, b]));
+  const missing = new Set(baseMap.keys());
   const regressions = [];
   const rows = [];
   for (const c of cand.benchmarks || []) {
     const b = baseMap.get(c.name);
     if (!b) continue;
+    missing.delete(c.name);
     const baseMetric = normalizedMetric(b);
     const candMetric = normalizedMetric(c);
     const deltaPct =
@@ -388,7 +390,7 @@ export function compareReports(base, cand, { maxRegressionPct = 8.0, alpha = 0.0
     }
     rows.push({ name: c.name, deltaPct, pValue, ciLow, ciHigh, confirmed });
   }
-  return { rows, regressions };
+  return { rows, regressions, missing: [...missing] };
 }
 
 export function generateProceduralWorkloads({ seed = 1337, count = 12 } = {}) {
@@ -494,7 +496,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     for (const r of res.rows) {
       console.log(`${r.confirmed ? "REGR" : "OK  "} ${r.name.padEnd(34)} delta=${r.deltaPct.toFixed(1)}% p=${r.pValue.toFixed(4)}`);
     }
-    if (res.regressions.length > 0) process.exit(1);
+    for (const name of res.missing) console.log(`MISS ${name} is absent from the candidate`);
+    if (res.regressions.length > 0 || res.missing.length > 0) process.exitCode = 1;
   } else if (cmd === "generate") {
     const seedIdx = process.argv.indexOf("--seed");
     const countIdx = process.argv.indexOf("--count");

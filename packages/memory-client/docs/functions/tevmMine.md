@@ -6,9 +6,7 @@
 
 # Function: tevmMine()
 
-> **tevmMine**(`client`, `params?`): `Promise`\<`JsonValue`\>
-
-Defined in: packages/actions/dist/index.d.ts:147
+> **tevmMine**(`client`, `params?`): `Promise`\<`any`\>
 
 Mine native blocks, optionally advancing time between blocks in seconds.
 
@@ -21,4 +19,4 @@ Mine native blocks, optionally advancing time between blocks in seconds.
 
 ## Returns
 
-`Promise`\<`JsonValue`\>
+`Promise`\<`any`\>

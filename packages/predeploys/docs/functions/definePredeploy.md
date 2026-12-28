@@ -8,16 +8,17 @@
 
 > **definePredeploy**\<`TName`, `THumanReadableAbi`\>(`contract`): [`Predeploy`](../type-aliases/Predeploy.md)\<`TName`, `THumanReadableAbi`\>
 
-Defined in: [definePredeploy.js:29](https://github.com/evmts/tevm/blob/main/packages/predeploys/src/definePredeploy.js#L29)
+Defined in: [definePredeploy.js:30](https://github.com/evmts/tevm/blob/main/packages/predeploys/src/definePredeploy.js#L30)
 
-Defines an addressed contract whose runtime code can be installed in native state
+Defines an addressed contract whose runtime code can be installed in native state.
+Validates both the contract address and non-empty even-length hex `deployedBytecode`.
 
 ## Type Parameters
 
 | Type Parameter |
 | ------ |
-| `TName` *extends* `string` |
-| `THumanReadableAbi` *extends* readonly `string`[] |
+| <a id="type-parameter-tname"></a> `TName` *extends* `string` |
+| <a id="type-parameter-thumanreadableabi"></a> `THumanReadableAbi` *extends* readonly `string`[] |
 
 ## Parameters
 

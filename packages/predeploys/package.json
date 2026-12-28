@@ -44,7 +44,11 @@
 		"types",
 		"src",
 		"!src/**/*.spec.ts",
-		"!src/test/**"
+		"!src/**/*.test.ts",
+		"!src/test/**",
+		"!types/**/*.spec.d.ts*",
+		"!types/**/*.test.d.ts*",
+		"!types/test/**"
 	],
 	"scripts": {
 		"all": "pnpm i  && bun run build && bun lint && bun format && bun test:run && bun generate:docs",

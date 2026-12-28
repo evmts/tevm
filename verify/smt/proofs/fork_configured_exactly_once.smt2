@@ -1,8 +1,13 @@
 ; fork_configured_exactly_once
-; A requested fork is applied by exactly one of anvil_reset and the WASM backend; none is applied unasked.
+; Each requested fork takes one initialization path. Injected hash pins are checked without reset.
+; Models routing through successful initialization, not the contents of a backend's confirmation.
 ; models: packages/node/src/selectEngineBackend.js::selectEngineBackend
+; models: packages/node/src/createZevmEngine.js::createZevmEngine
 ; models: packages/node/src/configureEngine.js::configureEngine
 ; models: packages/node/src/configureEngine.js::configureFork
+; models: packages/node/src/createWasmBackend.js::createWasmBackend
+; models: packages/node/src/createWasmBackend.js::resetWasmFork
+; models: packages/node/src/resolveFork.js::resolveFork
 ; models: packages/node/src/resolveEngineOptions.js::resolveEngineOptions
 ; models: packages/node/src/resolveEngineOptions.js::validateBackendOptions
 ; expected: unsat (hypotheses and the negated claim have no model)
@@ -12,7 +17,6 @@
 (declare-const wasmFalse Bool)
 (declare-const hasCreateRequire Bool)
 (declare-const isServer Bool)
-(declare-const fork Bool)
 (declare-const optDatadir Bool)
 (declare-const optStorageEngine Bool)
 (declare-const optCacheMb Bool)
@@ -30,12 +34,22 @@
 (define-fun pickWasmAuto () Bool (and noNative (not wasmFalse) (not hasDisk)))
 (define-fun pickWasm () Bool (or pickWasmExplicit pickWasmAuto))
 (define-fun selected () Bool (or pickCustom pickWasm pickNative))
+(declare-const fork Bool)
+(declare-const hasHash Bool)
+(declare-const wasmSupportsFork Bool)
 (define-fun forkHandled () Bool pickWasm)
-(define-fun resetIssued () Bool (and fork (not forkHandled)))
-(define-fun backendForks () Bool (and fork pickWasm))
+(define-fun engineConfigures () Bool (and fork (not forkHandled)))
+(define-fun constructorFork () Bool (and wasmSupportsFork (not hasHash)))
+(define-fun wasmForwards () Bool (and pickWasm fork constructorFork))
+(define-fun wasmResets () Bool (and pickWasm fork (not constructorFork)))
+(define-fun engineResets () Bool (and engineConfigures (or (not hasBackend) (not hasHash))))
+(define-fun checksExisting () Bool (and engineConfigures hasBackend hasHash))
+(define-fun checksPin () Bool (and (or engineConfigures wasmResets) hasHash))
 (assert (not (and wasmRequested wasmFalse)))
 (assert (not (and hasBackend (or wasmRequested wasmFalse))))
 (assert (not (and hasDisk wasmRequested)))
 (assert selected)
-(assert (not (and (=> fork (xor resetIssued backendForks)) (=> (not fork) (and (not resetIssued) (not backendForks))))))
+(assert (=> hasHash fork))
+(assert (not (and hasHash optDatadir)))
+(assert (not (and (and (or (not fork) engineResets wasmForwards wasmResets checksExisting) (not (and (not fork) engineResets)) (not (and (not fork) wasmForwards)) (not (and (not fork) wasmResets)) (not (and (not fork) checksExisting)) (not (and engineResets wasmForwards)) (not (and engineResets wasmResets)) (not (and engineResets checksExisting)) (not (and wasmForwards wasmResets)) (not (and wasmForwards checksExisting)) (not (and wasmResets checksExisting))) (= checksPin hasHash) (= checksExisting (and pickCustom hasHash)) (=> (and hasHash pickNative) engineResets) (=> (and hasHash pickWasm) wasmResets))))
 (check-sat)
