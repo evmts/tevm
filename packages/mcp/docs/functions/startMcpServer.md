@@ -14,7 +14,7 @@ Starts the Tevm MCP server over standard input and output.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options?` | `SessionManagerOptions` & `object` | Session lifetime, capacity, fork URL policy, and directories a compile `projectRoot` may name (default `[process.cwd()]`). |
+| `options?` | `SessionManagerOptions` & `object` | Session lifetime, capacity, fork URL policy, directories that tools may use (default `[process.cwd()]`), and the tools to offer. |
 
 ## Returns
 

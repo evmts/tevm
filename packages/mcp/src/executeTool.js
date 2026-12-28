@@ -1,13 +1,15 @@
 import { agentTools } from './agentTools.js'
 import { compileSolidity } from './compileSolidity.js'
 import { contractTools } from './contractTools.js'
+import { createReplayStore } from './replay/createReplayStore.js'
+import { replayTools } from './replay/replayTools.js'
 import { stateTools } from './stateTools.js'
 import { toJsonValue } from './toJsonValue.js'
 import { toolSchemas } from './toolSchemas.js'
 
 /**
  * @typedef {ReturnType<typeof import('./createSessionManager.js').createSessionManager>} Sessions
- * @typedef {{allowedProjectRoots?: readonly string[]}} ToolOptions
+ * @typedef {{allowedProjectRoots?: readonly string[], forkPolicy?: {allowPrivateForkUrls: boolean, allowedForkHosts?: ReadonlySet<string>}}} ToolOptions
  */
 
 /** @type {Record<string, (args: never, sessions: Sessions, options: ToolOptions) => Promise<unknown>>} */
@@ -24,8 +26,27 @@ const sessionTools = {
 		toJsonValue(compileSolidity(args, options)),
 }
 
+/** One replay store per server, so replay IDs do not cross servers in the same process. */
+/** @type {WeakMap<Sessions, ReturnType<typeof createReplayStore>>} */
+const stores = new WeakMap()
+
+/** @param {Sessions} sessions */
+const replaysFor = (sessions) => {
+	const store = stores.get(sessions) ?? createReplayStore()
+	stores.set(sessions, store)
+	return store
+}
+
 /** @type {Record<string, (args: never, sessions: Sessions, options: ToolOptions) => Promise<unknown>>} */
-const handlers = { ...sessionTools, ...contractTools, ...stateTools, ...agentTools }
+const replayHandlers = Object.fromEntries(
+	Object.entries(replayTools).map(([name, handler]) => [
+		name,
+		(args, sessions, options) => handler(args, sessions, { ...options, replays: replaysFor(sessions) }),
+	]),
+)
+
+/** @type {Record<string, (args: never, sessions: Sessions, options: ToolOptions) => Promise<unknown>>} */
+const handlers = { ...sessionTools, ...contractTools, ...stateTools, ...agentTools, ...replayHandlers }
 
 /**
  * Executes one validated Tevm MCP tool against an isolated session manager.

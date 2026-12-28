@@ -14,7 +14,7 @@ Creates the Tevm MCP protocol server and its isolated session store.
 
 | Parameter | Type | Description |
 | ------ | ------ | ------ |
-| `options?` | `SessionManagerOptions` & `object` | Session lifetime, capacity, fork URL policy, and directories `evm_compile_solidity` may read as `projectRoot` (default `[process.cwd()]`). |
+| `options?` | `SessionManagerOptions` & `object` | Session lifetime, capacity, fork URL policy, directories that compile and replay tools may use (default `[process.cwd()]`), and the tools to offer. `replay` offers only the three revert tools, which saves context in the agent. |
 
 ## Returns
 

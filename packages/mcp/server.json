@@ -1,0 +1,20 @@
+{
+	"$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+	"name": "io.github.evmts/tevm",
+	"title": "Tevm",
+	"description": "Explain reverted Ethereum transactions and export offline replays.",
+	"version": "2.0.0",
+	"repository": {
+		"url": "https://github.com/evmts/tevm",
+		"source": "github",
+		"subfolder": "packages/mcp"
+	},
+	"packages": [
+		{
+			"registryType": "npm",
+			"identifier": "@tevm/mcp",
+			"version": "2.0.0",
+			"transport": { "type": "stdio" }
+		}
+	]
+}

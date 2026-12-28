@@ -37,7 +37,10 @@ const benches = S.Filegroup({
 	srcs: S.glob(['bench/**']),
 })
 
-const deps = S.Filegroup({ srcs: [packageJson, pkg_memory_client.build] })
+// Replays run on the zevm.wasm of the pinned engine, which is outside the workspace.
+const deps = S.Filegroup({
+	srcs: [packageJson, pkg_memory_client.build, S.file('//factory/native-dependencies.json')],
+})
 
 const typeDeps = S.Filegroup({ srcs: [pkg_memory_client.types] })
 

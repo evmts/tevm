@@ -1,6 +1,81 @@
 # @tevm/mcp
 
-Give an AI agent an isolated, in-process EVM through the Model Context Protocol. The server can fork a public chain, compile single files or Foundry projects, deploy and call contracts, impersonate any address, fund ERC-20 balances, branch state with snapshots, simulate transaction bundles without side effects, and return bounded execution traces. Each session owns a native ZEVM node using Voltaire state and Guillotine Mini execution; no external node process or container is needed.
+Give an AI agent a failed Ethereum transaction. It returns the contract that failed, the decoded error and a tested fix, and saves the failure as one file that runs offline.
+
+- **Checked against the chain.** The transaction runs locally, and its status, gas used and event logs are compared with the mined receipt. When they disagree, no cause is given.
+- **No account or API key.** It needs an RPC URL. The EVM runs inside the server process.
+- **Reproducible.** An export holds only the state that the transaction reads. Anyone can run it again without a network.
+- **Read-only.** Nothing is signed or sent.
+
+The same server also gives agents [a full local EVM](#local-evm-tools): fork a chain, compile and deploy contracts, impersonate accounts, simulate bundles and trace calls.
+
+## Explain a reverted transaction
+
+Ask your agent:
+
+> Why did 0x… fail? Use https://ethereum-rpc.publicnode.com and save a replay.
+
+Or use the command line:
+
+```sh
+npx -y @tevm/mcp explain 0x… --rpc https://ethereum-rpc.publicnode.com --out revert.json --out revert.html
+```
+
+This is the output for a USDT approval that failed on Ethereum mainnet without a reason:
+
+```text
+TetherToken.approve: reverted without a reason
+
+Next     The same transaction succeeds with the current allowance of 64963034 set to 0 first. It then uses 48561 gas.
+Checked  Status, gas used (26511) and event logs match the receipt.
+
+Call path
+  ✗ CALL TetherToken.approve(_spender: 0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45, _value: 6364000000)
+
+Last storage reads before the failure
+  0x000000000000000000000000000000000000000000000000000000000000000a = 0
+  0xecf3a4ae441a09b6fd6c38dc647dbf5870576f81261d896b2a2e3b023e65fdb9 = 64963034
+
+Tested changes
+  still reverts       gas limit 16777216 instead of 5000000
+  succeeds            the current allowance of 64963034 set to 0 first
+```
+
+`revert.json` runs in a terminal or in CI. The command exits with 0 when the result is the same and 1 when it differs:
+
+```sh
+npx -y @tevm/mcp replay revert.json
+```
+
+`revert.html` holds the engine, the state and the transaction in one file of about 1.2 MB. Open it to see the call tree, change the gas limit, value or block time, and run the transaction again. Its content security policy blocks all network requests.
+
+### What the result means
+
+| Field                   | Meaning                                                                                                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`                | `reverted`, `success`, or `inconclusive` when the local run and the receipt disagree                                                                           |
+| `receiptMatch.level`    | `exact`: status, gas and logs match. `outcome`: the status matches, gas or logs differ. `diverged`: the status differs. `unverified`: the call was never mined |
+| `cause`                 | The first contract that failed, its function, arguments, decoded error and raw return data                                                                     |
+| `cause.masked`          | A caller replaced the original error, so this is the likely cause                                                                                              |
+| `callPath`              | Calls from the transaction to the failure                                                                                                                      |
+| `evidence`              | The instruction that stopped, the last storage reads, and the token balance and allowance for ERC-20 transfers                                                 |
+| `probes`                | The same transaction with one change: more gas, a funded sender, a token approval that runs first, or another block time                                       |
+| `offlineReplayVerified` | The exported state reproduced the result with no upstream access                                                                                               |
+
+If a transaction depends on earlier transactions in its block, the ones with the same sender or target are run first, and then the ones that touched the same contracts, up to 40.
+
+### Options
+
+`evm_explain_revert` takes `url` and `transactionHash`. To explain a call that was not sent, pass `to` with `signature` and `args`, or `data`, and optionally `blockNumber`. To explain a call in a local session, pass `session` instead of `url`.
+
+Error names come from the `abi` you pass, then from verified contracts on [Sourcify](https://sourcify.dev). A lookup sends the chain ID and contract addresses to sourcify.dev. Set `abiLookup: "none"`, or `--no-lookup`, to turn it off.
+
+### Limits
+
+- The RPC endpoint must serve state from the block before the transaction. Many free endpoints keep only the last 128 blocks, so older transactions need an archive endpoint.
+- OP Stack deposit transactions and L1 data fees are not modeled.
+- An export contains public chain state, calldata and ABIs. It never contains the RPC URL.
+- The digest in an export detects damage. It is not a signature.
 
 ## Install and run
 
@@ -10,6 +85,8 @@ The published command is:
 npx -y @tevm/mcp
 ```
 
+The `explain` and `replay` commands and the `--tools` option need a release after 2.0.0. Until one is on npm, use a checkout.
+
 For this checkout, build once with `pnpm --filter @tevm/mcp build`, then replace `npx -y @tevm/mcp` in the configurations below with:
 
 ```text
@@ -17,6 +94,8 @@ node /absolute/path/to/tevm-monorepo/packages/mcp/dist/cli.js
 ```
 
 The server uses standard input and output. Standard output is reserved for MCP messages.
+
+To offer only the three revert tools, and use less of the agent's context, add `--tools replay`: `npx -y @tevm/mcp --tools replay`.
 
 ## One-line setup
 
@@ -90,10 +169,13 @@ A session lives in the MCP server process and expires after 30 minutes without a
 
 This design prevents unrelated agents and tasks from sharing one implicit mutable chain.
 
-## Tools
+## Local EVM tools
 
 | Tool                          | Use it when                                                                   |
 | ----------------------------- | ----------------------------------------------------------------------------- |
+| `evm_explain_revert`          | A transaction or call failed and you need the cause                           |
+| `evm_export_replay`           | An explained failure should become a file for a bug report or a test          |
+| `evm_run_replay`              | Checking that an exported replay still gives the recorded result              |
 | `evm_create_session`          | A clean local chain is enough                                                 |
 | `evm_fork_chain`              | Real mainnet, Optimism, or Base state is needed                               |
 | `evm_close_session`           | A session can be discarded                                                    |

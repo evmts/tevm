@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest'
+import { classifyFailure } from './describeFailure.js'
+import { findRootCause } from './findRootCause.js'
+import { hardforkForBlock } from './hardforkForBlock.js'
+import { sanitizeText } from './sanitizeText.js'
+import type { CallFrame } from './types.js'
+
+const frame = (over: Partial<CallFrame>): CallFrame => ({
+	type: 'CALL',
+	from: `0x${'1'.repeat(40)}`,
+	to: `0x${'2'.repeat(40)}`,
+	gas: '0x1',
+	gasUsed: '0x1',
+	input: '0x',
+	...over,
+})
+
+describe('findRootCause', () => {
+	it('returns nothing for a successful call, even with failures inside', () => {
+		expect(findRootCause(frame({ calls: [frame({ error: 'execution reverted' })] }))).toBeUndefined()
+	})
+
+	it('follows identical error data past a later successful call', () => {
+		const inner = frame({ error: 'execution reverted', output: '0x12345678' })
+		const root = frame({ error: 'execution reverted', output: '0x12345678', calls: [inner, frame({})] })
+		expect(findRootCause(root)).toEqual({ path: [root, inner], masked: false, handled: [] })
+	})
+
+	it('blames the caller when a failed call was followed by a successful one', () => {
+		const root = frame({
+			error: 'execution reverted',
+			output: '0xaaaaaaaa',
+			calls: [frame({ error: 'out of gas' }), frame({})],
+		})
+		expect(findRootCause(root)?.path).toEqual([root])
+		expect(findRootCause(root)?.handled).toHaveLength(1)
+	})
+
+	it('handles very deep call trees', () => {
+		let node = frame({ error: 'execution reverted', output: '0xdeadbeef' })
+		for (let depth = 0; depth < 1024; depth++)
+			node = frame({ error: 'execution reverted', output: '0xdeadbeef', calls: [node] })
+		expect(findRootCause(node)?.path).toHaveLength(1025)
+	})
+})
+
+it.each([
+	['out of gas', '0x', 'outOfGas'],
+	['write protection', '0x', 'writeProtection'],
+	['insufficient balance for transfer', '0x', 'insufficientBalance'],
+	['invalid jump destination', '0x', 'invalidOpcode'],
+	['stack underflow', '0x', 'invalidOpcode'],
+	['execution reverted', '0x', 'emptyRevert'],
+	['execution reverted', '0xdeadbeef', 'unknownError'],
+	['something new', '0x', 'engineError'],
+])('classifies "%s" with %s as %s', (error, output, kind) => {
+	expect(classifyFailure(frame({ error, output: output as `0x${string}` }), undefined).kind).toBe(kind)
+})
+
+it('selects forks from schedules and header fields', () => {
+	expect(hardforkForBlock(1, { timestamp: '0x6930b056' }).hardfork).toBe('prague')
+	expect(hardforkForBlock(1, { timestamp: '0x6930b057' }).hardfork).toBe('osaka')
+	expect(hardforkForBlock(1, { timestamp: '0x1' }).hardfork).toBe('paris')
+	expect(hardforkForBlock(8453, { requestsHash: '0x1' })).toEqual({ hardfork: 'osaka', alternates: ['prague'] })
+	expect(hardforkForBlock(8453, { parentBeaconBlockRoot: '0x1' }).hardfork).toBe('cancun')
+	expect(hardforkForBlock(8453, { withdrawalsRoot: '0x1' }).hardfork).toBe('shanghai')
+	expect(hardforkForBlock(8453, {}).hardfork).toBe('berlin')
+})
+
+it('cleans text without splitting emoji', () => {
+	expect(sanitizeText('a\r\n\tb\u200b\u202ec')).toBe('a b\uFFFD\uFFFDc')
+	expect(sanitizeText('😀'.repeat(300), 2)).toBe('😀😀… (300 characters)')
+})

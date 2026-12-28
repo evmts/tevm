@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { agentToolSchemas } from './agentToolSchemas.js'
+import { replayToolSchemas } from './replay/replayToolSchemas.js'
 import { schemaPrimitives } from './schemaPrimitives.js'
 
 const { handle, address, bytes32, hex, storageWord, quantity, abi, jsonArgs, signature, contractTarget } =
@@ -24,6 +25,7 @@ const remapping = z
  * ```
  */
 export const toolSchemas = {
+	...replayToolSchemas,
 	evm_create_session: z.object({}).strict(),
 	evm_fork_chain: z
 		.object({

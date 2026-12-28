@@ -9,5 +9,5 @@
 		"types": ["bun-types"]
 	},
 	"include": ["src"],
-	"exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"]
+	"exclude": ["src/**/*.spec.ts", "src/**/*.test.ts", "src/**/__fixtures__/**"]
 }

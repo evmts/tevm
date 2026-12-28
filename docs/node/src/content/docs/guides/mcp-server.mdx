@@ -1,13 +1,13 @@
 ---
 title: MCP server for AI agents
-description: Give Claude Code, Codex, Cursor, or Antigravity isolated native EVM sessions via @tevm/mcp and connect to TEVM's Smithers Cloud Coding Factory MCP.
+description: Let an AI agent explain a reverted transaction, export an offline replay, and run isolated local EVM sessions with @tevm/mcp.
 ---
 
 import { TabItem, Tabs } from '@astrojs/starlight/components'
 
 TEVM ships two complementary [Model Context Protocol (MCP)](https://modelcontextprotocol.io) servers:
 
-1. **Local EVM Execution MCP (`@tevm/mcp`)** — a stdio MCP server exposing isolated native ZEVM chains, bundled `solc` compilation, state cheatcodes, and bounded opcode tracing to any AI coding agent.
+1. **Local EVM Execution MCP (`@tevm/mcp`)** — a stdio MCP server that explains reverted transactions and exposes isolated native ZEVM chains, bundled `solc` compilation, state cheatcodes, and bounded opcode tracing to any AI coding agent.
 2. **Public Smithers Cloud Factory MCP (`https://smithers.sh/evmts/tevm/mcp`)** — an OAuth 2.1 + PKCE HTTP MCP server for reading TEVM repository state, creating artifacts, filing issues/TODOs, and opening Changes/PRs on Smithers Cloud.
 
 ## Configure local EVM execution (`@tevm/mcp`)
@@ -56,7 +56,30 @@ args = ["-y", "@tevm/mcp"]
 Build once with `pnpm --filter @tevm/mcp build`, then replace `npx -y @tevm/mcp` with `node /absolute/path/to/tevm-monorepo/packages/mcp/dist/cli.js`. Standard output is reserved strictly for MCP protocol frames.
 :::
 
-## Available `@tevm/mcp` tools (19)
+## Explain a reverted transaction
+
+Give the agent a transaction hash and an RPC URL. No account or API key is required, and nothing is signed or sent.
+
+```text
+Why did 0x… fail? Use https://ethereum-rpc.publicnode.com and save a replay.
+```
+
+The same feature is available in a terminal:
+
+```sh
+npx -y @tevm/mcp explain 0x… --rpc https://ethereum-rpc.publicnode.com --out revert.json --out revert.html
+npx -y @tevm/mcp replay revert.json
+```
+
+| Tool | Purpose |
+| --- | --- |
+| `evm_explain_revert` | Run a mined transaction or a call locally, compare it with the receipt, and return the first contract that failed, its decoded error, and the result of small input changes. |
+| `evm_export_replay` | Save an explained failure as JSON, or as one HTML file that contains the engine. Both run without a network. |
+| `evm_run_replay` | Check that an exported replay still gives the recorded result. |
+
+No cause is returned when the local run and the receipt disagree. The endpoint must serve the state before the transaction, so transactions older than about 128 blocks need an archive endpoint. Add `--tools replay` to offer only these three tools. See the [package README](https://github.com/evmts/tevm/blob/main/packages/mcp/README.md) for every field and limit.
+
+## Local EVM tools (19)
 
 ### Session lifecycle
 

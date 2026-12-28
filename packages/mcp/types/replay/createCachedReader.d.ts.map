@@ -1,0 +1,1 @@
+{"version":3,"file":"createCachedReader.d.ts","sourceRoot":"","sources":["../../src/replay/createCachedReader.js"],"names":[],"mappings":"AAoBO,2CAfI,OAAO,YAAY,EAAE,WAAW,GAC9B,OAAO,YAAY,EAAE,WAAW,GAAG;IAAC,QAAQ,EAAE,MAAM,EAAE,CAAC;IAAC,cAAc,EAAE,MAAM,IAAI,CAAC;IAAC,KAAK,EAAE,MAAM,MAAM,CAAC;IAAC,cAAc,EAAE,MAAM,IAAI,CAAA;CAAC,CAwDhJ"}

@@ -1,0 +1,2 @@
+export function prefetchState({ reader, accessList, block }: Pick<import("./loadTransactionCase.js").ReplayCase, "reader" | "accessList" | "block">, transactions: ReadonlyArray<import("./types.js").ReplayTransaction>): Promise<void>;
+//# sourceMappingURL=prefetchState.d.ts.map
