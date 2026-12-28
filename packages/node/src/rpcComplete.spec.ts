@@ -158,6 +158,36 @@ describe('rpcComplete', () => {
 		expect(raw).toBe('opaque')
 	})
 
+	it('delivers deep JSON to every listener, including once, without changing the caller result', async () => {
+		// JSON.parse accepts deeper responses than structuredClone or JSON.stringify can copy.
+		const deep = `${'['.repeat(20000)}{"__proto__":"own","value":-0}${']'.repeat(20000)}`
+		const engine = setup((json) => `{"jsonrpc":"2.0","id":${JSON.parse(json).id},"result":${deep}}`)
+		const errors: unknown[] = []
+		const seen: string[] = []
+		engine.events.on('error', (err) => errors.push(err))
+		engine.events.once('request', (copy) => {
+			seen.push('first request')
+			;(copy.params as unknown[]).length = 0
+		})
+		engine.events.on('request', (copy) => seen.push(`request ${copy.params?.length}`))
+		engine.events.once('response', (copy) => {
+			seen.push('first response')
+			;(copy.result as unknown[]).length = 0
+		})
+		const observed: unknown[] = []
+		engine.events.on('response', (copy) => observed.push(copy.result))
+		const params = JSON.parse(`${'['.repeat(3000)}1${']'.repeat(3000)}`)
+		const original = await engine.request({ method: 'deep', params })
+		expect(errors).toEqual([])
+		expect(seen).toEqual(['first request', 'request 1', 'first response'])
+		expect(observed).toHaveLength(1)
+		for (let value of [original, observed[0]]) {
+			for (let i = 0; i < 20000; i++) value = (value as unknown[])[0]
+			expect(Object.hasOwn(value as object, '__proto__')).toBe(true)
+			expect((value as { value: number }).value).toBe(-0)
+		}
+	})
+
 	it.each([true, false])('isolates nested payloads with structuredClone available = %s', async (available) => {
 		if (!available) vi.stubGlobal('structuredClone', undefined)
 		const request = { method: 'eth_call', params: [{ data: '0x01' }] }
