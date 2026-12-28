@@ -16,6 +16,10 @@ const fixtures = new Map([
 
 /** @param {string} target */
 async function run(target) {
+	if (target === 'specs-blockchain') {
+		const { runBlockchainReplay } = await import('./factory/blockchain-replay.mjs')
+		return runBlockchainReplay(cwd)
+	}
 	const fixture = fixtures.get(target)
 	if (fixture) {
 		const corpus =

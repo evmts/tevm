@@ -92,6 +92,8 @@ export function createZevmEngine(options) {
 	if (options === null || typeof options !== 'object' || Array.isArray(options))
 		throw new TypeError('createZevmEngine options must be an object')
 	const resolved = resolveEngineOptions(options)
+	// Native and injected backends use the same captured pin as the Wasm factory.
+	if (resolved.wasmOptions.fork) options = { ...options, fork: resolved.wasmOptions.fork }
 	const { chainId, postQuantum } = resolved
 	const { backend: initialBackend, initBackend, forkHandled } = selectEngineBackend(options, resolved)
 	let backend = initialBackend

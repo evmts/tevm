@@ -51,10 +51,13 @@ export type ZevmEngineOptions = {
 	/** Automine defaults to true. Interval is whole seconds; zero disables the timer. */
 	mining?: { auto?: boolean; interval?: number }
 	/**
-	 * Fork upstream state into a local chain at height zero. Pin `blockNumber` for stable reads.
+	 * Fork upstream state. A height alone can resolve to another block after a reorg.
+	 * Set `blockHash` to a 32-byte 0x-prefixed hash for strict historical replay. If provided,
+	 * `blockNumber` must match. Initialization fails unless ZEVM confirms the requested pin.
+	 * An injected backend must already have the requested hash pinned. The SDK will not reset it.
 	 * Native on-disk fork caching with `cacheDir` requires `@evmts/zevm` >= 0.2.0.
 	 */
-	fork?: { url: string; blockNumber?: number; cacheDir?: string }
+	fork?: { url: string; blockNumber?: number; blockHash?: string; cacheDir?: string }
 	/**
 	 * `fetch` implementation forwarded to the `@evmts/zevm/browser` WASM backend for loading
 	 * `zevm.wasm` and for upstream requests. Ignored by the native and injected backends.
