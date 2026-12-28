@@ -235,7 +235,7 @@ describe('provider error codes', () => {
 	}
 
 	it.each([null, '', 1.5, '1.5', Symbol('code'), false, NaN, Infinity, '-Infinity', '0x10', '1e3', ' 42 '])(
-		'falls back to -32000 for malformed code %s',
+		'falls back to -32000 for malformed code %o',
 		async (code) => checkCode(code, -32000),
 	)
 
