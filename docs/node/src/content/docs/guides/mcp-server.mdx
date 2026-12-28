@@ -77,7 +77,7 @@ npx -y @tevm/mcp replay revert.json
 | `evm_export_replay` | Save an explained failure as JSON, or as one HTML file that contains the engine. Both run without a network. |
 | `evm_run_replay` | Check that an exported replay still gives the recorded result. |
 
-No cause is returned when the local status and the receipt disagree. When only gas or logs differ, the cause is labeled as likely. The endpoint must serve the state before the transaction, so transactions older than about 128 blocks need an archive endpoint. Add `--tools replay` to offer only these three tools. See the [package README](https://github.com/evmts/tevm/blob/main/packages/mcp/README.md) for every field and limit.
+When the local status and the receipt disagree, the cause comes from the endpoint's own trace and is labeled that way, or no cause is returned. When only gas or logs differ, the cause is labeled as likely. The endpoint must serve the state before the transaction, so transactions older than about 128 blocks need an archive endpoint. An endpoint that offers `debug_traceTransaction` gives the exact state in one request, at any position in the block. Add `--tools replay` to offer only these three tools. See the [package README](https://github.com/evmts/tevm/blob/main/packages/mcp/README.md) for every field and limit.
 
 ## Local EVM tools (19)
 

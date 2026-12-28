@@ -6,7 +6,7 @@
 
 Give an AI agent a failed Ethereum transaction. It returns the contract that failed, the decoded error and a tested fix, and saves the failure as one file that runs offline.
 
-- **Checked against the chain.** The transaction runs locally, and its status, gas used and event logs are compared with the mined receipt. When the status differs, no cause is given. When only gas or logs differ, the cause is labeled as likely.
+- **Checked against the chain.** The transaction runs locally, and its status, gas used and event logs are compared with the mined receipt. When the status differs, the tool gives the cause that the endpoint's own trace reports, or none, and says so. When only gas or logs differ, the cause is labeled as likely.
 - **No account or API key.** It needs an RPC URL. The EVM runs inside the server process.
 - **Reproducible.** An export holds only the state that the transaction reads. Anyone can run it again without a network.
 - **Read-only.** Nothing is signed or sent.
@@ -57,26 +57,38 @@ npx -y @tevm/mcp replay revert.json
 
 | Field                   | Meaning                                                                                                                                                        |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `status`                | `reverted`, `success`, or `inconclusive` when the local status and the receipt disagree                                                                        |
+| `status`                | `reverted`, `success`, or `inconclusive` when the local status and the receipt disagree and the endpoint has no trace                                          |
 | `receiptMatch.level`    | `exact`: status, gas and logs match. `outcome`: the status matches, gas or logs differ. `diverged`: the status differs. `unverified`: the call was never mined |
 | `cause`                 | The first contract that failed, its function, arguments, decoded error and raw return data                                                                     |
 | `cause.masked`          | A caller replaced the original error, so this is the likely cause                                                                                              |
+| `causeSource`           | `endpointTrace` when the RPC endpoint reported the cause and the local run could not reproduce it                                                              |
 | `callPath`              | Calls from the transaction to the failure                                                                                                                      |
-| `evidence`              | The instruction that stopped, the last storage reads, and the token balance and allowance for ERC-20 transfers                                                 |
-| `probes`                | The same transaction with one change: more gas, a funded sender, a token approval that runs first, or another block time                                       |
+| `evidence`              | The instruction that stopped, the last storage reads, and the token balance and allowance for ERC-20 transfers, before the transaction and at the failing call |
+| `probes`                | The same transaction with one change: more gas, a funded sender, more tokens, a token approval that runs first, or another block time                          |
 | `offlineReplayVerified` | The exported state reproduced the result with no upstream access                                                                                               |
 
-If a transaction depends on earlier transactions in its block, the ones with the same sender or target are run first, and then the ones that touched the same contracts, up to 40.
+### Where the state comes from
+
+`receiptMatch.stateSource` names the source of the state:
+
+- `endpointTrace`: the endpoint answered `debug_traceTransaction` with the state right before the transaction. This needs one request and is correct at any position in the block.
+- `parentBlock`: the endpoint does not offer that trace. The run starts from the state before the block. If the result does not match the receipt, earlier transactions run first: those with the same sender or target, and then those that touched the same contracts, up to 40.
+
+Free endpoints that offered the trace in December 2026 include `https://eth.drpc.org`, `https://base.drpc.org`, `https://optimism.drpc.org`, `https://arbitrum.drpc.org`, `https://polygon.drpc.org` and `https://gnosis.drpc.org`.
 
 ### Options
 
 `evm_explain_revert` takes `url` and `transactionHash`. To explain a call that was not sent, pass `to` with `signature` and `args`, or `data`, and optionally `blockNumber`. To explain a call in a local session, pass `session` instead of `url`.
 
-Error names come from the `abi` you pass, then from verified contracts on [Sourcify](https://sourcify.dev). A lookup sends the chain ID and contract addresses to sourcify.dev. Set `abiLookup: "none"`, or `--no-lookup`, to turn it off.
+Error names come from the `abi` you pass, then from verified contracts on [Sourcify](https://sourcify.dev), and then from Sourcify's public signature list. Anyone can add a name to that list, so it is used only when exactly one entry fits the data. The summary then says so, and `nameSource` is `signatureList`. A lookup sends the chain ID, contract addresses and unknown 4-byte selectors to sourcify.dev. Set `abiLookup: "none"`, or `--no-lookup`, to turn it off.
 
 ### Limits
 
-- The RPC endpoint must serve state from the block before the transaction. Many free endpoints keep only the last 128 blocks, so older transactions need an archive endpoint.
+- The RPC endpoint must serve the state before the transaction, or a trace of it. Many free endpoints keep only the last 128 blocks, so older transactions need an archive endpoint.
+- Free endpoints limit requests. The tool slows down and retries, and then reports `HTTP 429`.
+- Some chains run contracts inside the node: Arbitrum precompiles, Stylus programs and Base B20 tokens. For a transaction that calls one, the cause comes from the endpoint's trace. Without a trace, the result is `inconclusive`, and `summary` names the contract.
+- Polygon storage prices and Arbitrum posting gas are included in `gasUsed`. Polygon's own precompile prices are not, so those runs match with level `outcome`. The local engine does not stop a transaction that runs out of gas only because of Polygon's prices. That cause comes from the endpoint's trace.
+- `BLOCKHASH` returns 0 for blocks older than the parent, and the blob base fee can differ from the chain. The result has a warning when a contract read either value.
 - OP Stack deposit transactions and L1 data fees are not modeled.
 - An export contains public chain state, calldata and ABIs. It never contains the RPC URL.
 - The digest in an export detects damage. It is not a signature.
