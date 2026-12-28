@@ -18,23 +18,26 @@ const word = (value: number) => numberToHex(value, { size: 32 })
 
 /**
  * The provider runs in its own process because the engine may block this event loop while it reads upstream.
- * One chain lives through the outage. Its head (block 6, counters at 999) is past the pinned block (5, at 41),
+ * Keep two views of the same fixture. Its head (block 6, counters at 999) is past the pinned block (5, at 41),
  * so a read that loses the pin is visible.
  */
 const UPSTREAM = `
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { createMemoryClient } from '@tevm/memory-client'
-const client = createMemoryClient({ chainId: 900 })
-const setCounters = async (value) => {
-	for (const address of ['${WARM}', '${COLD}']) await client.setStorageAt({ address, index: 0, value })
+// The 0.2 engine exposes direct state edits at the tip only. Keep a sealed
+// height-five provider so the fork must request the pinned height to see 41.
+const view = async (height, counter) => {
+	const client = createMemoryClient({ chainId: 900 })
+	for (const address of ['${WARM}', '${COLD}']) {
+		await client.tevmSetAccount({ address, balance: 1000n, nonce: 3, deployedBytecode: '${COUNTER}' })
+		await client.setStorageAt({ address, index: 0, value: counter })
+	}
+	await client.tevmMine({ blocks: height })
+	return client
 }
-for (const address of ['${WARM}', '${COLD}'])
-	await client.tevmSetAccount({ address, balance: 1000n, nonce: 3, deployedBytecode: '${COUNTER}' })
-await setCounters('${word(41)}')
-await client.tevmMine({ blocks: 5 })
-await setCounters('${word(999)}')
-await client.tevmMine({ blocks: 1 })
+const pinned = await view(5, '${word(41)}')
+const head = await view(6, '${word(999)}')
 let mode = 'online'
 let port = 0
 let server
@@ -43,6 +46,9 @@ const listen = async () => {
 		let body = ''
 		for await (const chunk of req) body += chunk
 		if (mode === 'http-429') return res.writeHead(429).end('slow down')
+		const { method, params } = JSON.parse(body)
+		const tag = method === 'eth_getBlockByNumber' ? params[0] : params.at(-1)
+		const client = tag === '0x5' ? pinned : head
 		const error = { code: -32005, message: 'limit exceeded' }
 		res.end(mode === 'rpc-error'
 			? JSON.stringify({ jsonrpc: '2.0', id: JSON.parse(body).id, error })
