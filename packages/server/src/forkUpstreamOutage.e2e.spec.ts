@@ -57,6 +57,7 @@ const listen = async () => {
 	await once(server, 'listening')
 	port = server.address().port
 }
+process.on('disconnect', () => process.exit())
 process.on('message', async (next) => {
 	if (mode === 'refused') await listen()
 	if (next === 'refused') {
