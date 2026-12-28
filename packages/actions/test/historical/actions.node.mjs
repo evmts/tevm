@@ -312,7 +312,11 @@ test('simulation: malformed bundle cardinality fails closed and infrastructure e
 			() => tevmSimulate(client, { calls: [{ from: A, to: B }] }),
 			(e) => e === original,
 		)
-		assert.equal(client.requests.length, 1)
+		// Backends without the tracing extension reject its field as invalid params, so only that code earns one plain retry.
+		const traced = client.requests.map(({ params: [options] }) => options.zevmTrace)
+		assert.deepEqual(traced, code === -32602 ? [true, undefined] : [true])
+		const strip = ({ params: [{ zevmTrace: _, ...options }, block] }) => [options, block]
+		for (const request of client.requests) assert.deepEqual(strip(request), strip(client.requests[0]))
 	}
 	const unsupported = rpc(() => {
 		throw Object.assign(Error('wrapped'), { code: -1, cause: { code: -32601 } })
@@ -881,7 +885,9 @@ test('validation: invalid sender/calldata/override inputs fail before any mutati
 		assert.equal(client.requests.length, 0)
 	}
 	const empty = rpc(() => [{ calls: [] }])
-	assert.deepEqual(await tevmSimulate(empty, { calls: [] }), {
+	const { executionId, ...result } = await tevmSimulate(empty, { calls: [] })
+	assert.match(executionId, /^0x[\da-f]{32}$/)
+	assert.deepEqual(result, {
 		success: true,
 		calls: [],
 		assetChanges: [],
