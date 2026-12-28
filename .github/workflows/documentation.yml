@@ -21,6 +21,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: ".nvmrc"
+          package-manager-cache: "false"
       - run: node --test scripts/verify-npm-quickstart.test.mjs scripts/factory/registry-consumers.test.mjs
       - uses: smithersai/action/docs/native@9ffe28243c293febcd2731bfdc5abe06d56b2dc0
         with:

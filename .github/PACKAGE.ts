@@ -325,7 +325,8 @@ const documentation = S.Github.Workflow({
 	setup,
 	steps: [
 		{ uses: 'actions/checkout@v5', with: { 'fetch-depth': '0', 'persist-credentials': 'false' } },
-		{ uses: 'actions/setup-node@v5', with: { 'node-version-file': '.nvmrc' } },
+		// pnpm is not installed here, so setup-node must not look for its cache.
+		{ uses: 'actions/setup-node@v5', with: { 'node-version-file': '.nvmrc', 'package-manager-cache': 'false' } },
 		{ run: 'node --test scripts/verify-npm-quickstart.test.mjs scripts/factory/registry-consumers.test.mjs' },
 		{
 			uses: 'smithersai/action/docs/native@9ffe28243c293febcd2731bfdc5abe06d56b2dc0',
