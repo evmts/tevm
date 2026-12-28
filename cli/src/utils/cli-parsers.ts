@@ -103,6 +103,13 @@ export function parseBlockIdentifier(
 	throw new Error(`Invalid block identifier "${value}"`)
 }
 
+/** Convert a block identifier to the mutually exclusive viem block options. */
+export function parseBlockSelection(value: unknown) {
+	const block = parseBlockIdentifier(value)
+	if (block === undefined) return {}
+	return typeof block === 'bigint' ? { blockNumber: block } : { blockTag: block }
+}
+
 /** Detect unquoted integers above `Number.MAX_SAFE_INTEGER` in raw JSON outside string literals. */
 function assertNoUnsafeJsonIntegers(source: string, fieldName: string): void {
 	let inString = false

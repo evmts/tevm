@@ -6,7 +6,7 @@ import { createHttpHandler } from '../createHttpHandler.js'
  * to preserve raw JSON-RPC `-32700` parse errors and streaming `maxBodySize` enforcement.
  * @param {import('../Client.js').Client} client
  * @param {Parameters<typeof createHttpHandler>[1]} [options] HTTP handler options.
- * @returns {import('next').NextApiHandler}
+ * @returns {(req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse) => Promise<void>}
  * @example
  * ```typescript
  * import { createNextApiHandler } from 'tevm/server'

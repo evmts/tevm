@@ -14,16 +14,21 @@ This harness lets Tevm run in a Hive-style execution client flow and saves artif
 - Hive rpc-compat suite (requires Hive):
   - `pnpm test:hive`
 
+The local smoke suite runs an isolated memory client with `allowEngineMethods: true` on
+`127.0.0.1`. It checks the three public RPC methods and requires a string array from
+`engine_exchangeCapabilities`. The ordinary CLI and container retain their public RPC
+defaults. To use another port, set both `TEVM_HIVE_PORT` and `TEVM_RPC_URL`.
+
 ## Environment
 
 - `HIVE_SUITE=smoke|rpc-compat` (default `smoke`)
 - `TEVM_RPC_URL=http://127.0.0.1:8545`
 - `START_LOCAL_TEVM=true|false` (default `true`)
-- `TEVM_HIVE_PREFLIGHT=true|false` (default `true`, builds the public `@tevm/cli` and its dependencies before local start)
+- `TEVM_HIVE_PREFLIGHT=true|false` (default `true`, builds the smoke packages or CLI before local start)
 - `HIVE_SIM=ethereum/rpc-compat`
 - `HIVE_BIN=hive`
 - `HIVE_ARTIFACT_DIR=test/hive/artifacts`
-- `TEVM_CLIENT_CMD=test/hive/scripts/tevm-hive-node.sh`
+- `TEVM_CLIENT_CMD` overrides the local launcher with a shell script. The rpc-compat suite defaults to `test/hive/scripts/tevm-hive-node.sh`.
 
 ## Artifacts
 
@@ -49,7 +54,7 @@ From a checkout with `vendor/flows` initialized, build the client image with
 CLI and the platform addon from the pinned native sources. Run it with
 `docker run --rm -p 8545:8545 tevm-hive`.
 
-To target an already-running local Tevm node:
+To target an already-running local Tevm node with Engine methods enabled:
 
 - `START_LOCAL_TEVM=false TEVM_RPC_URL=http://127.0.0.1:8545 pnpm test:hive:smoke`
 

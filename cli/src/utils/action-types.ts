@@ -82,7 +82,7 @@ export interface BaseActionParams {
 	maxFeePerGas?: bigint
 	maxPriorityFeePerGas?: bigint
 	blockTag?: string
-	blockNumber?: number
+	blockNumber?: number | bigint
 }
 
 /**

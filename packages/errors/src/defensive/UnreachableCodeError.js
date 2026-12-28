@@ -10,7 +10,12 @@ const formatUnreachableValue = (value) => {
 		const serialized = JSON.stringify(value, (_key, item) => (typeof item === 'bigint' ? item.toString() : item))
 		return serialized === undefined ? String(value) : serialized
 	} catch {
-		return String(value)
+		try {
+			return String(value)
+		} catch {
+			// Null-prototype objects can lack both primitive conversion methods.
+			return '[unformattable value]'
+		}
 	}
 }
 

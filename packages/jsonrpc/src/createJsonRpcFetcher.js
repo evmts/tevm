@@ -26,20 +26,48 @@ function errorData(error) {
 }
 
 /**
+ * @param {unknown} value
+ * @returns {number | undefined}
+ */
+function rpcCode(value) {
+	const parsed = typeof value === 'string' && /^-?\d+$/.test(value) ? Number(value) : value
+	return typeof parsed === 'number' && Number.isSafeInteger(parsed) ? (parsed === 0 ? 0 : parsed) : undefined
+}
+
+/**
+ * HTTP transports keep the envelope in RpcRequestError.cause. Custom transports
+ * can wrap a provider error in one RpcError per client. Keep the wrapper if its
+ * cause lacks a usable RPC code. Limit traversal even for cyclic cause chains.
+ * @param {unknown} caught
+ * @returns {unknown}
+ */
+function providerError(caught) {
+	let current = caught
+	try {
+		for (let depth = 0; depth < 32 && current instanceof RpcError; depth++) {
+			const cause = current.cause
+			if (
+				!(cause instanceof RpcRequestError) &&
+				(typeof cause !== 'object' || cause === null || !('code' in cause) || rpcCode(cause.code) === undefined)
+			)
+				break
+			current = cause
+		}
+		if (current instanceof RpcRequestError) return current.cause
+	} catch {
+		/* A throwing getter leaves the last accessible error intact. */
+	}
+	return current
+}
+
+/**
  * Safely extract a JSON-RPC error object from a caught exception, protecting against throwing
  * property getters, unsafe numeric codes, `-0`, and codeless wrapped objects.
  * @param {unknown} caught
  * @returns {{code: number; message: string; data?: unknown}}
  */
 function extractRpcError(caught) {
-	/** @type {unknown} */
-	let unwrapped = caught
-	try {
-		const transport = caught instanceof RpcError && caught.cause instanceof RpcRequestError ? caught.cause : caught
-		unwrapped = transport instanceof RpcRequestError ? transport.cause : caught
-	} catch {
-		unwrapped = caught
-	}
+	const unwrapped = providerError(caught)
 	const fallbackMessage = (() => {
 		try {
 			if (caught instanceof Error && typeof caught.message === 'string') return caught.message
@@ -54,11 +82,8 @@ function extractRpcError(caught) {
 			if ('code' in record) {
 				const rawMessage = record['message']
 				const message = typeof rawMessage === 'string' ? rawMessage : 'Unknown error in jsonrpc request'
-				const rawCode = record['code']
-				const parsed = typeof rawCode === 'string' && /^-?\d+$/.test(rawCode) ? Number(rawCode) : rawCode
-				const code = typeof parsed === 'number' && Number.isSafeInteger(parsed) ? (parsed === 0 ? 0 : parsed) : -32000
 				return {
-					code,
+					code: rpcCode(record['code']) ?? -32000,
 					message,
 					...('data' in record ? errorData(record) : {}),
 				}
@@ -73,9 +98,10 @@ function extractRpcError(caught) {
 }
 
 /**
- * @deprecated
- * Adapts a viem client to return JSON-RPC envelopes. Provider failures retain integer codes and messages. Diagnostic bigints use decimal strings. Unserializable data is omitted.
- * Used currently as an adapter to avoid refactoring existing code
+ * Adapts a viem client to return JSON-RPC envelopes. A missing result becomes `null`.
+ * Provider errors retain their code, message and optional data across HTTP and custom transports.
+ * Diagnostic bigints use decimal strings. The adapter omits data it cannot serialize.
+ * @deprecated Use a native JSON-RPC client for new integrations.
  * @see https://ethereum.org/en/developers/docs/apis/json-rpc/
  * @param {{request: import('viem').EIP1193RequestFn}} client
  * @returns {import("./JsonRpcClient.js").JsonRpcClient} Client returning the full JSON-RPC response
@@ -97,7 +123,7 @@ export const createJsonRpcFetcher = (client) => {
 				return {
 					jsonrpc: '2.0',
 					method: request.method,
-					result,
+					result: result ?? null,
 					...(request.id !== undefined ? { id: request.id } : {}),
 				}
 			} catch (caught) {

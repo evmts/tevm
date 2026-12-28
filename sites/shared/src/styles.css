@@ -138,17 +138,19 @@
 		transform 150ms ease;
 }
 
-:root.dark .constellation {
+/* Vocs 2 sets data-vocs-theme. Keep the primary button on the original accent. */
+:root:is(.dark, [data-vocs-theme="dark"]) :is(.core-hero__eyebrow, .constellation) {
 	--constellation-accent: #b8b7ff;
 	--constellation-accent-soft: #252543;
+	--constellation-current-text: var(--vocs-text-color-primary, #f1f5f9);
 }
 
-.constellation__card:focus-visible {
+:where(a).constellation__card:focus-visible {
 	outline: 2px solid var(--constellation-accent);
 	outline-offset: 3px;
 }
 
-.constellation__card:is(:hover, :focus-visible) {
+:where(a).constellation__card:is(:hover, :focus-visible) {
 	border-color: var(--constellation-accent);
 	transform: translateY(-2px);
 }
@@ -156,7 +158,7 @@
 .constellation__card[aria-current="page"] {
 	border-color: var(--constellation-accent);
 	background: var(--constellation-accent-soft);
-	color: var(--tevm-text, inherit);
+	color: var(--constellation-current-text, var(--tevm-text, inherit));
 }
 
 .constellation__title {
@@ -203,6 +205,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.constellation__card { transition: none; }
-	.constellation__card:is(:hover, :focus-visible) { transform: none; }
+	.constellation__card {
+		transition: none;
+	}
+	:where(a).constellation__card:is(:hover, :focus-visible) {
+		transform: none;
+	}
 }

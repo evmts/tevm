@@ -13,17 +13,24 @@ A fork reads accounts, contract code, and storage slots lazily from an upstream 
 
 ## Configure a fork
 
+Set `MAINNET_RPC_URL` to an Ethereum mainnet archive endpoint that serves historical state at block 20,000,000. The balance read below needs that state even if your endpoint can already return the block header. Keep the URL in your environment so any provider token stays out of source control.
+
 Pass `fork: { url, blockNumber }` alongside the matching `chainId` and `common` preset:
 
 ```ts
 import { createMemoryClient } from 'tevm'
 import { mainnet } from 'tevm/common'
 
+const url = process.env.MAINNET_RPC_URL?.trim()
+if (!url) {
+  throw new Error('Set MAINNET_RPC_URL to a mainnet archive endpoint that serves state at block 20,000,000.')
+}
+
 const client = createMemoryClient({
   chainId: mainnet.id,
   common: mainnet,
   fork: {
-    url: process.env.MAINNET_RPC_URL ?? 'https://ethereum-rpc.publicnode.com',
+    url,
     blockNumber: 20_000_000,
   },
 })

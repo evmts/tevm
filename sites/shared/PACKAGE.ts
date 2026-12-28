@@ -1,15 +1,25 @@
 /// <reference path="../../smithers.d.ts" />
 const S = Smithers
 
-// Shared docs-site sources consumed by sites/core. The package has no
-// scripts and no build: its exports map points at src/ directly, so the
-// only target is the source filegroup other sites key on.
+import { scopedShell } from '../../factory/scoped-shell.js'
+
+const Shell = scopedShell('sites/shared')
+
+// The shared package exports its source directly to sites/core.
 const srcs = S.Filegroup({
 	srcs: S.glob(['src/**']),
 })
 
+const tests = S.Filegroup({
+	srcs: S.glob(['test/**']),
+})
+
+const test = Shell.Test({
+	bin: S.NodeModule.Bin('vitest'),
+	args: ['run'],
+	data: [srcs, tests, S.file('package.json')],
+})
+
 export const Package = S.Package({
-	targets: {
-		srcs,
-	},
+	targets: { srcs, test },
 })

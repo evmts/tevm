@@ -8,8 +8,6 @@
 
 > **tevmGetAccount**(`client`, `params`): `Promise`\<[`GetAccountResult`](../type-aliases/GetAccountResult.md)\>
 
-Defined in: packages/actions/dist/index.d.ts:132
-
 Read native account state, decoding quantities to bigint.
 
 ## Parameters

@@ -8,8 +8,6 @@
 
 > **tevmCall**(`client`, `params`): `Promise`\<[`CallResult`](../type-aliases/CallResult.md)\>
 
-Defined in: packages/actions/dist/index.d.ts:88
-
 Simulate an EVM call, or submit and optionally mine a native transaction.
 
 ## Parameters
@@ -25,4 +23,5 @@ Simulate an EVM call, or submit and optionally mine a native transaction.
 
 ## Throws
 
-Native RPC error, including revert data, on failure.
+Native RPC diagnostic on failure. If a submitted transaction stays pending after mining or its
+receipt indicates a revert, the error includes the submitted txHash and any reverted receipt.

@@ -8,11 +8,9 @@
 
 > **MineParams** = `object`
 
-Defined in: packages/actions/dist/index.d.ts:50
-
 ## Properties
 
-| Property | Type | Defined in |
-| ------ | ------ | ------ |
-| <a id="blocks"></a> `blocks?` | `number` | packages/actions/dist/index.d.ts:51 |
-| <a id="interval"></a> `interval?` | `number` | packages/actions/dist/index.d.ts:52 |
+| Property | Type |
+| ------ | ------ |
+| <a id="blocks"></a> `blocks?` | `number` |
+| <a id="interval"></a> `interval?` | `number` |
