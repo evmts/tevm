@@ -26,6 +26,14 @@ export type AssetChange = {
 	tokenId?: bigint
 }
 
+/**
+ * Provenance of trace data. Only inline data belongs to the simulated execution.
+ * Replay fields come from separate debug calls and can observe a different block or state.
+ */
+export type SimulateInspection =
+	| { source: 'simulation'; executionId: string }
+	| { source: 'replay'; executionId: null; stateDiff: JsonValue; callTrace: JsonValue }
+
 /** Decoded call result or revert details. */
 export type SimulateCallResult = {
 	success: boolean
@@ -33,6 +41,10 @@ export type SimulateCallResult = {
 	/** Decoded return value when the supplied ABI matches the return bytes. Otherwise read `returnData`. */
 	result?: unknown
 	gasUsed: bigint
+	/** Peak gas consumed before refunds when reported by the engine. */
+	maxUsedGas?: bigint
+	/** Identifies inline data or contains the separately requested replay. */
+	inspection: SimulateInspection | null
 	/** Events after excluding V1 native transfer markers by address and event shape. */
 	logs: SimulateLog[]
 	/**
@@ -50,6 +62,8 @@ export type SimulateCallResult = {
 
 /** Simulation results, transfers, traces, and total gas. */
 export type SimulateResult = {
+	/** SDK correlation ID for this invocation, independent of the call payload. */
+	executionId: string
 	/** True when every call succeeded. */
 	success: boolean
 	calls: SimulateCallResult[]
