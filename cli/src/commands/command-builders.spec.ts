@@ -10,6 +10,8 @@ import { options as deployOptions } from './deploy.js'
 import { buildEstimateGasParams, options as estimateGasOptions } from './estimateGas.js'
 import { buildMineParams, options as mineOptions } from './mine.js'
 import { buildMulticallParams, options as multicallOptions } from './multicall.js'
+import { buildReadContractParams } from './readContract.js'
+import { formatRpcUrl } from './serve.js'
 import { buildSetAccountParams, options as setAccountOptions } from './setAccount.js'
 
 describe('CLI command Zod schemas and parameter builders', () => {
@@ -120,4 +122,24 @@ describe('CLI command Zod schemas and parameter builders', () => {
 			contracts: [expect.objectContaining({ address: '0x1', functionName: 'totalSupply' })],
 		})
 	})
+})
+
+it.each([
+	['123', { blockNumber: 123n }],
+	['0x0', { blockNumber: 0n }],
+	['latest', { blockTag: 'latest' }],
+	['finalized', { blockTag: 'finalized' }],
+] as const)('translates --block-tag %s to viem block options', (blockTag, expected) => {
+	for (const build of [buildEstimateGasParams, buildReadContractParams]) {
+		const params = build({ blockTag })
+		expect(params).toMatchObject(expected)
+		expect(params).not.toHaveProperty('blockNumber' in expected ? 'blockTag' : 'blockNumber')
+		expect(() => build({ blockTag: '-1' })).toThrow('Invalid block identifier')
+	}
+})
+
+it.each(['::1', '127.0.0.1', 'localhost'])('formats the bound RPC URL for %s', (host) => {
+	const url = new URL(formatRpcUrl(host, 9123))
+	expect(url.hostname).toBe(host === '::1' ? '[::1]' : host)
+	expect(url.port).toBe('9123')
 })

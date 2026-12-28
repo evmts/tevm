@@ -28,8 +28,6 @@ type Props = {
 }
 
 const defaultValues: CliActionOptions = {
-	address: '0x0000000000000000000000000000000000000000',
-	nonce: 1,
 	rpc: 'http://localhost:8545',
 }
 
@@ -39,10 +37,13 @@ export default function SetNonce({ options }: Props) {
 		options,
 		defaultValues,
 		optionDescriptions,
-		createParams: (enhancedOptions: CliActionOptions) => ({
-			address: enhancedOptions['address'] || defaultValues['address'],
-			nonce: parseNonNegativeSafeInt(enhancedOptions['nonce'] ?? defaultValues['nonce'], 'nonce'),
-		}),
+		createParams: (enhancedOptions: CliActionOptions) => {
+			const address = enhancedOptions['address']
+			if (typeof address !== 'string' || !address.trim()) throw new Error('Address is required (--address)')
+			const nonce = enhancedOptions['nonce']
+			if (nonce === undefined || nonce === '') throw new Error('Nonce is required (--nonce)')
+			return { address, nonce: parseNonNegativeSafeInt(nonce, 'nonce') }
+		},
 		executeAction: async (client, params) => {
 			if (!client.setNonce) {
 				throw new Error(

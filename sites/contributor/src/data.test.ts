@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { entriesForGroup, externalLinkProps, factoryData, safeExternalUrl, targetCommand } from './data'
+import {
+	entriesForGroup,
+	externalLinkProps,
+	factoryData,
+	safeExternalUrl,
+	targetCommand,
+	visibleMcpClient,
+} from './data'
 
 describe('contributor data contract', () => {
 	it('keeps every generated action on an approved HTTPS host', () => {
@@ -55,6 +62,20 @@ describe('contributor data contract', () => {
 		for (const workflow of factoryData.guidedWorkflows) {
 			expect(workflow.label).toMatch(/^\/\/workflows\/.+:.+$/)
 			expect(workflow.command).toMatch(/^pnpm /)
+		}
+	})
+})
+
+describe('MCP tab selection', () => {
+	it('falls back to a visible setup panel when the sandbox tab disappears', () => {
+		expect(visibleMcpClient('maintainer', 'sandbox')).toBe('sandbox')
+		expect(visibleMcpClient('viewer', 'sandbox')).toBe('claude')
+		expect(visibleMcpClient('contributor', 'sandbox')).toBe('claude')
+	})
+
+	it('preserves a shared client choice for all roles', () => {
+		for (const role of ['viewer', 'contributor', 'maintainer'] as const) {
+			expect(visibleMcpClient(role, 'cursor')).toBe('cursor')
 		}
 	})
 })

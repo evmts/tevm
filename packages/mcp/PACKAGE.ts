@@ -91,7 +91,7 @@ const testFork = Shell.Test({
 	sandbox: { network: 'loopback' },
 })
 
-// test:coverage. The config declares no thresholds, so there is no gate.
+// test:coverage. Vitest enforces 80% lines, functions and statements and 70% branches.
 const testCoverage = Shell.Test({
 	bin: S.NodeModule.Bin('vitest'),
 	args: ['run', '--coverage'],

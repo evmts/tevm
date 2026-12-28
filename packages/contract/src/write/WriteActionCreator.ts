@@ -25,12 +25,10 @@ export type ValueOf<T> = T[keyof T]
  *
  * @example
  * ```typescript
- * // Assuming we have a contract with a 'transfer' method
- * const transferAction = MyContract.write.transfer('0x1234...', 1000n)
+ * import { ERC20 } from '@tevm/contract'
  *
- * // Use the action with tevm
- * const result = await tevm.contract(transferAction)
- * console.log('Transaction hash:', result.transactionHash)
+ * const token = ERC20.withAddress('0x2222222222222222222222222222222222222222')
+ * const transfer = token.write.transfer('0x1111111111111111111111111111111111111111', 1000n)
  * ```
  */
 export type WriteActionCreator<

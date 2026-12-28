@@ -6,9 +6,7 @@
 
 # Function: tevmLoadState()
 
-> **tevmLoadState**(`client`, `state`): `Promise`\<`JsonValue`\>
-
-Defined in: packages/actions/dist/index.d.ts:139
+> **tevmLoadState**(`client`, `state`): `Promise`\<`any`\>
 
 Load a state blob produced by ZEVM.
 
@@ -21,4 +19,4 @@ Load a state blob produced by ZEVM.
 
 ## Returns
 
-`Promise`\<`JsonValue`\>
+`Promise`\<`any`\>

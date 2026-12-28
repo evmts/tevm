@@ -5,10 +5,6 @@ import { scopedShell } from '../../factory/scoped-shell.js'
 
 const Shell = scopedShell('configs/tsupconfig')
 
-// The shared tsup preset, following the packages/evm exemplar. Sources are
-// plain .js with jsdoc; there are no tests. The `test:run` script is
-// `tsup --dts-only`: a build of the declarations, not a test run, so it is
-// the types target below rather than a test target.
 const packageJson = S.file('package.json')
 const tsconfig = S.file('tsconfig.json')
 const tsupConfig = S.file('tsup.config.ts')
@@ -17,6 +13,14 @@ const rootBiomeConfig = S.file('//biome.json')
 
 const srcs = S.Filegroup({
 	srcs: S.glob(['src/**']),
+})
+
+const tests = S.file('test/createTsupOptions.spec.js')
+
+const test = Shell.Test({
+	bin: S.NodeModule.Bin('vitest'),
+	args: ['run', 'test/createTsupOptions.spec.js'],
+	data: [srcs, tests, packageJson],
 })
 
 const deps = S.Filegroup({ srcs: [packageJson] })
@@ -29,8 +33,7 @@ const build = Shell.Build({
 	outDirs: ['dist'],
 })
 
-// build:types, first half: tsup's dts emit into dist. This is also what the
-// test:run script runs.
+// build:types and test:run both start with tsup's dts emit into dist.
 const types = Shell.Build({
 	bin: S.NodeModule.Bin('tsup'),
 	args: ['--dts-only'],
@@ -87,7 +90,7 @@ const depsLint = Shell.Test({
 const lint = Shell.Test({
 	bin: S.NodeModule.Bin('@biomejs/biome'),
 	args: ['check', '.', '--verbose'],
-	data: [srcs, rootBiomeConfig],
+	data: [srcs, tests, rootBiomeConfig],
 })
 
 // lint + format as one Diff: the `lint` and `format` scripts both rewrite
@@ -95,7 +98,7 @@ const lint = Shell.Test({
 const format = Shell.Diff({
 	bin: S.NodeModule.Bin('@biomejs/biome'),
 	args: ['check', '.', '--write', '--unsafe'],
-	data: [srcs, rootBiomeConfig],
+	data: [srcs, tests, rootBiomeConfig],
 	changes: ['**'],
 })
 
@@ -108,7 +111,7 @@ const clean = S.Clean({
 // The `all` and nx `build` scripts are aggregates of the targets above;
 // check is the package's whole CI as one suite.
 const check = S.Suite({
-	tests: [lint, types, declarations, depsLint, packageLint],
+	tests: [lint, test, types, declarations, depsLint, packageLint],
 })
 
 export const Package = S.Package({
@@ -125,6 +128,7 @@ export const Package = S.Package({
 		pack,
 		packageLint,
 		srcs,
+		test,
 		types,
 	},
 })

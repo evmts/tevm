@@ -44,6 +44,11 @@ contract VyperLayoutToken {
     }
 }
 
+contract LastSlotToken {
+    uint256[20] private padding;
+    mapping(address => uint256) public balanceOf;
+}
+
 contract Router {
     function forward(address token, address to, uint256 amount) external returns (bool) {
         return PaddedToken(token).transfer(to, amount);

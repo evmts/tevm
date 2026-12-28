@@ -8,12 +8,12 @@
 
 > **compileSolidity**(`input`, `options?`): `object`
 
-Defined in: packages/mcp/src/compileSolidity.js:91
+Compiles a single `source` or a `sources` map with the bundled solc compiler on first use.
+Set `projectRoot` to resolve local Solidity imports with Foundry remappings. It must be inside
+one of `allowedProjectRoots`. The default allowed root is the current working directory.
 
-Compiles Solidity with the bundled solc compiler. Accepts one `source` file, a `sources` map for
-multi-file projects, and a `projectRoot` whose `.sol` files, `foundry.toml`, `remappings.txt`, and `lib/`
-satisfy imports. `projectRoot` must lie inside one of `allowedProjectRoots` (default: `process.cwd()`),
-and imports never resolve outside `projectRoot` or to non-`.sol` files.
+Omitting `contractName` selects the first contract in alphabetical order with usable bytecode
+in the primary source. Name an interface or an unlinked contract explicitly to get its diagnostic.
 
 ## Parameters
 

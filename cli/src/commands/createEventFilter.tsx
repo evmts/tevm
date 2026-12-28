@@ -36,7 +36,6 @@ type Props = {
 }
 
 const defaultValues: CliActionOptions = {
-	address: '0x0000000000000000000000000000000000000000',
 	eventName: 'Transfer',
 	fromBlock: 'latest',
 	toBlock: 'latest',

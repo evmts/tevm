@@ -114,7 +114,7 @@ export default defineConfig({
 						{ label: 'Guillotine Mini', link: 'https://mini.tevm.sh', attrs: { target: '_blank' } },
 						{ label: 'ZEVM Node', link: 'https://zevm.sh', attrs: { target: '_blank' } },
 						{ label: 'tevm-effect (Effect 4)', link: 'https://github.com/evmts/tevm-effect', attrs: { target: '_blank' } },
-						{ label: 'Stax Framework', link: 'https://stack.tevm.sh', attrs: { target: '_blank' } },
+						{ label: 'Stax Framework', link: 'https://github.com/evmts/stax', attrs: { target: '_blank' } },
 						{ label: 'Tevm Games', link: 'https://games.tevm.sh', attrs: { target: '_blank' } },
 						{ label: 'Bundler Docs', link: 'https://bundler.tevm.sh', attrs: { target: '_blank' } },
 						{ label: 'CLI Docs', link: 'https://cli.tevm.sh', attrs: { target: '_blank' } },

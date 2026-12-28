@@ -8,9 +8,8 @@
 
 > **tevmDeploy**(`client`, `params`): `Promise`\<[`CallResult`](../type-aliases/CallResult.md) & `object`\>
 
-Defined in: packages/actions/dist/index.d.ts:116
-
-Submit contract creation through ZEVM and mine it unless explicitly queued.
+Submit contract creation through ZEVM, requiring a successful mined receipt unless explicitly queued.
+Rejects `to`, `data`, and `code` so deployments cannot silently turn into calls or code overrides.
 
 ## Parameters
 

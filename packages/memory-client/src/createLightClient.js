@@ -30,17 +30,23 @@ const startBackend = (options) => {
 				})
 			: Promise.resolve(backend)
 	let closed = false
+	/** @type {{ error: unknown } | undefined} */
+	let syncFailure
 	const ensureOpen = () => {
 		if (closed) throw new Error('engine is closed')
+		if (syncFailure) throw syncFailure.error
 	}
 	/** @type {Promise<void> | undefined} */
 	let closing
-	const closeLight = () => {
-		closed = true
-		return (closing ??= created.then(
+	// Releasing a failed backend is distinct from the caller closing the client.
+	const release = () =>
+		(closing ??= created.then(
 			(light) => light.close(),
 			() => {},
 		))
+	const closeLight = () => {
+		closed = true
+		return release()
 	}
 	let syncPending = autoSync ?? backend === undefined
 	const ready = syncPending
@@ -51,7 +57,8 @@ const startBackend = (options) => {
 						await light.sync()
 					} catch (error) {
 						// A cleanup failure must leave the sync failure observable through readiness and RPC.
-						await closeLight().catch(() => {})
+						syncFailure = { error }
+						await release().catch(() => {})
 						throw error
 					}
 					ensureOpen()
@@ -75,6 +82,8 @@ const startBackend = (options) => {
  * The client is returned at once. Requests and `tevmReady` wait for backend creation and the first
  * sync when `autoSync` is enabled. `autoSync` defaults to true for endpoint-created clients and
  * false for injected backends. Initialization failures reject both requests and `tevmReady`.
+ * A failed first sync also rejects subsequent readiness, sync and status checks with the
+ * original error until the client is explicitly closed.
  * `tevmLightSync` advances the client and `tevmLightStatus` reports slots.
  * @param {import('./LightClientOptions.js').LightClientOptions} options
  * @returns {import('./LightClient.js').LightClient}

@@ -8,6 +8,7 @@ import {
 	loadCliAbi,
 	loadCliJsonArray,
 	parseBlockIdentifier,
+	parseBlockSelection,
 	parseCliJsonArgs,
 	parseCliJsonRecord,
 	parseEnvBoolean,
@@ -63,6 +64,23 @@ describe('CLI strict option and payload parsers', () => {
 		expect(parseBlockIdentifier(undefined)).toBeUndefined()
 		expect(() => parseBlockIdentifier('not-a-tag')).toThrow(/Invalid block identifier/)
 		expect(() => parseBlockIdentifier(-1n)).toThrow(/Invalid block identifier/)
+	})
+
+	it('selects exactly one block field without rounding large heights', () => {
+		let seed = 0x2246534c
+		for (let trial = 0; trial < 96; trial++) {
+			seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+			const blockNumber = (BigInt(seed) << 32n) | BigInt(2 * trial + 1)
+			for (const input of [blockNumber, blockNumber.toString(), ` 0x${blockNumber.toString(16)} `]) {
+				expect(parseBlockSelection(input)).toStrictEqual({ blockNumber })
+			}
+		}
+		for (const blockTag of ['latest', 'earliest', 'pending', 'safe', 'finalized']) {
+			expect(parseBlockSelection(` ${blockTag} `)).toStrictEqual({ blockTag })
+		}
+		for (const missing of [undefined, null, '']) expect(parseBlockSelection(missing)).toStrictEqual({})
+		expect(parseBlockSelection('0x0')).toStrictEqual({ blockNumber: 0n })
+		expect(() => parseBlockSelection('1.5')).toThrow(/Invalid block identifier/)
 	})
 
 	it('parses JSON args arrays while rejecting unsafe >53-bit unquoted integers', () => {

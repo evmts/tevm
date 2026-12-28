@@ -76,7 +76,7 @@ describe('native @tevm/actions edge cases', () => {
 					to: TARGET,
 					code: RETURN_42_RUNTIME,
 					stateOverride: {
-						[TARGET]: null as unknown as Record<string, unknown>,
+						[TARGET]: null,
 					},
 				}),
 			).rejects.toThrow('Expected an account object in stateOverride')

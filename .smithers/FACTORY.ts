@@ -677,7 +677,7 @@ export const homeDeclaration = {
 							label: 'evmts/stax',
 							title: 'Stax Framework',
 							text: 'Local-first, agentic full-stack Ethereum framework, Simulator Studio, and trustless wallet browser.',
-							url: 'https://stack.tevm.sh',
+							url: 'https://github.com/evmts/stax',
 						},
 						{
 							label: 'evmts/tevm-games',

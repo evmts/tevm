@@ -6,6 +6,7 @@ export {
 	AccountLockedError,
 	type AccountLockedErrorParameters,
 	AccountNotFoundError,
+	type AccountNotFoundErrorParameters,
 	BaseError,
 	type BaseErrorParameters,
 	BlobGasLimitExceededError,

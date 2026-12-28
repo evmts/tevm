@@ -8,16 +8,14 @@
 
 > **TevmContract** = \<`TAbi`, `TName`\>(`client`, `params`) => `Promise`\<[`CallResult`](CallResult.md) & `object`\>
 
-Defined in: packages/actions/dist/index.d.ts:60
-
 ABI-aware contract call preserving the function's return type.
 
 ## Type Parameters
 
 | Type Parameter |
 | ------ |
-| `TAbi` *extends* `Abi` |
-| `TName` *extends* `ContractFunctionName`\<`TAbi`\> |
+| <a id="type-parameter-__typetabi"></a> `TAbi` *extends* `Abi` |
+| <a id="type-parameter-__typetname"></a> `TName` *extends* `ContractFunctionName`\<`TAbi`\> |
 
 ## Parameters
 

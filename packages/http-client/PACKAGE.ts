@@ -10,9 +10,6 @@ import { Package as pkg_server } from '../server/PACKAGE.js'
 
 const Shell = scopedShell('packages/http-client')
 
-// Follows the packages/evm/PACKAGE.ts exemplar with one removal: there is no
-// vitest.config.ts, so vitest runs on defaults and declares no coverage
-// thresholds. The exemplar's coverage gate is absent; the coverage run stays.
 const packageJson = S.file('package.json')
 const tsconfig = S.file('tsconfig.json')
 const tsupConfig = S.file('tsup.config.js')
