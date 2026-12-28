@@ -19,7 +19,7 @@ it('audits Lean laws and compares 81 metadata combinations across historical and
 		expect(execFileSync(lean, ['--version'], options)).toMatch(/Lean \(version 4\.35\.0[,)]/)
 		const model = readFileSync(source, 'utf8')
 		const names = [...model.matchAll(/^theorem (\w+)/gm)].map((match) => match[1])
-		expect(names.length).toBeGreaterThanOrEqual(18)
+		expect(names.length).toBeGreaterThanOrEqual(20)
 		const audit = join(output, 'Audit.lean')
 		writeFileSync(audit, [model, ...names.map((name) => `#print axioms ${name}`), ''].join('\n'))
 		const reports = execFileSync(lean, ['-R', output, '-DwarningAsError=true', audit], options).trim().split('\n')
@@ -50,7 +50,7 @@ it('audits Lean laws and compares 81 metadata combinations across historical and
 			(m, k, i) => m + (Object.hasOwn(action, k) ? 2 ** i : 0),
 			0,
 		)
-	for (const [ai, ci, n, expected, bi, fixed, inverted, event] of rows) {
+	for (const [ai, ci, n, expected, bi, fixed, inverted, event, fields] of rows) {
 		expect([ai, ci, n, bi].every((x) => x === 0 || x === 1 || x === 2)).toBe(true)
 		const contract = createContract({
 			humanReadableAbi: ['function probe() view', 'function record()', 'event Change()'] as const,
@@ -61,6 +61,7 @@ it('audits Lean laws and compares 81 metadata combinations across historical and
 		})
 		const args = Array.from({ length: n! }, () => 0n)
 		for (const creator of [contract.read.probe, contract.write.record]) {
+			expect(mask(creator)).toBe(fields)
 			const action = (creator as (...values: bigint[]) => object)(...args)
 			expect(mask(action)).toBe(expected)
 		}

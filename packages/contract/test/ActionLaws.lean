@@ -134,6 +134,19 @@ theorem omitted_runtime_detectable (a creation : Option Nat) (runtime : Nat) :
   rw [event_runtime_preserved, event_runtime_preserved] at h'
   contradiction
 
+-- a809ad26. Model own properties before calling an action. An absent
+-- address must omit both keys, including on creators with runtime code.
+def creatorMask (s : Spec) : Nat :=
+  (if s.address.isSome then 3 else 0) + (if s.code.isSome then 4 else 0)
+
+theorem creator_destination_pair (s : Spec) :
+    creatorMask s % 4 = 3 * present s.address := by
+  rcases s with ⟨_ | a, _ | c⟩ <;> simp [creatorMask, present]
+
+theorem call_preserves_creator_fields (s : Spec) (args : List Nat) :
+    payloadMask s args % 8 = creatorMask s := by
+  rcases s with ⟨_ | a, _ | c⟩ <;> cases args <;> simp [creatorMask, payloadMask, present, argsField]
+
 def main : IO Unit := do
   for ai in List.range 3 do
     for ci in List.range 3 do
@@ -142,7 +155,7 @@ def main : IO Unit := do
         let args := List.replicate n 0
         for bi in List.range 3 do
           let b := values[bi]!
-          IO.println s!"{ai},{ci},{n},{payloadMask s args},{bi},{legacyMask s b args},{invertedReadMask s b args},{eventMask s b}"
+          IO.println s!"{ai},{ci},{n},{payloadMask s args},{bi},{legacyMask s b args},{invertedReadMask s b args},{eventMask s b},{creatorMask s}"
 
 /- 23bb9d3b551b0bf08668f1c3bb4f4a8a782eddf9: classification must partition
    read and write groups, including when overload names coincide. -/
