@@ -25,6 +25,7 @@ const button = () => ({
 	textContent: '',
 	onclick: async () => {},
 	dataset: {},
+	focus: vi.fn(),
 	setAttribute: vi.fn(),
 })
 
@@ -32,6 +33,11 @@ const address = new URL('https://playground.example/')
 const tabs: ReturnType<typeof button>[] = []
 const share = button()
 const copyFile = button()
+const reset = button()
+const dismiss = button()
+const fallback = { hidden: true }
+const manual = { value: '', focus: vi.fn(), select: vi.fn() }
+const copyStatus = { textContent: '' }
 const run = button()
 const status = { textContent: '' }
 const output = { appendChild: vi.fn() }
@@ -50,13 +56,18 @@ beforeEach(async () => {
 		['.tabs', { appendChild: (b: ReturnType<typeof button>) => tabs.push(b), querySelectorAll: () => tabs }],
 		['.btn-share', share],
 		['.btn-copy', copyFile],
+		['.btn-reset', reset],
+		['.btn-dismiss', dismiss],
+		['.copy-fallback', fallback],
+		['.copy-value', manual],
+		['.copy-status', copyStatus],
 		['.btn-run', run],
 		['.run-status', status],
 		['.output', output],
 	])
 	const app = { querySelector: (selector: string) => elements.get(selector) ?? {} }
 	vi.stubGlobal('document', { querySelector: () => app, createElement: button })
-	vi.stubGlobal('window', Object.assign(events, { matchMedia: () => new EventTarget() }))
+	vi.stubGlobal('window', Object.assign(events, { matchMedia: () => new EventTarget(), confirm: vi.fn(() => true) }))
 	vi.stubGlobal('navigator', { clipboard: { writeText: copy } })
 	vi.stubGlobal('location', address)
 	vi.stubGlobal('history', {
@@ -77,6 +88,86 @@ function navigate(hash: string) {
 	address.hash = hash
 	events.dispatchEvent(new Event('hashchange'))
 }
+
+test.each(['', '#e=trace&c=YT0%2BMQ%3D%3D'])('tabs preserve editor state and undo history for %s', async (hash) => {
+	if (hash) navigate(hash)
+	const index = hash ? 2 : 0
+	const editor = editors[0]
+	const original = editor.state.doc.toString()
+	const edited = editor.state.update({ changes: { from: 0, insert: '// edit\n' }, selection: { anchor: 3 } }).state
+	editor.state = edited
+	await tabs[1].onclick()
+	const second = editor.state.update({ changes: { from: 0, insert: '// second\n' } }).state
+	editor.state = second
+	await tabs[index].onclick()
+	expect(editor.state).toBe(edited)
+	expect(editor.state.doc.toString()).toBe(`// edit\n${original}`)
+	expect(address.hash).toContain('&c=')
+	vi.mocked(window.confirm).mockReturnValueOnce(false)
+	await reset.onclick()
+	expect(editor.state).toBe(edited)
+	await reset.onclick()
+	expect(editor.state.doc.toString()).toBe(examples[index].code)
+	expect(address.hash).toBe(`#e=${examples[index].id}`)
+	await tabs[1].onclick()
+	expect(editor.state).toBe(second)
+	await tabs[index].onclick()
+	expect(editor.state.doc.toString()).toBe(examples[index].code)
+})
+
+test('explicit navigation replaces a saved draft even for an empty shared file', async () => {
+	const editor = editors[0]
+	editor.state = editor.state.update({ changes: { from: 0, insert: '// draft\n' } }).state
+	await tabs[1].onclick()
+	navigate(`#e=${examples[0].id}&c=`)
+	expect(editor.state.doc.toString()).toBe('')
+	await tabs[1].onclick()
+	await tabs[0].onclick()
+	expect(editor.state.doc.toString()).toBe('')
+})
+
+test.each(['denied', 'missing'])('offers the complete file and link when clipboard access is %s', async (why) => {
+	if (why === 'missing') vi.stubGlobal('navigator', {})
+	else copy.mockRejectedValueOnce(new Error('denied')).mockRejectedValueOnce(new Error('denied'))
+	const editor = editors[0]
+	editor.state = editor.state.update({ changes: { from: 0, insert: '// edited 🌍\n' } }).state
+	await copyFile.onclick()
+	expect(copyFile.textContent).toBe('Copy file')
+	expect(fallback.hidden).toBe(false)
+	expect(copyStatus.textContent).toContain('file')
+	expect(manual.value).toBe(editor.state.doc.toString())
+	expect(manual.focus).toHaveBeenCalledOnce()
+	expect(manual.select).toHaveBeenCalledOnce()
+	await dismiss.onclick()
+	expect(fallback.hidden).toBe(true)
+	expect(copyFile.focus).toHaveBeenCalledOnce()
+	await share.onclick()
+	expect(share.textContent).toBe('Share')
+	expect(copyStatus.textContent).toContain('link')
+	expect(fallback.hidden).toBe(false)
+	expect(manual.value).toBe(address.href)
+	expect(address.hash).toContain('&c=')
+	expect(manual.select).toHaveBeenCalledTimes(2)
+	vi.stubGlobal('navigator', { clipboard: { writeText: copy } })
+	await share.onclick()
+	expect(fallback.hidden).toBe(true)
+	expect(share.textContent).toBe('Link copied ✓')
+})
+
+test('a late clipboard denial cannot reveal a previous example', async () => {
+	let deny!: () => void
+	copy.mockReturnValueOnce(
+		new Promise((_, reject) => {
+			deny = () => reject(new Error('denied'))
+		}),
+	)
+	const pending = copyFile.onclick()
+	await tabs[1].onclick()
+	deny()
+	await pending
+	expect(fallback.hidden).toBe(true)
+	expect(copyStatus.textContent).toBe('')
+})
 
 test.each(['a=>1', '', 'const s = "héllo 🌍"', '\uFEFF// source'])('share and reopen an edit: %s', async (text) => {
 	const editor = editors[0]
