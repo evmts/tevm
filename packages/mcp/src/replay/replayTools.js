@@ -19,6 +19,7 @@ import { readTextFile } from './readTextFile.js'
 import { renderReplayPage } from './renderReplayPage.js'
 import { resolveReplayPath } from './resolveReplayPath.js'
 import { runReplay } from './runReplay.js'
+import { stopPendingRequests } from './stopPendingRequests.js'
 
 const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000'
 /** MCP clients commonly stop waiting after 60 seconds. */
@@ -121,7 +122,7 @@ export const replayTools = {
 				explain((method, params) => rpc(client, method, /** @type {import('../rpc.js').RpcParams} */ (params)), false),
 			)
 		validateForkUrl(args.url, context.forkPolicy ?? { allowPrivateForkUrls: true })
-		return explain(createRpcRequester(args.url, { signal }), true)
+		return explain(stopPendingRequests(createRpcRequester(args.url, { signal }), reconcile), true)
 	},
 	evm_export_replay: async (
 		/** @type {{replayId: string, path: string, format: 'json' | 'html', overwrite: boolean}} */ args,

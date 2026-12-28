@@ -6,7 +6,7 @@
 
 Give an AI agent a failed Ethereum transaction. It returns the contract that failed, the decoded error and a tested fix, and saves the failure as one file that runs offline.
 
-- **Checked against the chain.** The transaction runs locally, and its status, gas used and event logs are compared with the mined receipt. When they disagree, no cause is given.
+- **Checked against the chain.** The transaction runs locally, and its status, gas used and event logs are compared with the mined receipt. When the status differs, no cause is given. When only gas or logs differ, the cause is labeled as likely.
 - **No account or API key.** It needs an RPC URL. The EVM runs inside the server process.
 - **Reproducible.** An export holds only the state that the transaction reads. Anyone can run it again without a network.
 - **Read-only.** Nothing is signed or sent.
@@ -57,7 +57,7 @@ npx -y @tevm/mcp replay revert.json
 
 | Field                   | Meaning                                                                                                                                                        |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `status`                | `reverted`, `success`, or `inconclusive` when the local run and the receipt disagree                                                                           |
+| `status`                | `reverted`, `success`, or `inconclusive` when the local status and the receipt disagree                                                                        |
 | `receiptMatch.level`    | `exact`: status, gas and logs match. `outcome`: the status matches, gas or logs differ. `diverged`: the status differs. `unverified`: the call was never mined |
 | `cause`                 | The first contract that failed, its function, arguments, decoded error and raw return data                                                                     |
 | `cause.masked`          | A caller replaced the original error, so this is the likely cause                                                                                              |

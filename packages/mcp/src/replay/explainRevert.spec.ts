@@ -2,6 +2,10 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { contracts, startUpstream } from '../__fixtures__/upstream.js'
 import { createSessionManager } from '../createSessionManager.js'
 import { executeTool } from '../executeTool.js'
+import { createRpcRequester } from './createRpcRequester.js'
+import { explainRevert } from './explainRevert.js'
+import { loadTransactionCase } from './loadTransactionCase.js'
+import { stopPendingRequests } from './stopPendingRequests.js'
 
 let chain: Awaited<ReturnType<typeof startUpstream>>
 const sessions = createSessionManager()
@@ -61,6 +65,26 @@ describe('mined transactions', () => {
 		expect(result.receiptMatch).toMatchObject({ level: 'exact', earlierTransactionsReplayed: 1 })
 		expect(result.summary).toContain('available: 0, required: 60')
 		expect(result.offlineReplayVerified).toBe(true)
+	})
+
+	it('keeps the finished answer when the search for earlier transactions takes too long', async () => {
+		await chain.send({ from: chain.other, to: chain.vault, gasPrice: 9_000_000_000n, value: 1n })
+		const hash = await chain.send({ to: chain.router, data: chain.encode('Router', 'silent') })
+		await chain.mine()
+		expect(await chain.receipt(hash)).toMatchObject({ status: '0x0', transactionIndex: '0x1' })
+		chain.state.intercept = async (method, params, run) => {
+			if (method === 'eth_getTransactionReceipt')
+				return { body: { result: { ...((await run()) as object), gasUsed: '0x5208' } } }
+			if (method === 'eth_getBlockByNumber' && params[1] === true) await new Promise((done) => setTimeout(done, 4_000))
+			return undefined
+		}
+		const signal = AbortSignal.timeout(1_500)
+		const started = Date.now()
+		const request = stopPendingRequests(createRpcRequester(chain.url), signal)
+		const { explanation } = await explainRevert(await loadTransactionCase(request, hash), { signal })
+		expect(Date.now() - started).toBeLessThan(3_500)
+		expect(explanation).toMatchObject({ status: 'reverted', receiptMatch: { level: 'outcome' } })
+		expect(explanation.warnings?.join()).toContain('could not all be replayed')
 	})
 
 	it('skips earlier transactions that wrote nothing this one reads', async () => {
