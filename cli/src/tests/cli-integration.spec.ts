@@ -621,7 +621,11 @@ describe('CLI integration', () => {
 		[['get-storage-at', '--slot', '0x0'], '--address', zeroAddress],
 		[['get-storage-at', '--address', testAddress], '--slot', zeroHash],
 		[['get-transaction'], '--hash', zeroHash],
-		[['action', 'send-raw-transaction'], '--serialized-transaction', '0x02f85001820311'],
+		[
+			['action', 'send-raw-transaction'],
+			'--serialized-transaction',
+			'0x02f850018203118080825208808080c080a04012522854168b27e5dc3d5839bab5e6b39e1a0ffd343901ce1622e3d64b48f1a04e00902ae0502c4728cbf12156290df99c3ed7de85b1dbfe20b5c36931733a33',
+		],
 		[['get-ens-address'], '--name', 'vitalik.eth'],
 		[['get-ens-name'], '--address', '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045'],
 		[['get-ens-text', '--key', 'avatar'], '--name', 'vitalik.eth'],
@@ -654,7 +658,7 @@ describe('CLI integration', () => {
 					ok: false,
 					error: { message: `Missing required option ${missing}` },
 				})
-				expect(runCliProcess(args, packageDirectory, scratch).stdout).toContain(placeholder)
+				expect(runCliProcess(args, packageDirectory, scratch).stdout).toContain(JSON.stringify(placeholder))
 			} finally {
 				vi.unstubAllEnvs()
 				rmSync(scratch, { recursive: true, force: true })

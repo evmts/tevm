@@ -10,7 +10,8 @@ export const description =
 	'Simulate a bundle of calls without committing state\nExample: tevm action simulate-calls --calls ./calls.json --rpc https://mainnet.optimism.io --run --json'
 
 const optionDescriptions = {
-	account: 'Account to simulate calls from (env: TEVM_ACCOUNT)',
+	account:
+		'Account to simulate calls from, 0x5a0b54d5dc17e482fe8b0bdca5320161b95fb929 when omitted (env: TEVM_ACCOUNT)',
 	blockNumber: 'Block number to simulate at (env: TEVM_BLOCK_NUMBER)',
 	blockTag: 'Block tag (latest, pending, etc.) to simulate at (env: TEVM_BLOCK_TAG)',
 	calls: 'Calls as inline JSON or a JSON file path (env: TEVM_CALLS)',

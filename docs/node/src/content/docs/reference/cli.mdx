@@ -63,10 +63,10 @@ A direct run (`--run` or `--json`) fails when a required option is missing, for 
 | `tevm contract` | Call an ABI-encoded contract function with typed arguments. |
 | `tevm read-contract` | Execute a read-only (`view` / `pure`) contract call. |
 | `tevm deploy` | Deploy creation bytecode (with optional ABI and constructor arguments). |
-| `tevm multicall` | Batch multiple read-only contract calls in one request. |
+| `tevm multicall` | Batch multiple read-only contract calls in one request (requires `--contracts`). |
 | `tevm compile` | Compile Solidity source files into ABI and bytecode. |
-| `tevm action send-raw-transaction` | Broadcast a signed RLP-encoded transaction (`eth_sendRawTransaction`). |
-| `tevm action simulate-calls` | Simulate a sequence of calls against current state (requires `--calls`). |
+| `tevm action send-raw-transaction` | Broadcast a signed RLP-encoded transaction (`eth_sendRawTransaction`, requires `--serialized-transaction`). |
+| `tevm action simulate-calls` | Simulate a sequence of calls against current state (requires `--calls`). Pass `--account` to choose the sender. |
 | `tevm action create-access-list` | Generate an EIP-2930 access list (`eth_createAccessList`, requires `--to`). |
 
 ## Account & state cheatcodes

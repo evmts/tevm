@@ -113,7 +113,9 @@ describe('CLI command Zod schemas and parameter builders', () => {
 			expect(() => buildEstimateGasParams({ ...direct, data: '0x00' })).toThrow('Missing required option --to')
 			expect(() => buildCreateAccessListParams({ ...direct, data: '0x00' })).toThrow('Missing required option --to')
 			expect(() => buildSimulateCallsParams({ ...direct, account: address })).toThrow('Missing required option --calls')
+			expect(() => buildMulticallParams(direct)).toThrow('Missing required option --contracts')
 
+			expect(buildMulticallParams({ ...direct, contracts: '[]' })).toEqual({ contracts: [] })
 			expect(buildEstimateGasParams({ ...direct, to: address })).toMatchObject({ to: address, data: '0x' })
 			expect(buildCreateAccessListParams({ ...direct, to: address })).toEqual({ to: address })
 			expect(buildSimulateCallsParams({ ...direct, calls: `[{"to":"${address}"}]` })['calls']).toEqual([
@@ -124,7 +126,12 @@ describe('CLI command Zod schemas and parameter builders', () => {
 
 	it('still fills the interactive editor with placeholders', () => {
 		expect(buildEstimateGasParams({})['to']).toBe('0x0000000000000000000000000000000000000000')
-		expect(buildCreateAccessListParams({})['to']).toBe('0x70997970c51812dc3a010c7d01b50e0d17dc79c8')
+		expect(buildCreateAccessListParams({})).toEqual({
+			account: '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266',
+			data: '0xdeadbeef',
+			to: '0x70997970c51812dc3a010c7d01b50e0d17dc79c8',
+		})
+		expect(buildMulticallParams({})).toEqual({ contracts: [] })
 		expect(buildSimulateCallsParams({})['calls']).toHaveLength(2)
 		expect(buildSendRawTransactionParams({}).serializedTransaction).toMatch(/^0x02/)
 	})

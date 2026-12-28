@@ -17,3 +17,16 @@ export function directInput(options: CliActionOptions, key: string, placeholder:
 	if (!shouldRunDirectly(options)) return placeholder
 	throw new Error(`Missing required option --${key.replace(/([A-Z])/g, '-$1').toLowerCase()}`)
 }
+
+/**
+ * Read an input that a direct run may omit. Only the interactive editor starts from `placeholder`.
+ *
+ * @example
+ * ```ts
+ * optionalInput({ json: true }, 'data', '0xdeadbeef')
+ * // undefined
+ * ```
+ */
+export function optionalInput(options: CliActionOptions, key: string, placeholder: unknown): unknown {
+	return options[key] || (shouldRunDirectly(options) ? undefined : placeholder)
+}

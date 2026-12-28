@@ -4,6 +4,7 @@ import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
 import type { CliActionOptions } from '../utils/action-types.js'
 import { FALLBACK_ERC20_ABI, loadCliJsonArray, parseOptionalBigInt } from '../utils/cli-parsers.js'
+import { directInput } from '../utils/direct-input.js'
 import { boolOpt, createBlockOptions, createCommonOptions, strOpt } from '../utils/options.js'
 
 export const description =
@@ -34,7 +35,6 @@ type Props = {
 }
 
 const defaultValues: CliActionOptions = {
-	contracts: '[]',
 	allowFailure: false,
 	blockTag: 'latest',
 	rpc: 'http://localhost:8545',
@@ -42,8 +42,7 @@ const defaultValues: CliActionOptions = {
 
 /** Build validated `multicall` parameters from CLI options. */
 export function buildMulticallParams(enhancedOptions: CliActionOptions): Record<string, unknown> {
-	const contractsInput = enhancedOptions['contracts'] ?? defaultValues['contracts']
-	const contracts = loadCliJsonArray(contractsInput, 'Contracts').map((contract) =>
+	const contracts = loadCliJsonArray(directInput(enhancedOptions, 'contracts', '[]'), 'Contracts').map((contract) =>
 		contract['abi'] ? contract : { ...contract, abi: FALLBACK_ERC20_ABI },
 	)
 	const params: Record<string, unknown> = { contracts }
