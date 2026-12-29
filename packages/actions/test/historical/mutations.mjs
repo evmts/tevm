@@ -39,6 +39,16 @@ function run(mutant) {
 	return result
 }
 
+for (const name of ['constructor', 'toString', 'unknown']) {
+	const result = spawnSync(process.execPath, ['--import', hook, '--eval', ''], {
+		env: { ...process.env, TEVM_ACTIONS_MUTANT: name },
+		encoding: 'utf8',
+		timeout: 10000,
+	})
+	assert.equal(result.status, 1, `unexpected mutant accepted: ${name}`)
+	assert.match(result.stderr, /Error: Select a known TEVM_ACTIONS_MUTANT/)
+}
+
 const baseline = run('')
 assert.equal(baseline.status, 0, baseline.stdout + baseline.stderr)
 for (const [mutant, expected] of Object.entries(controls)) {

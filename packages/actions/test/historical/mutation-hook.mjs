@@ -32,8 +32,9 @@ const mutations = {
 	gas: ['tevmSimulate.js', 'total + call.gasUsed', 'total + 0n'],
 	awaitTrace: ['traceSimulateCall.js', 'await Promise.all([', 'Promise.all(['],
 }
-const selected = mutations[process.env.TEVM_ACTIONS_MUTANT]
-if (!selected) throw Error('Select a known TEVM_ACTIONS_MUTANT')
+const name = process.env.TEVM_ACTIONS_MUTANT
+if (!Object.hasOwn(mutations, name)) throw Error('Select a known TEVM_ACTIONS_MUTANT')
+const selected = mutations[name]
 registerHooks({
 	load(url, context, next) {
 		if (!url.endsWith(`/packages/actions/src/${selected[0]}`)) return next(url, context)
