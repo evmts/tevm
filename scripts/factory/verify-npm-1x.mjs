@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { verifyVersions, versions } from './consumer-versions.mjs'
-import { compatibilityManifest, sources, useLegacyChains } from './npm-1x.mjs'
+import { compatibilityManifest, repairFacadeTypes, sources, useLegacyChains } from './npm-1x.mjs'
 
 const output = process.argv[2]
 assert.ok(output, 'Usage: node scripts/factory/verify-npm-1x.mjs <new-output-directory>')
@@ -56,6 +56,11 @@ async function prepare(name, source) {
 		for (const entry of ['index.js', 'index.cjs']) {
 			const path = join(dir, 'package/dist', entry)
 			writeFileSync(path, useLegacyChains(readFileSync(path, 'utf8')))
+		}
+	} else {
+		for (const entry of ['index.d.ts', 'index.d.cts']) {
+			const path = join(dir, 'package', entry)
+			writeFileSync(path, repairFacadeTypes(readFileSync(path, 'utf8')))
 		}
 	}
 	const archive = execFileSync('npm', ['pack', '--ignore-scripts', '--silent', '--pack-destination', dir], {
@@ -152,17 +157,7 @@ async function verify(url, artifacts, latestViem, upgrade) {
 			}
 		}
 		if (command[0] === 'install') {
-			await run(
-				'tsc',
-				'--noEmit',
-				'--module',
-				'NodeNext',
-				'--target',
-				'ES2022',
-				'--strict',
-				'--skipLibCheck',
-				'consumer.mts',
-			)
+			await run('tsc', '--noEmit', '--module', 'NodeNext', '--target', 'ES2022', '--strict', 'consumer.mts')
 			console.log('Consumer typecheck passed')
 		}
 		await run(process.execPath, '-e', "require('tevm'); require('tevm/common')")

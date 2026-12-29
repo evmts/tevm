@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { candidateRegistry } from './candidate-registry.mjs'
 import { knownDiagnostics, verifyVersions, versions } from './consumer-versions.mjs'
 import { checkDeployoor, deployoorFailure, deployoorManifest } from './deployoor-consumer.mjs'
-import { compatibilityManifest, useLegacyChains } from './npm-1x.mjs'
+import { compatibilityManifest, repairFacadeTypes, useLegacyChains } from './npm-1x.mjs'
 
 function fixture(t) {
 	const dir = mkdtempSync(join(tmpdir(), 'registry-test-'))
@@ -290,11 +290,13 @@ test('the 1.x facade selects matching siblings and preserves the application vie
 	assert.equal(pkg.dependencies['@tevm/memory-client'], '1.0.0-next.148')
 	assert.equal(pkg.dependencies['@tevm/common'], pkg.version)
 	assert.equal(pkg.dependencies['@tevm/effect'], '1.0.0-next.148')
-	assert.equal(pkg.dependencies['@ethereumjs/evm'], '10.1.3')
+	assert.equal(pkg.peerDependencies['@ethereumjs/evm'], '10.1.3')
+	assert.equal(pkg.dependencies['@ethereumjs/evm'], undefined)
 	assert.equal(pkg.dependencies['@ethereumjs/vm'], '10.1.3')
+	assert.equal(pkg.dependencies['@types/debug'], '4.1.13')
 	assert.equal(pkg.dependencies.glob, '^11.0.3')
 	assert.equal(pkg.dependencies.viem, undefined)
-	assert.deepEqual(pkg.peerDependencies, base.peerDependencies)
+	assert.equal(pkg.peerDependencies.viem, base.peerDependencies.viem)
 	assert.throws(() => compatibilityManifest({ ...base, version: '2.0.0' }))
 	assert.throws(() => compatibilityManifest({ ...base, dependencies: { '@tevm/actions': '^1.0.0-rc.153' } }))
 })
@@ -327,4 +329,15 @@ test('the registry job sets up Node before installing pnpm without probing its c
 	const workflow = readFileSync(new URL('../../.github/workflows/registry-consumers.yml', import.meta.url), 'utf8')
 	const setup = workflow.split('uses: actions/setup-node@')[1]?.split('\n      - ')[0]
 	assert.match(setup, /package-manager-cache: "?false"?/)
+})
+
+test('the 1.x facade exposes the JSON-RPC types from actions and omits nonexistent exports', () => {
+	const before = `export { ScriptParams, ScriptResult, TevmScriptError, CallParams } from '@tevm/actions';
+export { TevmJsonRpcRequest } from '@tevm/procedures';
+export { CreateScript, DeployArgs, Contract } from '@tevm/contract';`
+	const after = `export { CallParams } from '@tevm/actions';
+export { TevmJsonRpcRequest } from '@tevm/actions';
+export { Contract } from '@tevm/contract';`
+	assert.equal(repairFacadeTypes(before), after)
+	assert.throws(() => repairFacadeTypes(after))
 })

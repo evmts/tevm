@@ -21,6 +21,7 @@ const example = readme.match(/<!-- registry-example -->\s*```js\n([\s\S]*?)\n```
 if (!example) throw new Error('Missing registry example in README.md')
 // The workspace 2.x client renamed the 1.x manual mining option.
 const candidateExample = example.replace("miningConfig: { type: 'manual' }", 'mining: { auto: false }')
+assert.notEqual(candidateExample, example, 'Missing 1.x manual mining option in README.md')
 const cutoff = '2025-10-07T00:00:00Z'
 const tevm = '1.0.0-next.149'
 const viem = '2.37.13'

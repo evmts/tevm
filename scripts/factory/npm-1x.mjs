@@ -29,8 +29,12 @@ export function compatibilityManifest(source) {
 		// Config also pulls in effect via a prerelease range.
 		deps['@tevm/effect'] = '1.0.0-next.148'
 		// The 1.x VM imports EOFContainer, removed in EthereumJS 10.2.
-		deps['@ethereumjs/evm'] = '10.1.3'
+		// npm installs this peer alongside tevm. A regular dependency can be
+		// nested on upgrade, leaving hoisted packages on the incompatible EVM.
+		pkg.peerDependencies['@ethereumjs/evm'] = '10.1.3'
 		deps['@ethereumjs/vm'] = '10.1.3'
+		// Public EthereumJS declarations refer to the debug namespace.
+		deps['@types/debug'] = '4.1.13'
 	} else {
 		// The generated chain presets import removed chains including ekta.
 		// Alias only the runtime catalog. Declarations must see the app's
@@ -46,4 +50,20 @@ export function useLegacyChains(entry) {
 	const specifier = "'viem/chains'"
 	assert.equal(entry.split(specifier).length, 2, 'Expected exactly one viem/chains import')
 	return entry.replace(specifier, "'viem-legacy-chains/chains'")
+}
+
+// The next.149 declarations still point to the old procedures package.
+// The selected actions and contract versions no longer export the script types.
+export function repairFacadeTypes(entry) {
+	let result = entry
+	for (const [before, after] of [
+		["from '@tevm/procedures'", "from '@tevm/actions'"],
+		['ScriptParams, ScriptResult, ', ''],
+		['TevmScriptError, ', ''],
+		['CreateScript, DeployArgs, ', ''],
+	]) {
+		assert.equal(result.split(before).length, 2, `Expected exactly one ${before}`)
+		result = result.replace(before, after)
+	}
+	return result
 }

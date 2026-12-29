@@ -80,7 +80,7 @@ try {
 }
 ```
 
-The same example runs against the 2.0 candidate in isolation. Only 2.0 needs `tevmClose`. [Run the consumer checks](docs/registry-consumers.md) to see the resolved versions for each manager.
+To run this example against the isolated 2.0 candidate, use `createMemoryClient({ mining: { auto: false } })` for manual mining. The `tevmClose` call releases the 2.0 engine. [Run the consumer checks](docs/registry-consumers.md) to see the resolved versions for each manager.
 
 ## Install
 
