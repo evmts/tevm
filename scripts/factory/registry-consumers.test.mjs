@@ -250,6 +250,11 @@ test('MCP setup examples start the local CLI after the native setup', () => {
 		assert.ok(setup >= 0 && setup < text.indexOf('pnpm --filter @tevm/mcp build'), page)
 		assert.ok(text.includes(entry), page)
 		assert.doesNotMatch(text, /npx\s+(?:-y\s+)?@tevm\/mcp|['"]-y['"],\s*['"]@tevm\/mcp/, page)
+		if (page.endsWith('.md')) {
+			for (const client of ['claude', 'codex']) {
+				assert.ok(text.includes(`${client} mcp add tevm -- node "/absolute/path/to/tevm${entry}"`), page)
+			}
+		}
 		if (page.endsWith('SKILL.md')) continue
 		assert.match(text, /command = "node"\nargs = \["\/[^"]+\/packages\/mcp\/dist\/cli\.js"\]/, page)
 		let count = 0

@@ -24,8 +24,8 @@ The server uses standard input and output. Standard output is reserved for MCP m
 
 | Agent | Command or file |
 | --- | --- |
-| Claude Code | `claude mcp add tevm -- node /absolute/path/to/tevm/packages/mcp/dist/cli.js` |
-| Codex       | `codex mcp add tevm -- node /absolute/path/to/tevm/packages/mcp/dist/cli.js` |
+| Claude Code | `claude mcp add tevm -- node "/absolute/path/to/tevm/packages/mcp/dist/cli.js"` |
+| Codex       | `codex mcp add tevm -- node "/absolute/path/to/tevm/packages/mcp/dist/cli.js"` |
 | Cursor      | `.cursor/mcp.json`: `{"mcpServers":{"tevm":{"command":"node","args":["/absolute/path/to/tevm/packages/mcp/dist/cli.js"]}}}` |
 | Antigravity | `~/.gemini/antigravity/mcp_config.json`: `{"mcpServers":{"tevm":{"command":"node","args":["/absolute/path/to/tevm/packages/mcp/dist/cli.js"]}}}` |
 

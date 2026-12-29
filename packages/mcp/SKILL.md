@@ -25,8 +25,8 @@ Use the absolute path printed by the second command in place of
 
 | Agent | Setup |
 | --- | --- |
-| Claude Code | `claude mcp add tevm -- node /absolute/path/to/tevm/packages/mcp/dist/cli.js`, then copy this file to `.claude/skills/tevm-evm/SKILL.md` |
-| Codex       | `codex mcp add tevm -- node /absolute/path/to/tevm/packages/mcp/dist/cli.js`, then reference this file from `AGENTS.md` |
+| Claude Code | `claude mcp add tevm -- node "/absolute/path/to/tevm/packages/mcp/dist/cli.js"`, then copy this file to `.claude/skills/tevm-evm/SKILL.md` |
+| Codex       | `codex mcp add tevm -- node "/absolute/path/to/tevm/packages/mcp/dist/cli.js"`, then reference this file from `AGENTS.md` |
 | Cursor      | Add `{"mcpServers":{"tevm":{"command":"node","args":["/absolute/path/to/tevm/packages/mcp/dist/cli.js"]}}}` to `.cursor/mcp.json`; add this file as a project rule |
 | Antigravity | Add the same `mcpServers` block to `~/.gemini/antigravity/mcp_config.json`; add this file to the workspace skills |
 
