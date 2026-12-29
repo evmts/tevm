@@ -1,0 +1,121 @@
+{
+	"baseline": "cc555cf5545def56f7663b50469b9c18cca4194c",
+	"families": [
+		{
+			"revision": "e85a6fef1e02042f592dc87f82e5ecdd633b0a9f",
+			"scope": "HTTP body deadline and IPC half-close lifecycle",
+			"tests": ["historicalLifecycle.test.mjs", "historicalSubscriptions.test.mjs"],
+			"layers": [
+				"local socket integration",
+				"generated UTF8 partitions",
+				"bounded queue stress",
+				"real IPC live subscription lifecycle with controlled filters"
+			],
+			"theorems": ["execution_ignores_read_timeout", "drain_append", "drain_preserves_order", "drain_pending"],
+			"gaps": ["native engine e2e", "framework deployments", "universal JS-model equivalence"]
+		},
+		{
+			"revision": "3679aa5f06b979b7f0627a6297fb72d05c2628cd",
+			"scope": "raw NUL rejects before C-string boundary",
+			"tests": [
+				"../../node/test/historicalProtocol.test.mjs",
+				"historicalWireGuard.test.mjs",
+				"historicalFormal.test.mjs",
+				"../../node/test/historicalPerformance.test.mjs"
+			],
+			"layers": [
+				"unit",
+				"generated all-position insertions",
+				"HTTP guard integration",
+				"bounded scanning stress",
+				"Lean differential vectors"
+			],
+			"theorems": ["nul_blocks", "safe_append"],
+			"gaps": ["native addon on wire", "universal JS-model equivalence"]
+		},
+		{
+			"revision": "4e6cfd32060ce765cb6655e667a0a4d9f47efc61",
+			"scope": "missing invalid request responses and untouched native wire",
+			"tests": [
+				"../../node/test/historicalProtocol.test.mjs",
+				"historicalFormal.test.mjs",
+				"../../node/test/historicalPerformance.test.mjs"
+			],
+			"layers": ["unit", "generated partial-batch fill", "bounded repair stress", "Lean differential vectors"],
+			"theorems": ["repair_complete", "repair_idempotent"],
+			"gaps": ["real addon notification semantics", "universal JS-model equivalence"]
+		},
+		{
+			"revision": "76e628e94f499ad33739d4d04a61b80cf5c03d54",
+			"scope": "native file error identity plus actual engine queued block observation with injected backend",
+			"tests": ["../../node/test/historicalProtocol.test.mjs", "historicalMemoryClient.test.mjs"],
+			"layers": [
+				"unit",
+				"generated startup error matrix",
+				"actual engine queue and event integration",
+				"128 poller gap/retry/rollback cases"
+			],
+			"theorems": ["initial_failure_survives", "ordinary_failure_no_replay"],
+			"gaps": [
+				"real addon filesystem failures",
+				"native interval mining and background threads",
+				"universal JS-model equivalence"
+			]
+		},
+		{
+			"revision": "8dd2f41f1ac9fa0c70cdd91d7bd4a6616367f909",
+			"scope": "actual memory-client sticky sync failure and supplied transport metadata; injected backend boundary",
+			"tests": ["../../node/test/historicalLightSync.test.mjs", "historicalMemoryClient.test.mjs"],
+			"layers": [
+				"dependency-boundary unit",
+				"non-Error cleanup outcome matrix",
+				"real viem/client/engine integration with injected backend",
+				"128 metadata/no-replay cases"
+			],
+			"theorems": ["initial_failure_survives", "sync_error_remains_observable", "explicit_close_dominates"],
+			"gaps": ["real WASM consensus sync", "default native addon execution", "universal JS-model equivalence"]
+		},
+		{
+			"revision": "cc24672a0becdf8c555a83ed8e71ebb61e4fd02f",
+			"scope": "related batch ordering invariant in current host architecture; older implementation not replayed",
+			"tests": ["historicalConnection.test.mjs"],
+			"layers": ["unit with controlled engine boundary", "generated mixed batch sequences"],
+			"theorems": ["drain_append", "drain_preserves_order"],
+			"gaps": [
+				"native mixed batch e2e",
+				"proof of host subscription batch implementation",
+				"older implementation replay"
+			]
+		}
+	],
+	"precision": {
+		"historicalAttribution": "reproduced on cc555cf5 during historical replay",
+		"tests": [
+			"historicalPrecision.test.mjs",
+			"historicalPrecision.generated.test.mjs",
+			"historicalPrecision.formal.test.mjs",
+			"historicalSubscriptions.test.mjs"
+		],
+		"model": "formal/Precision.lean",
+		"scope": "numeric native tokens only; host behavior unchanged; controlled backend socket integration",
+		"gaps": ["universal parser and JavaScript refinement", "native EVM execution", "statistical performance baseline"],
+		"theorems": [
+			"native_keeps_source",
+			"host_unchanged",
+			"aggregate_append",
+			"duplicate_replies_retained",
+			"positional_chunks",
+			"zero_retries_one_attempt",
+			"disabled_cache_reads_current",
+			"replay_bounded",
+			"missing_does_not_advance",
+			"closed_filter_retired"
+		]
+	},
+	"observation": {
+		"revision": "76e628e94f499ad33739d4d04a61b80cf5c03d54",
+		"model": "formal/Precision.lean",
+		"tests": ["historicalMemoryClient.test.mjs", "historicalPrecision.formal.test.mjs"],
+		"scope": "256 queued engine mutations; 128 missing-block and rollback cases; 129 Lean replay-count decisions; no native execution"
+	}
+}

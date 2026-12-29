@@ -30,9 +30,11 @@ const DISK_CONFIG_KEYS = /** @type {const} */ ([
 /**
  * Create the native backend through the addon's ESM entry during initialization.
  * @param {import('./resolveEngineOptions.js').ResolvedEngineOptions} resolved
+ * @param {import('./ZevmEngine.js').ZevmEngineOptions['nativeDispatch']} dispatch
  * @returns {Promise<import('./ZevmEngine.js').ZevmBackend>}
  */
-const initNativeBackend = async (resolved) => createNativeBackend(await importNativeNode(), resolved.nativeConfig)
+const initNativeBackend = async (resolved, dispatch) =>
+	createNativeBackend(await importNativeNode(), resolved.nativeConfig, dispatch)
 
 /**
  * Choose the backend for an engine. Exactly one of `backend` (ready now) and `initBackend`
@@ -53,6 +55,17 @@ const initNativeBackend = async (resolved) => createNativeBackend(await importNa
  * const { backend, initBackend } = selectEngineBackend({}, resolveEngineOptions({}))
  */
 export const selectEngineBackend = (options, resolved) => {
+	const { nativeDispatch } = options
+	if (nativeDispatch !== undefined && nativeDispatch !== 'async' && nativeDispatch !== 'sync')
+		throw new TypeError("nativeDispatch must be 'async' or 'sync'")
+	if (
+		nativeDispatch === 'sync' &&
+		(options.backend !== undefined ||
+			(options.wasm !== undefined && options.wasm !== false) ||
+			resolved.wasmOptions.fork !== undefined ||
+			DISK_CONFIG_KEYS.some((key) => key in resolved.nativeConfig))
+	)
+		throw new TypeError("nativeDispatch: 'sync' requires a local in-memory native engine")
 	if (options.backend !== undefined) {
 		if (typeof options.backend?.rpc !== 'function' || typeof options.backend?.close !== 'function')
 			throw new TypeError('backend must implement rpc(json) and close()')
@@ -69,13 +82,13 @@ export const selectEngineBackend = (options, resolved) => {
 		} catch (error) {
 			const code = /** @type {{code?: unknown}} */ (error)?.code
 			if (code === 'ERR_REQUIRE_ESM' || code === 'ERR_REQUIRE_ASYNC_MODULE')
-				return { initBackend: () => initNativeBackend(resolved) }
+				return { initBackend: () => initNativeBackend(resolved, nativeDispatch) }
 			throw error
 		}
-		return { backend: createNativeBackend(NativeNode, resolved.nativeConfig) }
+		return { backend: createNativeBackend(NativeNode, resolved.nativeConfig, nativeDispatch) }
 	}
-	if (isServerRuntime()) return { initBackend: () => initNativeBackend(resolved) }
-	if (options.wasm === false) throw new Error(NATIVE_UNAVAILABLE)
+	if (isServerRuntime()) return { initBackend: () => initNativeBackend(resolved, nativeDispatch) }
+	if (options.wasm === false || nativeDispatch === 'sync') throw new Error(NATIVE_UNAVAILABLE)
 	// The WASM reactor keeps state in memory. Falling back to it would drop the disk options silently.
 	if (DISK_CONFIG_KEYS.some((key) => key in resolved.nativeConfig))
 		throw new TypeError('full-client disk storage options require the native backend, which this runtime cannot load')
