@@ -12,6 +12,8 @@ const Shell = scopedShell('packages/mcp')
 // live network, so the fork test is split out of test the way
 // packages/state/PACKAGE.ts does it.
 const packageJson = S.file('package.json')
+// Biome checks this page, TypeDoc copies it and npm includes it in the tarball.
+const readme = S.file('README.md')
 const tsconfig = S.file('tsconfig.json')
 const tsupConfig = S.file('tsup.config.js')
 const typedocConfig = S.file('typedoc.json')
@@ -101,7 +103,7 @@ const testCoverage = Shell.Test({
 // generate:docs.
 const docs = Shell.Build({
 	bin: S.NodeModule.Bin('typedoc'),
-	data: [srcs, deps, typedocConfig, packageJson],
+	data: [srcs, deps, typedocConfig, packageJson, readme],
 	outDirs: ['docs'],
 })
 
@@ -109,7 +111,7 @@ const docs = Shell.Build({
 const lint = Shell.Test({
 	bin: S.NodeModule.Bin('@biomejs/biome'),
 	args: ['check', '.', '--verbose'],
-	data: [srcs, tests, biomeConfig, rootBiomeConfig],
+	data: [srcs, tests, biomeConfig, rootBiomeConfig, readme],
 })
 
 // lint. Applies lint fixes and formatting in one pass, so it also covers the
@@ -117,13 +119,13 @@ const lint = Shell.Test({
 const format = Shell.Diff({
 	bin: S.NodeModule.Bin('@biomejs/biome'),
 	args: ['check', '.', '--write', '--unsafe'],
-	data: [srcs, tests, biomeConfig, rootBiomeConfig],
+	data: [srcs, tests, biomeConfig, rootBiomeConfig, readme],
 	changes: ['**'],
 })
 
 const pack = S.Npm.Pack({
 	manifest: packageJson,
-	data: [build, types, declarations, srcs],
+	data: [build, types, declarations, srcs, readme],
 })
 
 const packageLint = Shell.Test({

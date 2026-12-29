@@ -107,11 +107,13 @@ describe('selectEngineBackend outside server runtimes', () => {
 			{ datadir: '/tmp/tevm-data' },
 			{ storageEngine: 'flat_lsm' as const },
 			{ cacheMb: 64 },
+			{ historyRetention: 0 },
+			{ allowEngineMethods: false },
 			{ era1Dir: '/tmp/era1' },
 			{ genesisAllocPath: '/tmp/alloc.json' },
 		]) {
 			expect(() => select(options)).toThrow(
-				'full-client disk storage options require the native backend, which this runtime cannot load',
+				new TypeError('full-client disk storage options require the native backend, which this runtime cannot load'),
 			)
 		}
 		expect(control.wasmCalls).toEqual([])
@@ -163,8 +165,15 @@ describe('native dispatch', () => {
 		{ wasm: new Uint8Array([0]) },
 		{ fork: { url: 'http://localhost' } },
 		{ datadir: 'data' },
+		{ storageEngine: 'legacy_disk' as const },
 		{ cacheMb: 32 },
+		{ historyRetention: 0 },
+		{ era1Dir: 'archives' },
+		{ genesisAllocPath: 'genesis.json' },
+		{ allowEngineMethods: false },
 	])('prevents blocking dispatch with %j', (options) => {
-		expect(() => select({ ...options, nativeDispatch: 'sync' })).toThrow(/nativeDispatch/)
+		expect(() => select({ ...options, nativeDispatch: 'sync' })).toThrow(
+			new TypeError("nativeDispatch: 'sync' requires a local in-memory native engine"),
+		)
 	})
 })

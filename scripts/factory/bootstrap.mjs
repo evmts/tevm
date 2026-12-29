@@ -66,8 +66,9 @@ try {
 if (install) command('mise', ['install'], { stdio: 'inherit', env: { ...process.env, MISE_YES: '1' } })
 
 if (install) {
-	// postinstall builds vendor/flows, so the CLI is runnable after this.
-	command('pnpm', ['install', '--frozen-lockfile'], { cwd: repositoryRoot, stdio: 'inherit' })
+	// postinstall builds vendor/flows and the native addon, so the CLI is runnable after this.
+	// The addon build runs the pinned zig, which a first `mise install` does not put on this PATH.
+	command('mise', ['exec', '--', 'pnpm', 'install', '--frozen-lockfile'], { cwd: repositoryRoot, stdio: 'inherit' })
 	const flowsRoot = await realpath(resolve(repositoryRoot, policy.toolchain.flows.localPath))
 	const expectedCliRoot = resolve(flowsRoot, 'packages/build-cli')
 	const resolveGlobalCli = async () => {

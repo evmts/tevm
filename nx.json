@@ -7,7 +7,7 @@
 			"cache": true
 		},
 		"lint:package": {
-			"inputs": ["default"],
+			"inputs": ["default", "{projectRoot}/base/package.json"],
 			"dependsOn": ["build:dist", "build:types", "^build:dist", "^build:types"],
 			"cache": true
 		},

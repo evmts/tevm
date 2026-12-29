@@ -8,7 +8,7 @@ import { summarize } from '../stats.mjs'
 import { capture, instrument, summarizeProfiles } from './profile.mjs'
 import { replay } from './replay.mjs'
 
-const { BENCH, CANDIDATE, WORKERS, RUNS, LEGACY, PROFILE } = process.env
+const { BENCH, CANDIDATE, WORKERS, RUNS, LEGACY, PROFILE, REPLAY_ONLY } = process.env
 const read = (file) => readFileSync(file, 'utf8')
 const hash = (s) => createHash('sha256').update(s).digest('hex')
 const emit = (type, item) => console.log(type, JSON.stringify(item))
@@ -179,11 +179,15 @@ function compare(mode, keys) {
 		})
 	}
 }
-if (files.legacy) compare('shared', ['edr', 'legacy'])
-if (process.env.EVM_ONLY !== '1') compare('full', ['edr', 'candidate'])
-compare('evm', ['edr', 'candidate'])
+if (REPLAY_ONLY !== '1') {
+	if (files.legacy) compare('shared', ['edr', 'legacy'])
+	if (process.env.EVM_ONLY !== '1') compare('full', ['edr', 'candidate'])
+	compare('evm', ['edr', 'candidate'])
+}
 if (PROFILE === '1') {
 	for (const key of Object.keys(files)) run(key, key === 'legacy' ? 'shared' : 'evm', -1, true)
+}
+if (PROFILE === '1' || REPLAY_ONLY === '1') {
 	run('edr', 'evm', -2)
 	await replay({
 		source: files.edr,

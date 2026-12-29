@@ -73,6 +73,28 @@ describe('resolveEngineOptions', () => {
 		})
 	})
 
+	it('preserves explicit zero and false while omitting unset native fields', () => {
+		const options = { historyRetention: 0, allowEngineMethods: false }
+		const resolved = resolveEngineOptions({ ...options, wasm: false })
+		expect(resolved.nativeConfig).toStrictEqual({ history_retention: 0, allow_engine_methods: false })
+		expect(resolved.wasmOptions).toStrictEqual({})
+		expect(resolveEngineOptions({ wasm: true }).nativeConfig).toStrictEqual({})
+	})
+
+	it.each([
+		{ datadir: '/tmp/data' },
+		{ storageEngine: 'legacy_disk' as const },
+		{ cacheMb: 16 },
+		{ historyRetention: 0 },
+		{ era1Dir: '/tmp/era1' },
+		{ genesisAllocPath: '/tmp/alloc.json' },
+		{ allowEngineMethods: false },
+	])('rejects %j with explicit WASM', (options) => {
+		expect(() => resolveEngineOptions({ ...options, wasm: new Uint8Array([0]) })).toThrow(
+			new TypeError('full-client disk storage options require the native backend and cannot be used with wasm'),
+		)
+	})
+
 	it.each([
 		[{ chainId: -1 }, 'chainId must be an unsigned safe integer'],
 		[{ chainId: 1, common: { id: 2 } }, 'conflicts with common.id'],

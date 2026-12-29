@@ -187,14 +187,14 @@ export function parseCliJsonRecord(value: unknown, fieldName: string): Record<st
 	if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
 		throw new Error(`${fieldName} must be a JSON object`)
 	}
-	const record: Record<string, string> = {}
-	for (const [key, entry] of Object.entries(parsed)) {
+	const entries = Object.entries(parsed)
+	for (const [key, entry] of entries) {
 		if (typeof entry !== 'string') {
 			throw new Error(`${fieldName}.${key} must be a string`)
 		}
-		record[key] = entry
 	}
-	return record
+	// Assigning a "__proto__" key would drop it.
+	return Object.fromEntries(entries)
 }
 
 /** Load a JSON array from inline JSON or a file path. */

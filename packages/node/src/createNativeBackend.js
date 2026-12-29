@@ -1,18 +1,8 @@
+import { fullClientConfig } from './fullClientConfig.js'
 import { guardNulBytes } from './guardNulBytes.js'
 
 /** Execution-option fields that `@evmts/zevm@0.1.0`'s `NativeNode` rejects. */
 const EXECUTION_FIELDS = ['hardfork', 'enable_eip8141', 'enable_pq_precompiles']
-
-/** Full-client disk and engine-API fields introduced in `@evmts/zevm@0.3.0`. */
-const FULL_CLIENT_FIELDS = [
-	'datadir',
-	'storage_engine',
-	'cache_mb',
-	'history_retention',
-	'era1_dir',
-	'genesis_alloc_path',
-	'allow_engine_methods',
-]
 
 /** Error messages indicating a runtime path/IO/genesis startup error rather than an outdated addon. */
 const FULL_CLIENT_RUNTIME_ERROR_RE =
@@ -104,7 +94,7 @@ const construct = (NativeNode, config) => {
 		return new NativeNode(config)
 	} catch (cause) {
 		const hasExecution = EXECUTION_FIELDS.some((field) => field in config)
-		const hasFullClient = FULL_CLIENT_FIELDS.some((field) => field in config)
+		const hasFullClient = fullClientConfig.isSet(config)
 		if (!hasExecution && !hasFullClient) throw cause
 		if (config.hardfork !== undefined && !KNOWN_HARDFORKS.has(config.hardfork)) throw cause
 		for (const flag of [config.enable_eip8141, config.enable_pq_precompiles]) {
