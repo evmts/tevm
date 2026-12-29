@@ -113,6 +113,18 @@ describe('createNativeBackend', () => {
 		expect(probe.log.configs[1]).toEqual({})
 	})
 
+	it.each([{ history_retention: 0 }, { allow_engine_methods: false }])(
+		'diagnoses rejected full-client settings even for %j',
+		(config) => {
+			const { NativeNode, log } = fakeNativeNode({ accepts: (options) => Object.keys(options).length === 0 })
+			expect(() => createNativeBackend(NativeNode, config)).toThrow(
+				'rejected the requested full-client storage or Engine API configuration',
+			)
+			expect(log.configs).toEqual([config, {}])
+			expect(log.closes).toBe(1)
+		},
+	)
+
 	it('names the first release with full-client storage when an older addon rejects datadir', () => {
 		// npm @evmts/zevm@0.2.0 rejects these fields with the same generic error.
 		const { NativeNode } = fakeNativeNode({ accepts: (config) => config.datadir === undefined })

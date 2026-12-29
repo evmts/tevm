@@ -96,6 +96,7 @@ describe('CLI strict option and payload parsers', () => {
 	it('parses JSON key-value records for --state-diff', () => {
 		expect(parseCliJsonRecord(undefined, 'stateDiff')).toBeUndefined()
 		expect(parseCliJsonRecord('{"0x0":"0x1"}', 'stateDiff')).toEqual({ '0x0': '0x1' })
+		expect(Object.entries(parseCliJsonRecord('{"__proto__":"0x1"}', 'stateDiff') ?? {})).toEqual([['__proto__', '0x1']])
 		expect(() => parseCliJsonRecord('[]', 'stateDiff')).toThrow(/must be a JSON object/)
 		expect(() => parseCliJsonRecord('{"0x0":123}', 'stateDiff')).toThrow(/must be a string/)
 		expect(() => parseCliJsonRecord('{bad', 'stateDiff')).toThrow(/Invalid stateDiff JSON/)
