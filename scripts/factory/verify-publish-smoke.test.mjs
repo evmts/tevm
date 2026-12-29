@@ -250,11 +250,14 @@ test('the Yarn consumer installs an engine and platform package published a mome
 	const dir = archiveDir(t)
 	const packages = new Map()
 	const server = createServer((request, response) => {
-		const [name, tarball] = decodeURIComponent(request.url.slice(1)).split('/-/')
-		const pkg = packages.get(name)
+		const [requested, tarball] = decodeURIComponent(request.url.slice(1)).split('/-/')
+		const pkg = packages.get(requested)
 		if (!pkg) return response.writeHead(404).end()
-		if (tarball) return response.end(pkg.bytes)
+		response.setHeader('X-Content-Type-Options', 'nosniff')
+		if (tarball) return response.writeHead(200, { 'Content-Type': 'application/octet-stream' }).end(pkg.bytes)
 		const { manifest, bytes, time } = pkg
+		const { name } = manifest
+		response.setHeader('Content-Type', 'application/json')
 		const integrity = `sha512-${createHash('sha512').update(bytes).digest('base64')}`
 		const dist = { tarball: `${url}/${name}/-/package.tgz`, integrity }
 		response.end(

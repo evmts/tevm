@@ -43,6 +43,8 @@ Conformance scripts now invoke Guillotine Mini's native fixture targets. There i
 
 ## Native development
 
+Follow the [source setup](../README.md#local-development-from-source) first. It checks out the pinned native sources before pnpm links the workspace.
+
 ```sh
 cd ~/zevm
 zig build dependency-preflight -- --zig-version 0.15.2

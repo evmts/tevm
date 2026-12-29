@@ -200,9 +200,16 @@ WebSocket and IPC subscriptions use native block, log, and pending-transaction f
 
 Give Claude Code, Codex, Cursor, or Antigravity isolated EVM sessions over stdio with 19 tools (forking, multi-file Foundry `solc` compilation, deploy/call/send, impersonation, snapshots/revert, ERC-20 deals, bundle simulation, and bounded `debug_traceCall` traces):
 
+Start with the [contributor quick start](CONTRIBUTING.md#quick-start) and
+[build the native ZEVM addon](docs/native-engine-migration.md#native-development).
+Then run the server from the repository root.
+
 ```sh
-npx -y @tevm/mcp
+pnpm --filter @tevm/mcp build
+node packages/mcp/dist/cli.js
 ```
+
+The npm registry currently lists only a placeholder for `@tevm/mcp`. Configure your client to run Node with the absolute path to the built CLI.
 
 See the [MCP Server Guide](docs/node/src/content/docs/guides/mcp-server.mdx) and [`packages/mcp/README.md`](packages/mcp/README.md).
 
@@ -272,10 +279,13 @@ Use Node from `.nvmrc`, pnpm from `package.json`, Rust (required by ZEVM's addon
 ```sh
 nvm use
 mise install
-pnpm install
-pnpm factory:preflight
+node scripts/factory/checkout-native.mjs
+node scripts/factory/bootstrap.mjs --install
+node scripts/factory/preflight.mjs --mode core
 pnpm build:host
 ```
+
+Bootstrap initializes `vendor/flows`, installs the dependencies and links the `smthrs` CLI that the Git hooks use. Check out the native sources first so pnpm links ZEVM's platform package from the sibling workspace. If you installed dependencies first, rerun `mise exec -- pnpm install --frozen-lockfile` after checkout.
 
 Rebuild ZEVM's native Node-API addon after local Zig changes:
 
