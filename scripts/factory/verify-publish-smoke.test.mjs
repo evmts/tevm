@@ -16,6 +16,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { verifyOptionalClosure } from '../verify-published-zevm.mjs'
+import { checkDispatch, publish, registryPath } from './publish-npm-1x.mjs'
 import {
 	ARCHIVE_MANIFEST,
 	archiveManifestDigest,
@@ -545,4 +546,99 @@ test('checks every declared entry point of the packed, unscoped tevm-run', (t) =
 		() => verifyPack(root, workspacePackages(root), root, { yarn: false }),
 		(error) => error.message.includes('tevm-run bin.tevm-run:') && error.message.includes('tevm-run main:'),
 	)
+})
+
+test('encode the scope separator but preserve the viem dist-tag path', () => {
+	assert.equal(registryPath('viem'), 'viem/latest')
+	assert.equal(registryPath('tevm'), 'tevm')
+	assert.equal(registryPath('@tevm/common'), '@tevm%2fcommon')
+	assert.throws(() => registryPath('viem/latest'))
+})
+
+test('only the reviewed maintenance dispatch can use the 1.x publisher', () => {
+	const env = {
+		GITHUB_REPOSITORY: 'evmts/tevm',
+		GITHUB_EVENT_NAME: 'workflow_dispatch',
+		GITHUB_REF: 'refs/heads/main',
+		GITHUB_WORKFLOW_REF: 'evmts/tevm/.github/workflows/release.yml@refs/heads/main',
+		GITHUB_SHA: 'head',
+		ACTIONS_ID_TOKEN_REQUEST_URL: 'available',
+		ACTIONS_ID_TOKEN_REQUEST_TOKEN: 'available',
+	}
+	const hold = readFileSync(new URL('../../.changeset/.publish-hold', import.meta.url), 'utf8')
+	checkDispatch(env, hold, 'head')
+	for (const key of Object.keys(env)) {
+		assert.throws(() => checkDispatch({ ...env, [key]: '' }, hold, 'head'))
+	}
+	assert.throws(() => checkDispatch({ ...env, NODE_AUTH_TOKEN: 'present' }, hold, 'head'))
+	assert.throws(() => checkDispatch(env, hold, 'other'))
+	assert.throws(() => checkDispatch(env, '', 'head'))
+	assert.throws(() => checkDispatch(env, `${hold}Additional hold\n`, 'head'))
+})
+
+function maintenanceRegistry() {
+	const version = '1.0.0-next.150'
+	const packages = {
+		'@tevm/common': {
+			name: '@tevm/common',
+			'dist-tags': { latest: '1.0.0-next.148' },
+			versions: {},
+		},
+		tevm: { name: 'tevm', 'dist-tags': { latest: '1.0.0-next.149' }, versions: {} },
+	}
+	const calls = []
+	function npm(...args) {
+		calls.push(args)
+		if (args[0] === 'dist-tag') {
+			packages.tevm['dist-tags'].latest = version
+			return
+		}
+		const common = args[1].startsWith('tevm-common')
+		const pkg = common ? packages['@tevm/common'] : packages.tevm
+		const integrity = common
+			? 'sha512-zQJq+nqYPZLVLXZPkxHvtBcgDn/65C3uR7iTYyzBppbKlEk/Qv+n4FU600QIq50AJF9L5AQWFDhaYhjKvYqzXQ=='
+			: 'sha512-+M7CdYiwRC1AvZ7UH0UidEiZCal0np87IyZbDKti7Ll8+M07jAZucWwe8jhfdx6cdRsrbb8qfgCzycl3WDEzng=='
+		pkg.versions[version] = { dist: { integrity } }
+		pkg['dist-tags']['compat-1x'] = version
+	}
+	return { packages, calls, npm, catalog: (name) => packages[name], wait: async () => {} }
+}
+
+test('stage common first, check both archives and promote only tevm', async () => {
+	const registry = maintenanceRegistry()
+	await publish(registry)
+	const flags = ['--ignore-scripts', '--access', 'public', '--provenance', '--tag', 'compat-1x']
+	assert.deepEqual(registry.calls, [
+		['publish', 'tevm-common-1.0.0-next.150.tgz', ...flags],
+		['publish', 'tevm-1.0.0-next.150.tgz', ...flags],
+		['dist-tag', 'add', 'tevm@1.0.0-next.150', 'latest'],
+	])
+	await assert.rejects(publish(registry))
+	assert.equal(registry.calls.length, 3)
+})
+
+test('a conflict in either package blocks all writes, and a bad upload blocks promotion', async () => {
+	for (const name of ['@tevm/common', 'tevm']) {
+		const registry = maintenanceRegistry()
+		const pkg = registry.packages[name]
+		pkg.versions['1.0.0-next.150'] = { dist: { integrity: 'wrong' } }
+		await assert.rejects(publish(registry))
+		assert.equal(registry.calls.length, 0)
+		delete pkg.versions['1.0.0-next.150']
+		const npm = (...args) => {
+			registry.npm(...args)
+			const uploaded = pkg.versions['1.0.0-next.150']
+			if (uploaded) uploaded.dist.integrity = 'changed'
+		}
+		await assert.rejects(publish({ ...registry, npm }))
+		assert.equal(registry.calls.length, name === 'tevm' ? 2 : 1)
+	}
+})
+
+test('retry a partial release without republishing matching bytes', async () => {
+	const registry = maintenanceRegistry()
+	registry.npm('publish', 'tevm-common-1.0.0-next.150.tgz')
+	await publish(registry)
+	assert.equal(registry.calls.length, 3)
+	assert.equal(registry.calls[1][1], 'tevm-1.0.0-next.150.tgz')
 })

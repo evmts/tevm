@@ -1,2 +1,2 @@
-Tevm npm publication is on hold pending the outstanding fuzz and conformance gates.
-Remove this file in a reviewed change after those gates pass for the release candidate.
+Workspace npm publication is on hold pending fuzz, conformance and release review.
+Only the two reviewed 1.0.0-next.150 archives in scripts/factory/publish-npm-1x.mjs are authorized via npm-release.

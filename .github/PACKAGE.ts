@@ -134,18 +134,50 @@ const fuzz = S.Github.Workflow({
 // the PR has merged; //:version and //:publish are those two halves. While
 // `.changeset/pre.json` exists, prerelease.yml handles main and release.yml
 // cleanly no-ops until prerelease mode exits.
+// The retired 1.x workspace cannot be rebuilt by Changesets on main. Use the
+// same trusted publisher and deployment reviewers for its two tested archives.
+const maintenance = "github.event_name == 'workflow_dispatch' && inputs.npm_1x"
 const release = S.Github.Workflow({
 	name: 'release',
 	on: {
 		push: { branches: ['main', 'v1'] },
-		workflowDispatch: true,
+		workflowDispatch: {
+			inputs: {
+				npm_1x: {
+					description: 'Publish only the reviewed Tevm 1.0.0-next.150 archives from main',
+					type: 'boolean',
+					default: false,
+				},
+			},
+		},
 	},
-	concurrency: { group: 'release-${{ github.ref }}', cancelInProgress: false },
+	concurrency: { group: "release-${{ inputs.npm_1x && 'npm-1x' || github.ref }}", cancelInProgress: false },
 	environment: 'npm-release',
 	permissions: { contents: 'write', pullRequests: 'write', idToken: 'write' },
 	setup,
-	env: rpcEnvironment,
-	steps: releaseSteps(false),
+	env: {
+		TEVM_RPC_URLS_MAINNET: "${{ !inputs.npm_1x && secrets.TEVM_RPC_URLS_MAINNET || '' }}",
+		TEVM_RPC_URLS_OPTIMISM: "${{ !inputs.npm_1x && secrets.TEVM_RPC_URLS_OPTIMISM || '' }}",
+		TEVM_TEST_ALCHEMY_KEY: "${{ !inputs.npm_1x && secrets.TEVM_TEST_ALCHEMY_KEY || '' }}",
+	},
+	steps: [
+		...releaseSteps(false).map((step) => ({
+			...step,
+			if: step.if ? `inputs.npm_1x != true && (${step.if})` : '${{ !inputs.npm_1x }}',
+		})),
+		{ if: maintenance, uses: 'actions/checkout@v5', with: { 'persist-credentials': 'false' } },
+		{
+			if: maintenance,
+			uses: 'actions/setup-node@v5',
+			with: { 'node-version-file': '.nvmrc', 'package-manager-cache': 'false' },
+		},
+		{
+			name: 'Publish only the verified 1.x archives with npm trusted publishing',
+			if: maintenance,
+			run: 'node scripts/factory/publish-npm-1x.mjs',
+			env: { GH_TOKEN: '${{ github.token }}' },
+		},
+	],
 })
 
 // docs-publish.yml: automatically builds and publishes docs, llms.txt, the
