@@ -5,10 +5,10 @@ import starlightLinksValidator from 'starlight-links-validator'
 
 const site =
 	process.env.VERCEL_ENV === 'production'
-		? 'https://tevm.sh'
+		? 'https://www.tevm.sh'
 		: process.env.VERCEL_URL
 			? `https://${process.env.VERCEL_URL}`
-			: 'https://tevm.sh'
+			: 'https://www.tevm.sh'
 
 export default defineConfig({
 	site,
@@ -33,14 +33,13 @@ export default defineConfig({
 				{ icon: 'telegram', label: 'Telegram', href: 'https://t.me/+ANThR9bHDLAwMjUx' },
 			],
 			head: [
-				{
-					tag: 'meta',
-					attrs: { property: 'og:image', content: `${site}/tevm-logo-dark.png` },
-				},
-				{
-					tag: 'meta',
-					attrs: { name: 'twitter:card', content: 'summary_large_image' },
-				},
+				{ tag: 'meta', attrs: { property: 'og:image', content: 'https://www.tevm.sh/social.png' } },
+				{ tag: 'meta', attrs: { property: 'og:image:type', content: 'image/png' } },
+				{ tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+				{ tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+				{ tag: 'meta', attrs: { property: 'og:image:alt', content: 'Tevm — Ethereum embedded in TypeScript' } },
+				{ tag: 'meta', attrs: { name: 'twitter:image', content: 'https://www.tevm.sh/social.png' } },
+				{ tag: 'meta', attrs: { name: 'twitter:image:alt', content: 'Tevm — Ethereum embedded in TypeScript' } },
 				{
 					tag: 'link',
 					attrs: {
