@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url'
 const reviewedProgram = `import assert from 'node:assert/strict'
 import { createMemoryClient } from 'tevm'
 
-const client = createMemoryClient({ mining: { auto: false } })
+const client = createMemoryClient({ miningConfig: { type: 'manual' } })
 const from = '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266'
 const to = '0x1111111111111111111111111111111111111111'
 const value = 10n ** 18n

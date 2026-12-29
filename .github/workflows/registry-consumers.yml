@@ -16,6 +16,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: ".nvmrc"
+          package-manager-cache: "false"
       - run: "npm install --prefix \"$RUNNER_TEMP/tools\" --ignore-scripts --no-audit --no-fund pnpm@10.33.4 @yarnpkg/cli-dist@4.19.0"
       - run: node --test scripts/factory/registry-consumers.test.mjs
       - run: "PATH=\"$RUNNER_TEMP/tools/node_modules/.bin:$PATH\" node scripts/factory/registry-consumers.mjs monitor"

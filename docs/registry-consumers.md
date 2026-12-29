@@ -16,7 +16,21 @@ Each registry command replaces `registry-consumers.json` with the stage, resolve
 
 The offline tests also check that the [MCP setup examples](../packages/mcp/README.md#install-and-run) point to the local CLI declared in the package manifest. They verify that the Claude Code and Codex commands quote the CLI path so a checkout can contain spaces. They do not start a native EVM session.
 
-The [README transaction](../README.md#first-transaction-from-the-public-registry) runs unchanged in a fresh project for each manager. The README runs use no workspace links, overrides or prior lockfiles. The legacy check pins the registry cutoff and verifies the resolved 1.x siblings and EthereumJS engine. The latest check floats both npm tags. The Voltaire check independently bundles the published root entry with esbuild's browser platform, without builtin shims.
+The [README transaction](../README.md#first-transaction-from-the-public-registry) runs unchanged in a fresh project for each manager. The README runs use no workspace links, overrides or prior lockfiles. The legacy check pins the registry cutoff and verifies the resolved 1.x siblings and EthereumJS engine. The latest check floats both npm tags. For npm it runs `npm install tevm viem` in an empty project with lifecycle scripts disabled in the monitor environment. The Voltaire check independently bundles the published root entry with esbuild's browser platform, without builtin shims.
+
+## Testing the 1.x npm fix
+
+The public `tevm@1.0.0-next.149` accepts incompatible release candidates through its dependency ranges. EthereumJS 10.2 no longer exports `EOFContainer`, and newer viem releases omit chain exports such as `ekta` used by the generated presets. The 1.x candidate selects matching Tevm packages and EthereumJS 10.1.3. The ESM and CommonJS entry points of `@tevm/common` load those presets through a private npm alias for the older chain catalog. Public types and other viem helpers still resolve the application’s viem peer.
+
+Run in a clean, disposable Linux container with TypeScript 6.0.3 (`tsc`) on PATH, npm registry access and no credentials. The output directory must not exist. This check runs install scripts as an npm user would.
+
+```sh
+node scripts/factory/verify-npm-1x.mjs /tmp/tevm-1x
+```
+
+The verifier checks both original tarballs against their SHA-512 digests before extraction. It updates both manifests and the two runtime imports, then compares every repacked file with the expected tree. A loopback registry adds the candidates to the public version history and changes only the simulated `tevm` latest tag. The verifier runs `npm install tevm viem` from scratch and over the previous release, then replays each lockfile with `npm ci`. It checks package versions and archive integrity, typechecks a consumer using both Tevm and viem chains, loads CommonJS and runs the README transaction, contract call and revert in ESM.
+
+Passing writes two candidate archives and prints their integrity hashes. It does not publish, change any public tags or lift the [release hold](../.changeset/.publish-hold). Keep this maintenance release separate from workspace 2.x. Once all gates pass and the hold is lifted in a reviewed change, use these exact verified `.tgz` files without repacking. Publish `@tevm/common` under a separate compatibility tag first, then stage `tevm` under that tag. Verify the registry integrity hashes before promoting only `tevm` to latest. Repeat the clean install and upgrade against public npm before replacing the onboarding pins.
 
 ## Replaying Deployoor's install
 

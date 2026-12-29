@@ -19,6 +19,8 @@ if (mode === 'candidate' ? !archives : archives || (mode && ![...modes, 'monitor
 const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8')
 const example = readme.match(/<!-- registry-example -->\s*```js\n([\s\S]*?)\n```/)?.[1]
 if (!example) throw new Error('Missing registry example in README.md')
+// The workspace 2.x client renamed the 1.x manual mining option.
+const candidateExample = example.replace("miningConfig: { type: 'manual' }", 'mining: { auto: false }')
 const cutoff = '2025-10-07T00:00:00Z'
 const tevm = '1.0.0-next.149'
 const viem = '2.37.13'
@@ -91,8 +93,15 @@ async function check(kind, manager) {
 		result.managerVersion = await run(manager, '--version')
 		let dependencies = { tevm: 'latest', viem: 'latest' }
 		const args = ['install']
-		if (manager !== 'yarn') args.push('--ignore-scripts')
-		if (manager === 'npm') args.push('--no-audit', '--no-fund')
+		if (kind === 'latest' && manager === 'npm') {
+			// Exercise npm's bare install selection, retaining CI's lifecycle isolation.
+			dependencies = {}
+			env.npm_config_ignore_scripts = 'true'
+			args.push('tevm', 'viem')
+		} else {
+			if (manager !== 'yarn') args.push('--ignore-scripts')
+			if (manager === 'npm') args.push('--no-audit', '--no-fund')
+		}
 		if (kind === 'legacy') {
 			dependencies = manifest.dependencies
 			const minutes = Math.floor((Date.now() - Date.parse(cutoff)) / 60000)
@@ -128,7 +137,10 @@ async function check(kind, manager) {
 			verifyVersions(result.resolved, expected)
 		}
 		result.stage = kind === 'voltaire' ? 'bundle' : 'example'
-		writeFileSync(join(cwd, 'example.mjs'), kind === 'voltaire' ? browser : example)
+		writeFileSync(
+			join(cwd, 'example.mjs'),
+			kind === 'voltaire' ? browser : kind === 'candidate' ? candidateExample : example,
+		)
 		const output = await run(process.execPath, 'example.mjs')
 		if (kind === 'voltaire' && output) {
 			result.diagnostics = JSON.parse(output)
