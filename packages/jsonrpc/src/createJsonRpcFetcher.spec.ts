@@ -233,6 +233,38 @@ it.each([null, '', 1.5, '1.5', Symbol('code'), false, NaN])(
 	},
 )
 
+it('returns deeply nested provider error data unchanged alongside its code and message', async () => {
+	const createError = () => ({
+		code: -32602,
+		message: 'Invalid params',
+		data: {
+			reason: { path: ['params', 0, 'value'], expected: { type: 'quantity', nullable: false } },
+			attempts: [
+				{ gas: '0x0', output: null },
+				{ gas: '0x5208', output: '' },
+			],
+			retries: 0,
+		},
+	})
+	const fetcher = createJsonRpcFetcher({
+		request: async () => {
+			throw createError()
+		},
+	})
+	const response = await fetcher.request({ jsonrpc: '2.0', method: 'eth_call', params: [], id: 1 })
+	const expected = { jsonrpc: '2.0', method: 'eth_call', id: 1, error: createError() }
+	expect(response).toEqual(expected)
+	expect(JSON.parse(JSON.stringify(response))).toEqual(expected)
+})
+
+it.each([0, '', null])('preserves falsy results for the falsy request id %j', async (id) => {
+	for (const result of [0, false, '', null]) {
+		const fetcher = createJsonRpcFetcher({ request: vi.fn().mockResolvedValueOnce(result) })
+		const response = await fetcher.request({ jsonrpc: '2.0', method: 'eth_call', params: [], id })
+		expect(JSON.parse(JSON.stringify(response))).toEqual({ jsonrpc: '2.0', method: 'eth_call', id, result })
+	}
+})
+
 it('omits unrepresentable data while preserving the provider error', async () => {
 	const data: unknown[] = []
 	data.push(data)
@@ -401,6 +433,33 @@ describe('viem provider envelopes', () => {
 		const client = custom({ request: async () => undefined })({})
 		const response = await createJsonRpcFetcher(client).request(request)
 		expect(JSON.parse(JSON.stringify(response))).toEqual({ ...base, result: null })
+	})
+
+	it.each([31, 32, 33])('reads at most 32 causes from %i viem wrappers', async (depth) => {
+		const provider = { code: -32602, message: 'invalid argument', data: { index: 0 } }
+		let reads = 0
+		const wrap = (cause: unknown, index: number) => {
+			const error = new RpcError(new Error('inner'), { code: -32603, shortMessage: `wrapper ${index}` })
+			Object.defineProperty(error, 'cause', {
+				get() {
+					reads++
+					return cause
+				},
+			})
+			return error
+		}
+		const first = wrap(provider, 1)
+		let outer = first
+		for (let i = 2; i <= depth; i++) outer = wrap(outer, i)
+		const client = createJsonRpcFetcher({
+			request: async () => {
+				throw outer
+			},
+		})
+		const response = await client.request(request)
+		expect(reads).toBe(Math.min(depth, 32))
+		const error = depth === 33 ? { code: first.code, message: first.message } : provider
+		expect(JSON.parse(JSON.stringify(response))).toEqual({ ...base, error })
 	})
 
 	it('retains a directly supplied viem error with a codeless, invalid or cyclic cause', async () => {

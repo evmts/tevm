@@ -7,6 +7,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { candidateRegistry } from './candidate-registry.mjs'
 import { knownDiagnostics, verifyVersions, versions } from './consumer-versions.mjs'
+import { checkDeployoor, deployoorFailure, deployoorManifest } from './deployoor-consumer.mjs'
 
 function fixture(t) {
 	const dir = mkdtempSync(join(tmpdir(), 'registry-test-'))
@@ -46,16 +47,30 @@ test('follows pnpm symlinks, detects missing engine and terminates on cycles', (
 
 test('candidate registry serves scoped packages and never supplies a local engine', async (t) => {
 	const root = fixture(t)
-	for (const name of ['tevm', '@tevm/actions', '@evmts/zevm']) {
+	for (const name of ['tevm', '@tevm/actions', '@tevm/node', '@evmts/zevm']) {
 		manifest(join(root, 'package'), name, '2.0.0', { '@tevm/actions': '^2.0.0' })
+		if (name === '@tevm/node') {
+			writeFileSync(
+				join(root, 'package/package.json'),
+				JSON.stringify({
+					name,
+					version: '2.0.0',
+					optionalDependencies: { '@evmts/zevm': '0.3.0' },
+				}),
+			)
+		}
 		execFileSync('tar', ['-czf', `${name.replace('/', '-')}.tgz`, 'package'], { cwd: root })
 	}
 	const registry = await candidateRegistry(root)
 	t.after(registry.close)
+	assert.equal(registry.expected['@evmts/zevm'], '0.3.0')
 	const response = await fetch(`${registry.url}/@tevm%2factions`)
 	const pkg = await response.json()
 	const { dist } = pkg.versions['2.0.0']
 	assert.match(dist.integrity, /^sha512-/)
+	assert.equal(registry.integrities['@tevm/actions'], dist.integrity)
+	assert.match(registry.integrities.tevm, /^sha512-/)
+	assert.equal(registry.integrities['@evmts/zevm'], undefined)
 	assert.equal((await fetch(dist.tarball)).status, 200)
 	rmSync(join(root, '@tevm-actions.tgz'))
 	await assert.rejects(fetch(dist.tarball, { signal: AbortSignal.timeout(5000) }), /fetch failed/)
@@ -113,4 +128,108 @@ test('a report write failure cleans each install and lets all remaining managers
 		['npm', 'pnpm', 'yarn'],
 	)
 	assert.deepEqual(readdirSync(root), ['registry-consumers.json'])
+})
+
+test('candidate registry refuses an unpinned native dependency before serving archives', async (t) => {
+	const root = fixture(t)
+	manifest(join(root, 'package'), 'tevm', '2.0.0', { '@tevm/node': '^2.0.0' })
+	execFileSync('tar', ['-czf', 'tevm.tgz', 'package'], { cwd: root })
+	for (const pin of [undefined, 'workspace:*', '^0.2.0', 'latest']) {
+		writeFileSync(
+			join(root, 'package/package.json'),
+			JSON.stringify({
+				name: '@tevm/node',
+				version: '2.0.0',
+				optionalDependencies: { '@evmts/zevm': pin },
+			}),
+		)
+		execFileSync('tar', ['-czf', 'node.tgz', 'package'], { cwd: root })
+		await assert.rejects(candidateRegistry(root), /exact @evmts\/zevm version/)
+	}
+})
+
+test('Deployoor controls hold both peers fixed and change only the intended release or VM', () => {
+	for (const manager of ['npm', 'pnpm', 'yarn']) {
+		const before = deployoorManifest('floating', manager)
+		assert.deepEqual(before, {
+			private: true,
+			dependencies: { '@deployoor/testing': '0.3.1', deployoor: '0.7.1', viem: '2.46.0' },
+		})
+		const incident = deployoorManifest('incident', manager)
+		assert.deepEqual(incident.dependencies, { ...before.dependencies, viem: '2.55.18' })
+		const edr = deployoorManifest('edr', manager)
+		assert.deepEqual(edr.dependencies, { ...before.dependencies, '@deployoor/testing': '0.4.0' })
+		const fixed = deployoorManifest('pinned', manager)
+		assert.deepEqual(fixed.dependencies, before.dependencies)
+		const pins = { npm: fixed.overrides, pnpm: fixed.pnpm?.overrides, yarn: fixed.resolutions }[manager]
+		assert.equal(pins.viem, manager === 'npm' ? '$viem' : before.dependencies.viem)
+		assert.equal(pins['@tevm/vm'], '1.0.0-next.148')
+		pins['@tevm/vm'] = '1.0.0-rc.151'
+		assert.deepEqual(fixed, deployoorManifest('regression', manager))
+	}
+	assert.throws(() => deployoorManifest('unknown', 'npm'), /--profile/)
+	assert.throws(() => deployoorManifest('edr', 'unknown'), /--manager/)
+})
+
+test('follows the engines selected by Deployoor through nested installs', (t) => {
+	const root = fixture(t)
+	const testing = join(root, 'node_modules/@deployoor/testing')
+	manifest(testing, '@deployoor/testing', '0.3.1', { tevm: '1.0.0-next.149' })
+	manifest(join(testing, 'node_modules/tevm'), 'tevm', '1.0.0-next.149', { '@tevm/vm': '^1.0.0-next.148' })
+	manifest(join(testing, 'node_modules/@tevm/vm'), '@tevm/vm', '1.0.0-rc.151')
+	manifest(join(root, 'node_modules/@tevm/vm'), '@tevm/vm', '1.0.0-next.148')
+	const observed = () => versions(root, ['@deployoor/testing'])
+	assert.throws(() => verifyVersions(observed(), { '@tevm/vm': '1.0.0-next.148' }), /1\.0\.0-rc\.151/)
+	manifest(testing, '@deployoor/testing', '0.4.0', { '@nomicfoundation/edr': '0.15.0' })
+	manifest(join(testing, 'node_modules/@nomicfoundation/edr'), '@nomicfoundation/edr', '0.15.0')
+	assert.deepEqual(observed(), { '@deployoor/testing': ['0.4.0'], '@nomicfoundation/edr': ['0.15.0'] })
+})
+
+test('retained Deployoor installs reject existing work without modifying it', (t) => {
+	const work = fixture(t)
+	writeFileSync(join(work, 'package.json'), '{}')
+	const result = checkDeployoor({ profile: 'pinned', manager: 'npm', work })
+	assert.equal(result.stage, 'setup')
+	assert.match(result.failure, /empty --work directory/)
+	assert.deepEqual(readdirSync(work), ['package.json'])
+})
+
+test('the daily Deployoor check records each setup failure and cleans disposable installs', (t) => {
+	const root = fixture(t)
+	const cli = fileURLToPath(new URL('./registry-consumers.mjs', import.meta.url))
+	const { status, stdout } = spawnSync(process.execPath, [cli, 'deployoor'], {
+		cwd: root,
+		env: { PATH: root, TMPDIR: root },
+		encoding: 'utf8',
+	})
+	assert.equal(status, 1)
+	const rows = stdout
+		.trim()
+		.split('\n')
+		.map((line) => JSON.parse(line))
+	assert.deepEqual(
+		rows.map((row) => row.manager),
+		['npm', 'pnpm', 'yarn'],
+	)
+	for (const row of rows) {
+		assert.equal(row.profile, 'pinned')
+		assert.equal(row.stage, 'setup')
+		assert.match(row.failure, /ENOENT/)
+		assert.equal(row.proof, undefined)
+		assert.match(row.fixtureSha256, /^[0-9a-f]{64}$/)
+	}
+	assert.deepEqual(readdirSync(root), ['registry-consumers.json'])
+})
+
+test('Deployoor diagnostics preserve the causal export, install or transaction error', () => {
+	const missing = "SyntaxError: The requested module '@ethereumjs/evm' does not provide an export named 'EOFContainer'"
+	assert.equal(deployoorFailure({ stderr: `export { EVMError as EvmError }\n${missing}\n    at async ...` }), missing)
+	assert.equal(
+		deployoorFailure({
+			stderr: 'InternalRpcError: An internal error was received.\n\nDetails: invalid block stateRoot',
+		}),
+		'InternalRpcError: An internal error was received. Details: invalid block stateRoot',
+	)
+	const yarn = '➤ YN0016: │ @evmts/zevm-freebsd-arm64@npm:0.0.0: All versions quarantined'
+	assert.equal(deployoorFailure({ stdout: `➤ YN0000: Starting\n${yarn}\n➤ YN0000: Failed` }), yarn)
 })

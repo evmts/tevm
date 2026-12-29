@@ -57,11 +57,11 @@ export type ZevmEngine = {
 | `hardfork` | `'osaka' \| 'amsterdam' \| 'bogota' \| string` | `'osaka'` | Execution hardfork selector (`'bogota'` / `'hegota'` enables EIP-8141 Frame Transactions by default). Forwarded to native/WASM only when explicitly set. |
 | `postQuantum` | `{ enableEip8141?: boolean; enablePqPrecompiles?: boolean }` | `undefined` | Post-quantum execution options for EIP-8141 and opt-in PQ precompiles (`0x0200`–`0x0204`). |
 | `mining` | `{ auto?: boolean; interval?: number }` | `{ auto: true }` | Automine flag and optional background interval in whole seconds (`0` disables timer). |
-| `fork` | `{ url: string; blockNumber?: number; cacheDir?: string }` | `undefined` | Fork upstream state into a local chain starting at block `0`. Native disk caching with `cacheDir` requires `@evmts/zevm >= 0.2.0`. |
+| `fork` | `{ url: string; blockNumber?: number; blockHash?: string; cacheDir?: string }` | `undefined` | Select a height or use [strict hash replay](/guides/forking/#replay-an-exact-block). Native disk caching with `cacheDir` requires `@evmts/zevm >= 0.2.0`. |
 | `fetch` | `typeof fetch` | `globalThis.fetch` | Custom `fetch` forwarded to `@evmts/zevm/browser` for WASM loading and upstream requests. |
 | `backend` | `ZevmBackend` | `undefined` | Custom `{ rpc, close }` JSON-RPC backend. Mutually exclusive with `wasm`. |
 | `wasm` | `boolean \| ZevmWasmSource` | auto outside server runtimes | Built-in `@evmts/zevm/browser` WASM reactor control (`true`, `ArrayBuffer`, `ArrayBufferView`, `WebAssembly.Module`, or `false`). Mutually exclusive with `backend`. |
-| `datadir` | `string` | `undefined` | Persistent full-client data directory (native Node-API only; rejected with `wasm`). Requires `@evmts/zevm >= 0.2.0`. |
+| `datadir` | `string` | `undefined` | Persistent full-client data directory (native Node-API only; rejected with `wasm`). Requires `@evmts/zevm >= 0.3.0`. |
 | `storageEngine` | `'flat_lsm' \| 'legacy_disk'` | `undefined` | Disk storage engine (`ZevmStorageEngine`) for `datadir`. Pair `'flat_lsm'` with `datadir` for FlatDB + PathTrie + NativeFlatKv LSM storage. |
 | `cacheMb` | `number` | `undefined` | Bounded RAM cache budget in MiB for `'flat_lsm'` (safe integer `>= 16`). |
 | `historyRetention` | `number` | `undefined` | Number of blocks of reverse historical state retained behind persisted head (unsigned safe integer). |

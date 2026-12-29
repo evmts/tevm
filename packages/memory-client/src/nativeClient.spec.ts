@@ -105,7 +105,7 @@ describe('native memory client', () => {
 			addToBlockchain: true,
 		})
 		expect(result.txHash).toBeDefined()
-		expect(result.data).toBeUndefined()
+		expect(result.data).toBe(42n)
 		const sim = await client.tevmSimulate({
 			calls: [
 				{
@@ -126,6 +126,18 @@ describe('native memory client', () => {
 			expect(() => create({ ...conflict, engine })).toThrow('conflicts with common.id')
 			expect(() => createTevmTransport({ ...conflict, engine })).toThrow('conflicts with common.id')
 			expect(await engine.request({ method: 'eth_chainId' })).toBe('0x7b')
+		} finally {
+			await engine.close()
+		}
+	})
+
+	it('rejects a new hash pin without taking ownership of an existing engine', async () => {
+		const engine = createZevmEngine()
+		const fork = { url: 'https://upstream.example', blockHash: `0x${'ab'.repeat(32)}` }
+		try {
+			expect(() => create({ engine, fork })).toThrow('fork.blockHash')
+			expect(() => createTevmTransport({ engine, fork })).toThrow('fork.blockHash')
+			expect(await engine.request({ method: 'eth_blockNumber' })).toBe('0x0')
 		} finally {
 			await engine.close()
 		}

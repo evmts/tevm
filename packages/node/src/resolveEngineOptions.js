@@ -1,4 +1,5 @@
 import { isWasmSource } from './createWasmBackend.js'
+import { resolveFork } from './resolveFork.js'
 
 /**
  * @typedef {{
@@ -46,15 +47,6 @@ const validateBackendOptions = (options) => {
 		if (options.mining.auto !== undefined && typeof options.mining.auto !== 'boolean')
 			throw new TypeError('mining.auto must be a boolean')
 	}
-	if (options.fork !== undefined) {
-		if (options.fork === null || typeof options.fork !== 'object' || Array.isArray(options.fork))
-			throw new TypeError('fork must be an options object')
-		if (typeof options.fork.url !== 'string' || options.fork.url.trim() === '')
-			throw new TypeError('fork.url must be a non-empty string')
-	}
-	const cacheDir = options.fork?.cacheDir
-	if (cacheDir !== undefined && (typeof cacheDir !== 'string' || cacheDir === ''))
-		throw new TypeError('fork.cacheDir must be a non-empty string')
 }
 
 /** @param {import('./ZevmEngine.js').ZevmEngineOptions} options */
@@ -125,6 +117,9 @@ export const resolveEngineOptions = (options) => {
 		throw new TypeError('engine options must be an object')
 	validateIntegers(options)
 	validateBackendOptions(options)
+	const fork = resolveFork(options.fork)
+	if (fork?.blockHash !== undefined && options.datadir !== undefined)
+		throw new TypeError('fork.blockHash cannot reset a persistent datadir')
 	validateExecutionOptions(options)
 	validateFullClientOptions(options)
 	const chainId = options.chainId ?? options.common?.id
@@ -158,7 +153,7 @@ export const resolveEngineOptions = (options) => {
 	const wasmOptions = {
 		...(chainId === undefined ? {} : { chainId }),
 		...(wasmSource === undefined ? {} : { wasm: wasmSource }),
-		...(options.fork === undefined ? {} : { fork: options.fork }),
+		...(fork === undefined ? {} : { fork }),
 		...(options.fetch === undefined ? {} : { fetch: options.fetch }),
 		...(hardfork === undefined ? {} : { hardfork }),
 		...(explicit

@@ -5,8 +5,8 @@ export default defineConfig({
 	test: {
 		include: ['src/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
 		environment: 'node',
-		// Several CPU-heavy suites compete for the same hosted runner. Keep the
-		// per-test deadlines intact and run one file at a time in CI.
+		// Serialize CPU-heavy files within Vitest. The Nx target also runs coverage
+		// alone so other packages cannot starve these tests on shared CI runners.
 		fileParallelism: !process.env.CI,
 		coverage: {
 			include: ['src/**/*.{js,ts}'],
