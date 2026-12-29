@@ -8,28 +8,30 @@ Give an AI agent an isolated, in-process EVM through the Model Context Protocol.
 
 ## Install and run
 
-The published command is:
+The npm registry currently lists only a placeholder for `@tevm/mcp`.
+Follow the [contributor quick start](https://github.com/evmts/tevm/blob/main/CONTRIBUTING.md#quick-start)
+to install the workspace and check out the sibling repositories. Build the
+[native ZEVM addon](https://github.com/evmts/tevm/blob/main/docs/native-engine-migration.md#native-development)
+before starting a session. Then run these commands from the Tevm repository root.
 
 ```sh
-npx -y @tevm/mcp
+pnpm --filter @tevm/mcp build
+node -p "require('node:path').resolve('packages/mcp/dist/cli.js')"
 ```
 
-For this checkout, build once with `pnpm --filter @tevm/mcp build`, then replace `npx -y @tevm/mcp` in the configurations below with:
-
-```text
-node /absolute/path/to/tevm-monorepo/packages/mcp/dist/cli.js
-```
+Use the absolute path printed by the second command in place of
+`/absolute/path/to/tevm/packages/mcp/dist/cli.js` in the examples below.
 
 The server uses standard input and output. Standard output is reserved for MCP messages.
 
 ## One-line setup
 
-| Agent       | Command or file                                                                                                |
-| ----------- | -------------------------------------------------------------------------------------------------------------- |
-| Claude Code | `claude mcp add tevm -- npx -y @tevm/mcp`                                                                      |
-| Codex       | `codex mcp add tevm -- npx -y @tevm/mcp`                                                                       |
-| Cursor      | `.cursor/mcp.json`: `{"mcpServers":{"tevm":{"command":"npx","args":["-y","@tevm/mcp"]}}}`                      |
-| Antigravity | `~/.gemini/antigravity/mcp_config.json`: `{"mcpServers":{"tevm":{"command":"npx","args":["-y","@tevm/mcp"]}}}` |
+| Agent | Command or file |
+| --- | --- |
+| Claude Code | `claude mcp add tevm -- node "/absolute/path/to/tevm/packages/mcp/dist/cli.js"` |
+| Codex       | `codex mcp add tevm -- node "/absolute/path/to/tevm/packages/mcp/dist/cli.js"` |
+| Cursor      | `.cursor/mcp.json`: `{"mcpServers":{"tevm":{"command":"node","args":["/absolute/path/to/tevm/packages/mcp/dist/cli.js"]}}}` |
+| Antigravity | `~/.gemini/antigravity/mcp_config.json`: `{"mcpServers":{"tevm":{"command":"node","args":["/absolute/path/to/tevm/packages/mcp/dist/cli.js"]}}}` |
 
 Copy [`SKILL.md`](_media/SKILL.md) into the agent's skills directory (for example `.claude/skills/tevm-evm/SKILL.md`) so the agent knows the fork, snapshot, impersonate, deal, simulate, trace, and revert workflow.
 
@@ -41,8 +43,8 @@ Add this project-level `.mcp.json`:
 {
 	"mcpServers": {
 		"tevm": {
-			"command": "npx",
-			"args": ["-y", "@tevm/mcp"]
+			"command": "node",
+			"args": ["/absolute/path/to/tevm/packages/mcp/dist/cli.js"]
 		}
 	}
 }
@@ -54,8 +56,8 @@ Add this block to `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.tevm]
-command = "npx"
-args = ["-y", "@tevm/mcp"]
+command = "node"
+args = ["/absolute/path/to/tevm/packages/mcp/dist/cli.js"]
 ```
 
 ## Generic MCP client
@@ -66,8 +68,8 @@ Use this stdio server configuration:
 {
 	"name": "tevm",
 	"transport": "stdio",
-	"command": "npx",
-	"args": ["-y", "@tevm/mcp"]
+	"command": "node",
+	"args": ["/absolute/path/to/tevm/packages/mcp/dist/cli.js"]
 }
 ```
 
@@ -80,8 +82,8 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 const client = new Client({ name: 'agent', version: '1.0.0' })
 await client.connect(
 	new StdioClientTransport({
-		command: 'npx',
-		args: ['-y', '@tevm/mcp'],
+		command: 'node',
+		args: ['/absolute/path/to/tevm/packages/mcp/dist/cli.js'],
 	}),
 )
 ```
@@ -180,5 +182,3 @@ The bundled compiler is solc 0.8.39, so sources need a compatible `pragma`.
 Fork URLs are provided by the caller. Public endpoints work without an API key, while private endpoints can be used when their historical range or rate limits are preferable.
 
 Forking imports upstream account, code, and storage state into a new local chain. ZEVM 0.2.0 and later preserve the pinned fork block number. Older 0.1.0 engines start at zero. Upstream block history is not imported. Supply a block number for stable upstream reads.
-
-See [native engine setup](https://github.com/evmts/tevm/blob/main/docs/native-engine-migration.md) for the required sibling checkouts and addon build.
