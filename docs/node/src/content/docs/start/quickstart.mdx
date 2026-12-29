@@ -43,6 +43,8 @@ node npm-start.mjs
 
 The program prints `Transferred 1 ETH in block 1`. It runs entirely in memory, with no RPC endpoint or real funds.
 
+The [quickstart test](https://github.com/evmts/tevm/blob/main/scripts/verify-npm-quickstart.test.mjs) runs this example offline against stand-in packages and fails if the install command loses an exact version. A separate [networked check](https://github.com/evmts/tevm/blob/main/scripts/verify-npm-quickstart.mjs) installs the published packages.
+
 ## TEVM 2.x from source
 
 Follow the [contributor setup](https://github.com/evmts/tevm/blob/main/CONTRIBUTING.md#quick-start) for the pinned workspace, including the native dependencies. The following examples use the 2.x workspace APIs, including `tevmClose`.
