@@ -16,7 +16,7 @@
 		"@codemirror/view": "^6.44.2",
 		"@replit/codemirror-lang-solidity": "^6.0.2",
 		"codemirror": "^6.0.2",
-		"viem": "^2.58.10"
+		"viem": "^2.58.15"
 	},
 	"devDependencies": {
 		"typescript": "^5.9.3",
