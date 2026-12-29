@@ -48,7 +48,9 @@ const wasmEngine = createZevmEngine({
 | `allowEngineMethods` | `boolean`                                                                      | Enable Consensus Layer `engine_*` JSON-RPC methods on this node.                                                                                                                                                                                  |
 | `consoleLog`         | `boolean \| (message, raw) => void`                                            | Print Solidity `console.log` output (`true` logs via `console.info`). Disabled by default.                                                                                                                                                        |
 
-With an injected `backend`, the backend owns its chain ID. When `chainId` or `common` is also given, the engine calls `eth_chainId` during initialization and `ready()` rejects on a mismatch. A backend without `eth_chainId` (`-32601`) is not checked.
+When TEVM selects the backend, the seven full-client options from `datadir` through `allowEngineMethods` require the native addon. Explicit values such as `historyRetention: 0` and `allowEngineMethods: false` also prevent fallback to WebAssembly.
+
+An injected `backend` owns its chain ID and receives no native configuration from TEVM. When `chainId` or `common` is also given, the engine calls `eth_chainId` during initialization and `ready()` rejects on a mismatch. A backend without `eth_chainId` (`-32601`) is not checked.
 
 ### Short in-memory tests
 
