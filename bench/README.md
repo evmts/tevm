@@ -34,3 +34,25 @@ node --test bench/stats.test.mjs      # the statistics helpers
 Options: `--rounds N` (default 40), `--cold-rounds N` (default 15), `--ops N` (default 200 operations per warm sample).
 
 Compare medians from the same machine only. The existing Vitest benchmarks (`pnpm bench`) track per-package regressions against `benchmarks/baseline.json`; this suite checks cross-path parity and reports tail latency.
+
+## Deployoor
+
+[Deployoor PR 47](https://github.com/raycashxyz/deployoor/pull/47) switched its in-memory EVM to EDR. The core tests define their own provider, independent of the published testing package. The [runner](deployoor/run.sh) checks out the merge in a temporary directory, verifies the original helper digest and replaces only its provider construction and request bridge. It keeps the four local signers, viem clients, transport retry policy and test assertions. ZEVM funds the same accounts and six additional dev accounts. No remote chain or shared state is needed.
+
+Run on disposable Linux without credentials, with this checkout's built packages and the native addon available. The command downloads pinned upstream code and installs from its frozen lockfile. Use the project's Node version, Git, and a pnpm launcher that honors Deployoor's pinned pnpm 10.18.3. Pass an absolute path to the built native addon to compare a specific revision.
+
+```sh
+node --test bench/node-import.test.mjs bench/deployoor/replay.test.mjs
+REPLAY_ONLY=1 RUNS=40 bash bench/deployoor/run.sh
+ZEVM_NATIVE_PATH=../zevm/zig-out/npm/native/zevm.node \
+  RUNS=6 WORKERS=2 PROFILE=1 LEGACY=1 bash bench/deployoor/run.sh | tee deployoor.log
+```
+
+- `full` runs all 255 tests on EDR and the [Tevm adapter](deployoor/provider.mjs). `evm` runs the five files importing the helper, including the test of twelve parallel chains. Set `EVM_ONLY=1` to omit `full`.
+- `LEGACY=1` first compares the 254 shared tests on the parent and merge with their original lockfiles. It excludes the newly added parallel test from both. This measures the historical migration, including dependency and integration changes.
+- One warmup per engine precedes alternating fresh Vitest processes. Every run must pass the pinned test identifier and outcome digest. `wallMs` includes startup and imports. `assertionMs` and `evmAssertionsMs` sum case durations across workers and exclude module initialization. The latter covers every case in the five files, including cases that issue no RPC.
+- `PROFILE=1` adds separate instrumented runs. `methods` measures time awaiting each provider request or client constructor. Concurrent durations overlap. `samples` counts V8 CPU samples, which cannot attribute time inside a native worker. Neither contributes to the timed medians.
+- The adapter opts into `nativeDispatch: 'sync'` inside isolated workers. Use `TEVM_DISPATCH=async` for the default. Use identical environment variables for both engines. Keep source and addon revisions, worker count and platform with the results.
+- Use `REPLAY_ONLY=1` for a quick provider comparison. It runs the 43 EVM cases once on EDR to collect the trace and skips timed Vitest and CPU profiling. Use it separately from `PROFILE=1` and `LEGACY=1`.
+- In replay-only and profile modes, an untimed capture stores the 384 requests from the EDR run in the temporary checkout. The `replay` rows measure at least 21 rotating, interleaved repetitions in one warm process, each starting 27 fresh chains. The requests, including 49 signed transactions, run serially per chain. This isolates provider work from viem signing, imports, Vitest and parallel scheduling. Tevm teardown is included. The upstream EDR bridge has no explicit close.
+- Replay compares results including gas estimates, transaction hashes, receipt status, gas used, logs, contract addresses, call data and nonce reads. It validates unsupported-method and revert errors separately. It checks block number and gas limit on block reads and validates fee suggestions as hex, since block metadata and fee policy can differ. The runner checks the trace hash before playback and the normalized answer hash after every pass, including EDR and warmups. Both hashes are pinned to the migration commit. A mismatch aborts the run. The runner prints digests and discards the captured requests at exit.
