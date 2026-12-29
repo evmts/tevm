@@ -75,7 +75,7 @@ try {
 ```
 
 :::caution[Native tracer bounds]
-`debug_traceCall` retains at most **100,000 steps** and sets `truncated: true` when clipped. Custom JavaScript tracer programs and historical `debug_traceTransaction` replay are not supported by the native tracer.
+`debug_traceCall` retains at most **100,000 steps** and sets `truncated: true` when clipped. `debug_traceTransaction` replays a mined transaction with the default struct logger or `callTracer`. Custom JavaScript tracer programs are not supported.
 :::
 
 ## Stream Solidity `console.log`

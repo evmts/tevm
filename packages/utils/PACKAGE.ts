@@ -83,6 +83,17 @@ const test = Shell.Test({
 	data: [srcs, tests, deps, vitestConfig, tsconfig],
 })
 
+// Explicit historical comparison needs the pinned Lean toolchain.
+const wireHistory = Shell.Test({
+	command: 'node --test test/wire-history/consumer.test.mjs',
+	data: [
+		srcs,
+		deps,
+		S.Filegroup({ srcs: S.glob(['test/wire-history/**']) }),
+		S.file('//specs/lean/engine/lean-toolchain'),
+	],
+})
+
 // test:coverage. This config's thresholds block sets `autoUpdate: true`,
 // which rewrites vitest.config.ts when coverage rises. That write lands
 // outside any declared write set, so the graph treats the config as input
@@ -186,5 +197,6 @@ export const Package = S.Package({
 		tests,
 		typecheck,
 		types,
+		wireHistory,
 	},
 })
