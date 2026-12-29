@@ -3,7 +3,7 @@ import { guardNulBytes } from './guardNulBytes.js'
 /** Execution-option fields that `@evmts/zevm@0.1.0`'s `NativeNode` rejects. */
 const EXECUTION_FIELDS = ['hardfork', 'enable_eip8141', 'enable_pq_precompiles']
 
-/** Full-client disk and engine-API fields introduced in `@evmts/zevm@0.2.0`. */
+/** Full-client disk and engine-API fields introduced in `@evmts/zevm@0.3.0`. */
 const FULL_CLIENT_FIELDS = [
 	'datadir',
 	'storage_engine',
@@ -127,17 +127,18 @@ const construct = (NativeNode, config) => {
 		}
 		const message = hasExecution
 			? 'The installed `@evmts/zevm` native addon rejected the requested `hardfork` or `postQuantum` configuration. If using a release that lacks these options, such as 0.1.0, upgrade `@evmts/zevm` to a release that supports them or omit the options.'
-			: 'The installed `@evmts/zevm` native addon rejected the requested full-client storage or Engine API configuration. Upgrade `@evmts/zevm` to >= 0.2.0 or verify the configured paths and options.'
+			: 'The installed `@evmts/zevm` native addon rejected the requested full-client storage or Engine API configuration. Upgrade `@evmts/zevm` to >= 0.3.0 or verify the configured paths and options.'
 		throw new Error(message, { cause })
 	}
 }
 
 /**
  * Create a {@link import('./ZevmEngine.js').ZevmBackend} over one `@evmts/zevm` `NativeNode`.
- * Uses the non-blocking `rpcAsync` when the addon provides it, and falls back to synchronous `rpc`
+ * By default uses the non-blocking `rpcAsync` when the addon provides it, and falls back to synchronous `rpc`
  * if the compiled `.node` binary predates `nodeRpcAsync`.
  * @param {import('./NativeNode.js').NativeNodeConstructor} NativeNode The `NativeNode` class.
  * @param {import('./NativeNode.js').NativeNodeConfig} config Native node configuration.
+ * @param {'async' | 'sync'} [scheduling] Run short local calls inline only when explicitly requested.
  * @returns {import('./ZevmEngine.js').ZevmBackend}
  * @throws {Error} When the addon rejects the configuration. An addon that predates `hardfork` and
  * post-quantum fields produces an error that asks the caller to upgrade `@evmts/zevm`.
@@ -147,9 +148,9 @@ const construct = (NativeNode, config) => {
  * await backend.rpc('{"jsonrpc":"2.0","id":1,"method":"eth_chainId"}')
  * backend.close()
  */
-export const createNativeBackend = (NativeNode, config) => {
+export const createNativeBackend = (NativeNode, config, scheduling = 'async') => {
 	const native = construct(NativeNode, config)
-	let useAsync = typeof native.rpcAsync === 'function'
+	let useAsync = scheduling !== 'sync' && typeof native.rpcAsync === 'function'
 	/** @param {string} json */
 	const dispatchSync = (json) => restoreInvalidRequests(json, native.rpc(json))
 	/** @param {string} json */

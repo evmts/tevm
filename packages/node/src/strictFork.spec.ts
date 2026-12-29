@@ -101,6 +101,47 @@ describe('hash-pinned forks', () => {
 		expect(backend.close).toHaveBeenCalledTimes(1)
 	})
 
+	it('checks every injected fork before releasing queued work, even when the backend is not enumerable', async () => {
+		let seed = 0x5a4e7db7
+		for (let trial = 0; trial < 96; trial++) {
+			seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+			const height = (seed >>> 8) % 1_000_000
+			const mode = trial % 4
+			const valid = mode === 0
+			const info = { ...verified, blockNumber: `0x${(height + Number(mode === 1)).toString(16)}` }
+			if (mode === 2) info.blockHash = `0x${'11'.repeat(32)}`
+			if (mode === 3) info.follow = true
+			const backend = backendWith({ fork: info })
+			const descriptor = { value: backend, enumerable: (trial & 4) !== 0 }
+			const holder = Object.defineProperty({}, 'backend', descriptor)
+			const options: ZevmEngineOptions = (trial & 8) === 0 ? holder : Object.create(holder)
+			Object.defineProperty(options, 'unused', {
+				enumerable: true,
+				get() {
+					throw new Error('unexpected read of unused option')
+				},
+			})
+			const pin = { url, blockHash, blockNumber: height }
+			options.fork = pin
+			const engine = createZevmEngine(options)
+			pin.blockNumber++
+			try {
+				const queued = engine.request({ method: 'eth_chainId' })
+				if (valid) {
+					expect(await queued).toBe('0x1')
+					expect(backend.seen).toEqual(['zevm_nodeInfo', 'eth_chainId'])
+				} else {
+					await expect(queued).rejects.toMatchObject({ code: -32016 })
+					await expect(engine.ready()).rejects.toMatchObject({ code: -32016 })
+					expect(backend.seen).toEqual(['zevm_nodeInfo'])
+				}
+			} finally {
+				await engine.close()
+			}
+			expect(backend.close).toHaveBeenCalledTimes(1)
+		}
+	})
+
 	it('does not evaluate unrelated options while capturing a fork', async () => {
 		const backend = backendWith({ fork: verified })
 		const options = {

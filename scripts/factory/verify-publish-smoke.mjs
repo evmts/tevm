@@ -19,7 +19,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'nod
 import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
 // The two release guards import each other. Neither calls the other while loading.
-import { satisfiesRange } from '../prepare-changeset-publish.mjs'
+import { parseSemver, satisfiesRange } from '../prepare-changeset-publish.mjs'
 import { repositoryRoot } from './lib.mjs'
 
 /** @typedef {{ dir: string, manifest: Record<string, any> }} SmokePackage */
@@ -612,8 +612,8 @@ const packedManifest = (archive, label) =>
 	JSON.parse(run('tar', ['-xOzf', archive, 'package/package.json'], dirname(archive), `${label} manifest`))
 
 /**
- * Report a declared range between two packed candidates that excludes the candidate's version.
- * The consumers pin every candidate, so their installs cannot reveal such a range.
+ * Verify compatibility and exact prerelease runtime pins between packed packages.
+ * A registry serving one candidate cannot expose drift after a later publish.
  * @param {Record<string, any>[]} manifests Packed manifests.
  * @returns {string[]}
  */
@@ -624,7 +624,15 @@ export function internalRangeProblems(manifests) {
 		for (const field of dependencyFields) {
 			for (const [name, range] of Object.entries(manifest[field] ?? {})) {
 				const version = versions.get(name)
-				if (version === undefined || (typeof range === 'string' && satisfiesRange(version, range))) continue
+				if (version === undefined) continue
+				if (typeof range === 'string' && satisfiesRange(version, range)) {
+					if (field !== 'peerDependencies' && parseSemver(version)?.prerelease && range !== version) {
+						problems.push(
+							`${manifest.name} ${field}.${name}: pin the packed prerelease to ${version}, found ${JSON.stringify(range)}`,
+						)
+					}
+					continue
+				}
 				problems.push(
 					`${manifest.name} ${field}.${name}: range ${JSON.stringify(range)} excludes the packed candidate ${version}`,
 				)
