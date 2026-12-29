@@ -41,6 +41,8 @@ description: API reference for browser-safe typed TEVM RPC actions — tevmCall,
 
 Returns `CallResult`: `{ rawData: Hex; txHash?: Hex; receipt?: JsonValue }`.
 
+A receipt with status `0x1` says that a transaction did not revert. It omits what the function returned, and a function can return `false` without reverting. With `addToBlockchain`, `tevmContract` traces the mined transaction with one extra `debug_traceTransaction` request, so `rawData` and `data` hold its own output. `data` is absent while the transaction is pending, when the backend lacks `debug_traceTransaction`, or when the output does not match the ABI. `tevmCall` leaves `rawData` as `0x` for every submitted transaction.
+
 ### `SimulateParams` & `SimulateResult` (`tevmSimulate`)
 
 Simulates an ordered bundle of calls whose state writes are visible to later calls, returning per-call results, decoded reverts, `assetChanges` (`native`, `erc20`, `erc721`), `stateDiff`, `callTrace`, and `totalGasUsed` without persisting state changes:

@@ -105,7 +105,7 @@ describe('native memory client', () => {
 			addToBlockchain: true,
 		})
 		expect(result.txHash).toBeDefined()
-		expect(result.data).toBeUndefined()
+		expect(result.data).toBe(42n)
 		const sim = await client.tevmSimulate({
 			calls: [
 				{
