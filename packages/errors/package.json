@@ -48,6 +48,7 @@
 	"module": "dist/index.js",
 	"types": "types/index.d.ts",
 	"files": [
+		"base",
 		"dist",
 		"src",
 		"!src/**/*.spec.ts",

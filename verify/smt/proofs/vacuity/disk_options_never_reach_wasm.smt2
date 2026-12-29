@@ -1,16 +1,23 @@
 ; disk_options_never_reach_wasm (vacuity)
 ; Disk storage options (including historyRetention and allowEngineMethods) never select the in-memory WASM backend.
-; Regression: every key in DISK_CONFIG_KEYS and validateFullClientOptions.hasDisk is modeled explicitly.
+; Each full-client option is present when defined, including historyRetention: 0 and allowEngineMethods: false.
 ; models: packages/node/src/selectEngineBackend.js::selectEngineBackend
-; models: packages/node/src/selectEngineBackend.js::DISK_CONFIG_KEYS
-; models: packages/node/src/resolveEngineOptions.js::validateFullClientOptions
+; models: packages/node/src/resolveEngineOptions.js::resolveEngineOptions
+; models: packages/node/src/resolveEngineOptions.js::validateBackendOptions
+; models: packages/node/src/resolveEngineOptions.js::resolveFullClientOptions
+; models: packages/node/src/fullClientConfig.js::fields
+; models: packages/node/src/fullClientConfig.js::fullClientConfig
 ; expected: sat (the hypotheses are consistent)
 (set-logic ALL)
 (declare-const hasBackend Bool)
+(declare-const validBackend Bool)
 (declare-const wasmRequested Bool)
 (declare-const wasmFalse Bool)
 (declare-const hasCreateRequire Bool)
 (declare-const isServer Bool)
+(declare-const fork Bool)
+(declare-const syncDispatch Bool)
+(declare-const invalidDispatch Bool)
 (declare-const optDatadir Bool)
 (declare-const optStorageEngine Bool)
 (declare-const optCacheMb Bool)
@@ -19,15 +26,21 @@
 (declare-const optGenesisAllocPath Bool)
 (declare-const optAllowEngineMethods Bool)
 (define-fun hasDisk () Bool (or optDatadir optStorageEngine optCacheMb optHistoryRetention optEra1Dir optGenesisAllocPath optAllowEngineMethods))
-(define-fun pickCustom () Bool hasBackend)
-(define-fun pickWasmExplicit () Bool (and (not hasBackend) wasmRequested))
-(define-fun pickNative () Bool (and (not hasBackend) (not wasmRequested) (or hasCreateRequire isServer)))
-(define-fun noNative () Bool (and (not hasBackend) (not wasmRequested) (not hasCreateRequire) (not isServer)))
-(define-fun throwsUnavailable () Bool (and noNative wasmFalse))
-(define-fun throwsDisk () Bool (and noNative (not wasmFalse) hasDisk))
-(define-fun pickWasmAuto () Bool (and noNative (not wasmFalse) (not hasDisk)))
+(define-fun throwsDispatch () Bool (or invalidDispatch (and syncDispatch (or hasBackend wasmRequested fork hasDisk))))
+(define-fun dispatchOk () Bool (not throwsDispatch))
+(define-fun throwsBackend () Bool (and dispatchOk hasBackend (not validBackend)))
+(define-fun pickCustom () Bool (and dispatchOk hasBackend validBackend))
+(define-fun pickWasmExplicit () Bool (and dispatchOk (not hasBackend) wasmRequested))
+(define-fun needsHost () Bool (and dispatchOk (not hasBackend) (not wasmRequested)))
+(define-fun pickNative () Bool (and needsHost (or hasCreateRequire isServer)))
+(define-fun noNative () Bool (and needsHost (not hasCreateRequire) (not isServer)))
+(define-fun throwsUnavailable () Bool (and noNative (or wasmFalse syncDispatch)))
+(define-fun canFallback () Bool (and noNative (not wasmFalse) (not syncDispatch)))
+(define-fun throwsDisk () Bool (and canFallback hasDisk))
+(define-fun pickWasmAuto () Bool (and canFallback (not hasDisk)))
 (define-fun pickWasm () Bool (or pickWasmExplicit pickWasmAuto))
 (define-fun selected () Bool (or pickCustom pickWasm pickNative))
+(assert (not (and syncDispatch invalidDispatch)))
 (assert (not (and wasmRequested wasmFalse)))
 (assert (not (and hasBackend (or wasmRequested wasmFalse))))
 (assert (not (and hasDisk wasmRequested)))
