@@ -8,7 +8,7 @@
 #   smt        SMT suite: pins, constants, proof files, z3; then its fail-closed self-test
 #   lean       source audit, `lake build` of every specification with zero warnings,
 #              and the build-time axiom audit in specs/lean/audit
-#   lean-fuzz  the five Lean differential suites against the live implementation
+#   lean-fuzz  the Lean differential suites against the live implementation
 #   fuzz       multi-seed stateful differential and adversarial campaign
 #   bench      benchmark suite with the zero-tolerance parity gate
 #
@@ -72,6 +72,8 @@ for gate in "$@"; do
 		node --test specs/lean/transition/diff-fuzz.test.mjs specs/lean/host/diff-fuzz.test.mjs \
 			specs/lean/engine/diff-fuzz.test.mjs specs/lean/protocol/diff-fuzz.test.mjs \
 			specs/lean/primitives/diff-fuzz.test.mjs
+		node packages/server/test/runHistoricalRuntime.mjs
+		node --test packages/utils/test/wire-history/consumer.test.mjs
 		;;
 	fuzz)
 		node verify/fuzz/run-campaign.mjs --json artifacts/verify/fuzz.json
