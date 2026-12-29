@@ -22,11 +22,11 @@ The server uses standard input and output. Standard output is reserved for MCP m
 
 ## One-line setup
 
-| Agent | Command or file |
-| --- | --- |
-| Claude Code | `claude mcp add tevm -- node "/absolute/path/to/tevm/packages/mcp/dist/cli.js"` |
-| Codex       | `codex mcp add tevm -- node "/absolute/path/to/tevm/packages/mcp/dist/cli.js"` |
-| Cursor      | `.cursor/mcp.json`: `{"mcpServers":{"tevm":{"command":"node","args":["/absolute/path/to/tevm/packages/mcp/dist/cli.js"]}}}` |
+| Agent       | Command or file                                                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Claude Code | `claude mcp add tevm -- node "/absolute/path/to/tevm/packages/mcp/dist/cli.js"`                                                                  |
+| Codex       | `codex mcp add tevm -- node "/absolute/path/to/tevm/packages/mcp/dist/cli.js"`                                                                   |
+| Cursor      | `.cursor/mcp.json`: `{"mcpServers":{"tevm":{"command":"node","args":["/absolute/path/to/tevm/packages/mcp/dist/cli.js"]}}}`                      |
 | Antigravity | `~/.gemini/antigravity/mcp_config.json`: `{"mcpServers":{"tevm":{"command":"node","args":["/absolute/path/to/tevm/packages/mcp/dist/cli.js"]}}}` |
 
 Copy [`SKILL.md`](./SKILL.md) into the agent's skills directory (for example `.claude/skills/tevm-evm/SKILL.md`) so the agent knows the fork, snapshot, impersonate, deal, simulate, trace, and revert workflow.
