@@ -44,7 +44,7 @@ When you supply a backend or engine, `client.chain` is undefined unless you also
 
 ## Full client (`flat_lsm`)
 
-`createFullClient` returns a `MemoryClient` backed by a persistent native ZEVM full client (`@evmts/zevm` >= 0.2.0) with `storageEngine: 'flat_lsm'` (FlatDB + PathTrie + NativeFlatKv LSM) and `allowEngineMethods: true` enabled by default. Passing an empty or missing `datadir` throws a `TypeError`; disk storage options cannot be combined with `wasm`.
+`createFullClient` returns a `MemoryClient` backed by a persistent native ZEVM full client (`@evmts/zevm` >= 0.3.0) with `storageEngine: 'flat_lsm'` (FlatDB + PathTrie + NativeFlatKv LSM) and `allowEngineMethods: true` enabled by default. Passing an empty or missing `datadir` throws a `TypeError`; disk storage options cannot be combined with `wasm`.
 
 ```js
 import { createFullClient } from '@tevm/memory-client'

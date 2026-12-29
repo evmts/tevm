@@ -52,6 +52,7 @@ Development cheatcodes are also registered under `anvil_*` and `evm_*`.
 ### Tracing & txpool (`debug_*`, `txpool_*`)
 
 - `debug_traceCall` — native Guillotine Mini opcode tracer (`{ disableStack, enableMemory, enableReturnData, disableStorage: true }`, max 100,000 steps, reports `truncated`).
+- `debug_traceTransaction` — replays a mined transaction with the default struct logger or `callTracer`.
 - `txpool_status`, `txpool_content`, `txpool_contentFrom`, `txpool_inspect`.
 
 For exhaustive parameter-by-parameter semantics, see the [ZEVM JSON-RPC reference](https://zevm.sh/docs/reference/json-rpc/overview/).
