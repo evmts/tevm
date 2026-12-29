@@ -65,26 +65,32 @@ export async function createEditorProject(actionName, options, createParams) {
 	const templates = generateTemplates(actionName, options, await createParams(options))
 	const projectDir = fs.mkdtempSync(path.join(os.tmpdir(), `tevm-${safeAction}-`))
 
-	const filesToWrite = {
-		'package.json': templates.packageJson,
-		'script.ts': templates.scriptTemplate,
-		'tsconfig.json': templates.tsconfigTemplate,
-		'README.md': templates.readmeContent,
-	}
+	try {
+		const filesToWrite = {
+			'package.json': templates.packageJson,
+			'script.ts': templates.scriptTemplate,
+			'tsconfig.json': templates.tsconfigTemplate,
+			'README.md': templates.readmeContent,
+		}
 
-	for (const [filename, content] of Object.entries(filesToWrite)) {
-		fs.writeFileSync(path.join(projectDir, filename), content, 'utf8')
-	}
+		for (const [filename, content] of Object.entries(filesToWrite)) {
+			fs.writeFileSync(path.join(projectDir, filename), content, 'utf8')
+		}
 
-	// Link the installed host packages instead of installing a registry engine.
-	const require = createRequire(import.meta.url)
-	for (const name of ['@tevm/memory-client', '@tevm/common', 'viem']) {
-		const source = path.dirname(require.resolve(`${name}/package.json`))
-		const destination = path.join(projectDir, 'node_modules', name)
-		fs.mkdirSync(path.dirname(destination), { recursive: true })
-		fs.symlinkSync(source, destination, 'dir')
+		// Link the installed host packages instead of installing a registry engine.
+		const require = createRequire(import.meta.url)
+		for (const name of ['@tevm/memory-client', '@tevm/common', 'viem']) {
+			const source = path.dirname(require.resolve(`${name}/package.json`))
+			const destination = path.join(projectDir, 'node_modules', name)
+			fs.mkdirSync(path.dirname(destination), { recursive: true })
+			fs.symlinkSync(source, destination, 'dir')
+		}
+		fs.writeFileSync(path.join(projectDir, '.ready'), 'Using the installed native host', 'utf8')
+	} catch (error) {
+		// The caller has no path to clean up until this function returns.
+		cleanupProject(projectDir)
+		throw error
 	}
-	fs.writeFileSync(path.join(projectDir, '.ready'), 'Using the installed native host', 'utf8')
 
 	return projectDir
 }

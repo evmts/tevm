@@ -1,4 +1,5 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import fs, { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
@@ -38,6 +39,56 @@ it.each(['parameters', 'templates'] as const)('leaves no editor project when %s 
 		await expect(createEditorProject('call', {}, createParams)).rejects.toBe(error)
 		expect(readdirSync(root)).toEqual([])
 	} finally {
+		vi.unstubAllEnvs()
+		rmSync(root, { recursive: true, force: true })
+	}
+})
+
+it.each(['writeFileSync', 'mkdirSync', 'symlinkSync'] as const)(
+	'removes the editor project when %s fails partway through setup',
+	async (method) => {
+		const root = mkdtempSync(join(tmpdir(), 'tevm-editor-'))
+		const error = new Error(method)
+		try {
+			vi.stubEnv('TMPDIR', root)
+			vi.stubEnv('TEMP', root)
+			// Let the first call succeed so the directory has contents to remove.
+			const original = fs[method] as (...args: unknown[]) => unknown
+			let calls = 0
+			const spy = vi.spyOn(fs, method).mockImplementation(((...args: unknown[]) => {
+				if (++calls > 1) throw error
+				return original(...args)
+			}) as never)
+			await expect(createEditorProject('call', {}, async () => ({}))).rejects.toBe(error)
+			expect(spy).toHaveBeenCalledTimes(2)
+			expect(readdirSync(root)).toEqual([])
+			// Cleanup removes links without following them into the installed package.
+			expect(existsSync(createRequire(import.meta.url).resolve('@tevm/memory-client/package.json'))).toBe(true)
+		} finally {
+			vi.restoreAllMocks()
+			vi.unstubAllEnvs()
+			rmSync(root, { recursive: true, force: true })
+		}
+	},
+)
+
+it('reports the setup error when cleanup also fails', async () => {
+	const root = mkdtempSync(join(tmpdir(), 'tevm-editor-'))
+	const error = new Error('setup')
+	try {
+		vi.stubEnv('TMPDIR', root)
+		vi.stubEnv('TEMP', root)
+		vi.spyOn(fs, 'symlinkSync').mockImplementation(() => {
+			throw error
+		})
+		vi.spyOn(fs, 'rmSync').mockImplementation(() => {
+			throw new Error('cleanup')
+		})
+		const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+		await expect(createEditorProject('call', {}, async () => ({}))).rejects.toBe(error)
+		expect(stderr).toHaveBeenCalledWith('Failed to clean up project directory: cleanup\n')
+	} finally {
+		vi.restoreAllMocks()
 		vi.unstubAllEnvs()
 		rmSync(root, { recursive: true, force: true })
 	}

@@ -11,30 +11,39 @@ export function useInteractiveAction<TParams>(
 	createParams: (options: CliActionOptions) => TParams | Promise<TParams>,
 	enabled: boolean,
 ) {
-	const project = useRef<string | undefined>(undefined)
+	const owner = useRef<{ key: string; directory?: string } | undefined>(undefined)
 	const [editorActive, setEditorActive] = useState(false)
+	useEffect(() => {
+		const command: { key: string; directory?: string } = { key }
+		owner.current = command
+		setEditorActive(false)
+		return () => {
+			owner.current = undefined
+			if (command.directory) cleanupProject(command.directory)
+		}
+	}, [key])
 	const task = useCommandTask(
 		key,
 		async () => {
-			if (project.current) return executeTsFile(project.current)
+			const command = owner.current
+			if (!command || command.key !== key) throw new Error('Command closed before setup')
 			const directory = await createEditorProject(actionName, options, createParams)
-			project.current = directory
+			if (owner.current !== command) {
+				cleanupProject(directory)
+				throw new Error('Command closed before its editor opened')
+			}
+			command.directory = directory
 			setEditorActive(true)
 			try {
 				const code = await openEditor(directory)
 				if (code !== 0) throw new Error(`Editor exited with code ${code}`)
 			} finally {
-				setEditorActive(false)
+				if (owner.current === command) setEditorActive(false)
 			}
+			if (owner.current !== command) throw new Error('Command closed before execution')
 			return executeTsFile(directory)
 		},
 		enabled,
-	)
-	useEffect(
-		() => () => {
-			if (project.current) cleanupProject(project.current)
-		},
-		[],
 	)
 	return { ...task, editorActive }
 }
