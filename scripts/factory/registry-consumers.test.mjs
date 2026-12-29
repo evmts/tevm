@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -232,4 +232,41 @@ test('Deployoor diagnostics preserve the causal export, install or transaction e
 	)
 	const yarn = '➤ YN0016: │ @evmts/zevm-freebsd-arm64@npm:0.0.0: All versions quarantined'
 	assert.equal(deployoorFailure({ stdout: `➤ YN0000: Starting\n${yarn}\n➤ YN0000: Failed` }), yarn)
+})
+
+test('MCP setup examples start the local CLI after the native setup', () => {
+	const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
+	const bin = JSON.parse(read('packages/mcp/package.json')).bin['tevm-mcp']
+	const entry = `/packages/mcp/${bin.replace(/^\.\//, '')}`
+	for (const page of [
+		'packages/mcp/README.md',
+		'packages/mcp/docs/README.md',
+		'packages/mcp/docs/_media/SKILL.md',
+		'packages/mcp/SKILL.md',
+		'docs/node/src/content/docs/guides/mcp-server.mdx',
+	]) {
+		const text = read(page)
+		const setup = text.indexOf('native-engine-migration.md#native-development')
+		assert.ok(setup >= 0 && setup < text.indexOf('pnpm --filter @tevm/mcp build'), page)
+		assert.ok(text.includes(entry), page)
+		assert.doesNotMatch(text, /npx\s+(?:-y\s+)?@tevm\/mcp|['"]-y['"],\s*['"]@tevm\/mcp/, page)
+		if (page.endsWith('.md')) {
+			for (const client of ['claude', 'codex']) {
+				assert.ok(text.includes(`${client} mcp add tevm -- node "/absolute/path/to/tevm${entry}"`), page)
+			}
+		}
+		if (page.endsWith('SKILL.md')) continue
+		assert.match(text, /command = "node"\nargs = \["\/[^"]+\/packages\/mcp\/dist\/cli\.js"\]/, page)
+		let count = 0
+		for (const block of text.matchAll(/^```json[^\n]*\n([\s\S]*?)^```/gm)) {
+			if (!block[1].includes(entry)) continue
+			const config = JSON.parse(block[1])
+			const server = config.mcpServers?.tevm ?? config
+			count++
+			assert.equal(server.command, 'node', page)
+			assert.equal(server.args.length, 1, page)
+			assert.ok(server.args[0].startsWith('/') && server.args[0].endsWith(entry), page)
+		}
+		assert.ok(count >= 2, page)
+	}
 })

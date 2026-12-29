@@ -1,0 +1,4 @@
+{
+	"docs/node/src/content/docs/start/quickstart.mdx": ["scripts/verify-npm-quickstart.test.mjs"],
+	"docs/registry-consumers.md": ["scripts/factory/registry-consumers.test.mjs"]
+}

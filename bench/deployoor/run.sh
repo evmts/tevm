@@ -5,13 +5,22 @@ export CI=true NO_COLOR=1
 export HARNESS="$(cd -- "$(dirname -- "$0")" && pwd)"
 BENCH="$(mktemp -d)"
 export BENCH
+trap 'rm -rf -- "$BENCH"' EXIT
 CANDIDATE="$(realpath "${CANDIDATE:-$HARNESS}")"
 export CANDIDATE
 export RUNS="${RUNS:-6}" WORKERS="${WORKERS:-2}" PROFILE="${PROFILE:-0}" LEGACY="${LEGACY:-0}"
+export REPLAY_ONLY="${REPLAY_ONLY:-0}"
+if [[ "$REPLAY_ONLY" != 0 && "$REPLAY_ONLY" != 1 ]]; then
+	echo "REPLAY_ONLY must be 0 or 1" >&2
+	exit 2
+fi
+if [[ "$REPLAY_ONLY" == 1 && ( "$PROFILE" == 1 || "$LEGACY" == 1 ) ]]; then
+	echo "REPLAY_ONLY cannot be combined with PROFILE or LEGACY" >&2
+	exit 2
+fi
 export BEFORE=db7617a5eedf1c8f10ce96da1cbfdd190c9be7e4
 export MERGE=5b5e8d2f44114cbf572dd771df7b4789ea398d11
 unset FORK_RPC
-trap 'rm -rf -- "$BENCH"' EXIT
 node -e 'console.log({node:process.version,arch:process.arch,cpu:require("node:os").cpus()[0].model,parallelism:require("node:os").availableParallelism(),dispatch:process.env.TEVM_DISPATCH??"sync",mmap:process.env.MALLOC_MMAP_THRESHOLD_,trim:process.env.MALLOC_TRIM_THRESHOLD_})'
 if [[ -n "${ZEVM_NATIVE_PATH:-}" ]]; then
 	ZEVM_NATIVE_PATH="$(realpath "$ZEVM_NATIVE_PATH")"
