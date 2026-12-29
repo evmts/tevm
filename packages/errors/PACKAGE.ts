@@ -12,6 +12,8 @@ const Shell = scopedShell('packages/errors')
 // WorkspaceDeps settles to the zevm build alone, and the file works unchanged
 // when a dependency is added later. It adds the tsc declaration emit.
 const packageJson = S.file('package.json')
+// Tools that ignore `exports` resolve @tevm/errors/base through this manifest.
+const baseEntry = S.file('base/package.json')
 const tsconfig = S.file('tsconfig.json')
 const tsupConfig = S.file('tsup.config.ts')
 const typedocConfig = S.file('typedoc.json')
@@ -87,7 +89,7 @@ const docs = Shell.Build({
 
 const pack = S.Npm.Pack({
 	manifest: packageJson,
-	data: [build, types, declarations, srcs],
+	data: [build, types, declarations, srcs, baseEntry],
 })
 
 const packageLint = Shell.Test({

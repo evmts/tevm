@@ -493,7 +493,7 @@ export const homeDeclaration = {
 					type: 'code',
 					title: 'Fast local setup with shared read-only Smithers Cloud cache',
 					language: 'sh',
-					code: 'pnpm install\npnpm exec smthrs target //:zevm\npnpm exec smthrs target //factory:check\npnpm exec smthrs target //:mechanicalPrePush\nuphill --compare HEAD --compact',
+					code: '# Install Node, pnpm, Rust and mise first (see CONTRIBUTING.md).\nnode scripts/factory/checkout-native.mjs\nnode scripts/factory/bootstrap.mjs --install\npnpm exec smthrs target //:zevm\npnpm exec smthrs target //factory:check\npnpm exec smthrs target //:mechanicalPrePush\nuphill --compare HEAD --compact',
 				},
 				{
 					type: 'code',

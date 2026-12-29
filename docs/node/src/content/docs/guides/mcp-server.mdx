@@ -14,6 +14,20 @@ TEVM ships two complementary [Model Context Protocol (MCP)](https://modelcontext
 
 Each MCP session owns an isolated `MemoryClient` / `ZevmEngine` backed by Voltaire state and Guillotine Mini execution — no external node process or container required.
 
+The npm registry currently lists only a placeholder for `@tevm/mcp`.
+Follow the [contributor quick start](https://github.com/evmts/tevm/blob/main/CONTRIBUTING.md#quick-start)
+to install the workspace and check out the sibling repositories. Build the
+[native ZEVM addon](https://github.com/evmts/tevm/blob/main/docs/native-engine-migration.md#native-development)
+before starting a session. Then run these commands from the Tevm repository root.
+
+```sh
+pnpm --filter @tevm/mcp build
+node -p "require('node:path').resolve('packages/mcp/dist/cli.js')"
+```
+
+Use the absolute path printed by the second command in place of
+`/absolute/path/to/tevm/packages/mcp/dist/cli.js` in the examples below.
+
 <Tabs>
 <TabItem label="Claude Code (.mcp.json)">
 
@@ -21,8 +35,8 @@ Each MCP session owns an isolated `MemoryClient` / `ZevmEngine` backed by Voltai
 {
 	"mcpServers": {
 		"tevm": {
-			"command": "npx",
-			"args": ["-y", "@tevm/mcp"]
+			"command": "node",
+			"args": ["/absolute/path/to/tevm/packages/mcp/dist/cli.js"]
 		}
 	}
 }
@@ -33,8 +47,8 @@ Each MCP session owns an isolated `MemoryClient` / `ZevmEngine` backed by Voltai
 
 ```toml title="~/.codex/config.toml"
 [mcp_servers.tevm]
-command = "npx"
-args = ["-y", "@tevm/mcp"]
+command = "node"
+args = ["/absolute/path/to/tevm/packages/mcp/dist/cli.js"]
 ```
 
 </TabItem>
@@ -44,17 +58,13 @@ args = ["-y", "@tevm/mcp"]
 {
 	"name": "tevm",
 	"transport": "stdio",
-	"command": "npx",
-	"args": ["-y", "@tevm/mcp"]
+	"command": "node",
+	"args": ["/absolute/path/to/tevm/packages/mcp/dist/cli.js"]
 }
 ```
 
 </TabItem>
 </Tabs>
-
-:::note[Running from a local monorepo checkout]
-Build once with `pnpm --filter @tevm/mcp build`, then replace `npx -y @tevm/mcp` with `node /absolute/path/to/tevm-monorepo/packages/mcp/dist/cli.js`. Standard output is reserved strictly for MCP protocol frames.
-:::
 
 ## Available `@tevm/mcp` tools (19)
 
