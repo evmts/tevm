@@ -4,7 +4,17 @@ import { fileURLToPath } from 'node:url'
 
 const hook = fileURLToPath(new URL('./mutation-hook.mjs', import.meta.url))
 const suite = fileURLToPath(new URL('./actions.node.mjs', import.meta.url))
+const reasons = {
+	keyCase: 'equivalent keys must yield identical candidates',
+	eagerKeys: 'an early match must leave the rest of the access list untouched',
+	retryTail: 'retry must preserve the entire untraced request',
+	retryMethod: 'retry must preserve the entire untraced request',
+}
 const controls = {
+	keyCase: 'deal candidate performance:',
+	retryMethod: 'simulation: malformed bundle cardinality',
+	retryTail: 'simulation: malformed bundle cardinality',
+	eagerKeys: 'deal candidate performance:',
 	pad: 'storage: 1024 seeded short words',
 	cleanup: 'snapshot: cleanup always runs',
 	rawData: 'call: 512 seeded quantity',
@@ -39,5 +49,9 @@ for (const [mutant, expected] of Object.entries(controls)) {
 		failures.some((line) => line.includes(expected)),
 		`${mutant}: expected ${expected}, got ${failures}`,
 	)
+	if (mutant in reasons) {
+		const report = result.stdout.split(/^# Subtest: /m).find((part) => part.startsWith(expected))
+		assert.ok(report?.includes(reasons[mutant]), `${mutant}: expected assertion "${reasons[mutant]}"`)
+	}
 	process.stdout.write(`${mutant}: rejected by regression suite\n`)
 }

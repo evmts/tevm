@@ -3,10 +3,26 @@ import { registerHooks } from 'node:module'
 
 // In-memory negative controls only; production files are never edited.
 const mutations = {
+	keyCase: ['erc20BalanceSlotCandidates.js', 'pad(raw).toLowerCase()', 'pad(raw)'],
+	retryMethod: [
+		'simulateWithSimulateV1.js',
+		"method: 'eth_simulateV1',",
+		"method: executionId ? 'eth_simulateV1' : 'eth_call',",
+	],
+	retryTail: ['simulateWithSimulateV1.js', 'blockTag,\n', 'blockTag, ...(executionId ? [] : [null]),\n'],
+	eagerKeys: [
+		'erc20BalanceSlotCandidates.js',
+		'for (const key of accessListKeys)',
+		'for (const key of [...accessListKeys])',
+	],
 	pad: ['tevmSetAccount.js', ".padStart(64, '0')", ".padEnd(64, '0')"],
 	cleanup: ['withSnapshot.js', 'reverted !== true', 'reverted === true'],
 	rawData: ['tevmCall.js', 'return { rawData }', "return { rawData: '0x' }"],
-	nativeLog: ['extractAssetChanges.js', 'if (traceTransfers && address.toLowerCase()', 'if (address.toLowerCase()'],
+	nativeLog: [
+		'extractAssetChanges.js',
+		'traceTransfers && emitter === nativeLogAddress',
+		'emitter === nativeLogAddress',
+	],
 	rollback: [
 		'withStorageRollback.js',
 		'await write(previous)',

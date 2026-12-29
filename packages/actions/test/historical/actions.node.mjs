@@ -313,10 +313,15 @@ test('simulation: malformed bundle cardinality fails closed and infrastructure e
 			(e) => e === original,
 		)
 		// Backends without the tracing extension reject its field as invalid params, so only that code earns one plain retry.
-		const traced = client.requests.map(({ params: [options] }) => options.zevmTrace)
-		assert.deepEqual(traced, code === -32602 ? [true, undefined] : [true])
-		const strip = ({ params: [{ zevmTrace: _, ...options }, block] }) => [options, block]
-		for (const request of client.requests) assert.deepEqual(strip(request), strip(client.requests[0]))
+		assert.equal(client.requests.length, code === -32602 ? 2 : 1)
+		const [first, retry] = client.requests
+		assert.equal(first.method, 'eth_simulateV1')
+		assert.equal(first.params[0].zevmTrace, true)
+		if (code === -32602) {
+			const expected = structuredClone(first)
+			delete expected.params[0].zevmTrace
+			assert.deepEqual(retry, expected, 'retry must preserve the entire untraced request')
+		}
 	}
 	const unsupported = rpc(() => {
 		throw Object.assign(Error('wrapped'), { code: -1, cause: { code: -32601 } })
@@ -565,16 +570,28 @@ test('deal: unsupported call overrides use reverted snapshot probes, preserve si
 })
 
 test('deal candidate performance: access-list hit stays lazy, dedupes casing/padding and bounds exhaustive candidates', () => {
-	const first = word(1),
-		iterator = iterateErc20BalanceSlotCandidates(A, [first, '0x01', first.toUpperCase().replace('0X', '0x')])
-	assert.equal(iterator.next().value, first)
-	const all = erc20BalanceSlotCandidates(A, [first, '0x01', first.toUpperCase().replace('0X', '0x')])
+	const first = word(0xab)
+	const keys = [first, word(2)]
+	let reads = 0
+	Object.defineProperty(keys, 1, {
+		get() {
+			reads++
+			return word(2)
+		},
+	})
+	const iterator = iterateErc20BalanceSlotCandidates(A, keys)
+	assert.deepEqual(iterator.next(), { done: false, value: first })
+	assert.equal(reads, 0, 'an early match must leave the rest of the access list untouched')
+	assert.deepEqual(iterator.next(), { done: false, value: word(2) })
+	assert.equal(reads, 1)
+	const all = erc20BalanceSlotCandidates(A, [first, '0xab', first.toUpperCase().replace('0X', '0x')])
+	assert.deepEqual(all, erc20BalanceSlotCandidates(A, [first]), 'equivalent keys must yield identical candidates')
 	assert.equal(new Set(all).size, all.length)
 	assert.ok(all.length <= 45)
 	assert.equal(all[0], first)
 	const start = performance.now()
 	for (let i = 0; i < 5000; i++) assert.equal(iterateErc20BalanceSlotCandidates(A, [first]).next().value, first)
-	// Broad catastrophic-regression guard; RPC counts above are the deterministic performance contract.
+	// Broad catastrophic-regression guard; access-list reads above are the deterministic performance contract.
 	assert.ok(performance.now() - start < 5000)
 })
 
