@@ -200,12 +200,16 @@ WebSocket and IPC subscriptions use native block, log, and pending-transaction f
 
 Give Claude Code, Codex, Cursor, or Antigravity isolated EVM sessions over stdio with 19 tools (forking, multi-file Foundry `solc` compilation, deploy/call/send, impersonation, snapshots/revert, ERC-20 deals, bundle simulation, and bounded `debug_traceCall` traces):
 
+Start with the [contributor quick start](CONTRIBUTING.md#quick-start) and
+[build the native ZEVM addon](docs/native-engine-migration.md#native-development).
+Then run the server from the repository root.
+
 ```sh
 pnpm --filter @tevm/mcp build
 node packages/mcp/dist/cli.js
 ```
 
-`@tevm/mcp` 2.0 is not on npm yet. Its npm page is an empty `0.0.0` placeholder, so `npx -y @tevm/mcp` starts nothing until 2.0 is published.
+The npm registry currently lists only a placeholder for `@tevm/mcp`. Configure your client to run Node with the absolute path to the built CLI.
 
 See the [MCP Server Guide](docs/node/src/content/docs/guides/mcp-server.mdx) and [`packages/mcp/README.md`](packages/mcp/README.md).
 
