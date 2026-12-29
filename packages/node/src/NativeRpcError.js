@@ -1,4 +1,4 @@
-import { BaseError } from '@tevm/errors'
+import { BaseError } from '@tevm/errors/base'
 
 /**
  * A native JSON-RPC failure, retaining the exact numeric code and optional error data.

@@ -8,4 +8,4 @@
 
 > **ZevmStorageEngine** = `"flat_lsm"` \| `"legacy_disk"`
 
-Persistent full-client disk storage engine supported by native `@evmts/zevm` >= 0.2.0.
+Persistent full-client disk storage engine supported by native `@evmts/zevm` >= 0.3.0.

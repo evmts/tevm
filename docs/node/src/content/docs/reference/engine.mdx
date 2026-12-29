@@ -61,7 +61,7 @@ export type ZevmEngine = {
 | `fetch` | `typeof fetch` | `globalThis.fetch` | Custom `fetch` forwarded to `@evmts/zevm/browser` for WASM loading and upstream requests. |
 | `backend` | `ZevmBackend` | `undefined` | Custom `{ rpc, close }` JSON-RPC backend. Mutually exclusive with `wasm`. |
 | `wasm` | `boolean \| ZevmWasmSource` | auto outside server runtimes | Built-in `@evmts/zevm/browser` WASM reactor control (`true`, `ArrayBuffer`, `ArrayBufferView`, `WebAssembly.Module`, or `false`). Mutually exclusive with `backend`. |
-| `datadir` | `string` | `undefined` | Persistent full-client data directory (native Node-API only; rejected with `wasm`). Requires `@evmts/zevm >= 0.2.0`. |
+| `datadir` | `string` | `undefined` | Persistent full-client data directory (native Node-API only; rejected with `wasm`). Requires `@evmts/zevm >= 0.3.0`. |
 | `storageEngine` | `'flat_lsm' \| 'legacy_disk'` | `undefined` | Disk storage engine (`ZevmStorageEngine`) for `datadir`. Pair `'flat_lsm'` with `datadir` for FlatDB + PathTrie + NativeFlatKv LSM storage. |
 | `cacheMb` | `number` | `undefined` | Bounded RAM cache budget in MiB for `'flat_lsm'` (safe integer `>= 16`). |
 | `historyRetention` | `number` | `undefined` | Number of blocks of reverse historical state retained behind persisted head (unsigned safe integer). |

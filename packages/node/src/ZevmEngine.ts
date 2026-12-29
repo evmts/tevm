@@ -21,11 +21,19 @@ export type ZevmBackend = {
 	close: () => void | Promise<void>
 }
 
-/** Persistent full-client disk storage engine supported by native `@evmts/zevm` >= 0.2.0. */
+/** Persistent full-client disk storage engine supported by native `@evmts/zevm` >= 0.3.0. */
 export type ZevmStorageEngine = 'flat_lsm' | 'legacy_disk'
 
 /** Engine configuration. Each engine owns independent state. */
 export type ZevmEngineOptions = {
+	/**
+	 * Native RPC scheduling. The default ('async') uses the addon's worker pool when available.
+	 * Choose 'sync' only in a dedicated test worker with short, local in-memory calls. A call
+	 * blocks the JS thread until it finishes. Do not use with network requests or shared servers.
+	 * The public API still returns promises, serializes requests and drains the queue on close.
+	 * Sync requires the built-in native backend without a configured fork or disk storage.
+	 */
+	nativeDispatch?: 'async' | 'sync'
 	/**
 	 * Unsigned safe integer chain ID. Defaults to `common.id`, then 31337.
 	 * With an injected `backend`, initialization fails when the backend's `eth_chainId` differs.

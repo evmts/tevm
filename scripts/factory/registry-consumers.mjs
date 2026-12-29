@@ -7,12 +7,13 @@ import { promisify } from 'node:util'
 import { candidateRegistry } from './candidate-registry.mjs'
 import { verifyHosts } from './consumer-hosts.mjs'
 import { knownDiagnostics, verifyVersions, versions } from './consumer-versions.mjs'
+import { checkDeployoor } from './deployoor-consumer.mjs'
 
-const modes = ['legacy', 'latest', 'voltaire']
+const modes = ['legacy', 'latest', 'voltaire', 'deployoor']
 const [mode, archives, tools] = process.argv.slice(2)
 if (mode === 'candidate' ? !archives : archives || (mode && ![...modes, 'monitor'].includes(mode))) {
 	throw new Error(
-		'Usage: node scripts/factory/registry-consumers.mjs [legacy | latest | voltaire | candidate <archives> [host-tools] | monitor]',
+		'Usage: node scripts/factory/registry-consumers.mjs [legacy | latest | voltaire | deployoor | candidate <archives> [host-tools] | monitor]',
 	)
 }
 const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8')
@@ -50,7 +51,24 @@ await build({
 const registry = archives ? await candidateRegistry(resolve(archives)) : undefined
 const report = []
 const execute = promisify(execFile)
+function record(result) {
+	console.log(JSON.stringify(result))
+	report.push(result)
+	try {
+		writeFileSync('registry-consumers.json', `${JSON.stringify(report, null, 2)}\n`)
+	} catch (error) {
+		console.error(`Failed to write registry-consumers.json: ${error.message}`)
+		process.exitCode = 1
+	}
+}
+
 async function check(kind, manager) {
+	if (kind === 'deployoor') {
+		const result = checkDeployoor({ profile: 'pinned', manager })
+		record({ kind, ...result })
+		if (result.stage !== 'passed') process.exitCode = 1
+		return
+	}
 	const cwd = mkdtempSync(join(tmpdir(), 'tevm-registry-'))
 	const result = { kind, manager, node: process.version, stage: 'setup' }
 	const env = {
@@ -143,13 +161,8 @@ async function check(kind, manager) {
 			console.warn(`::warning::${kind} ${manager} still fails. See registry-consumers.json`)
 		else process.exitCode = 1
 	} finally {
-		console.log(JSON.stringify(result))
-		report.push(result)
 		try {
-			writeFileSync('registry-consumers.json', `${JSON.stringify(report, null, 2)}\n`)
-		} catch (error) {
-			console.error(`Failed to write registry-consumers.json: ${error.message}`)
-			process.exitCode = 1
+			record(result)
 		} finally {
 			rmSync(cwd, { recursive: true, force: true })
 		}
