@@ -22,7 +22,10 @@ export type CallParams = {
 	/** Require a mined, successful receipt. A pending or reverted transaction throws with its hash. */
 	addToBlockchain?: boolean
 }
-/** Simulation output or the hash of a submitted transaction. */
+/**
+ * Simulation output or the hash of a submitted transaction. `tevmCall` leaves `rawData` as `0x` for a submitted
+ * transaction, whatever it returned. `tevmContract` reads the output of a mined transaction.
+ */
 export type CallResult = { rawData: Hex; txHash?: Hex; receipt?: JsonValue }
 /** Account fields to update in native state. Unspecified fields are preserved. */
 export type SetAccountParams = {
@@ -38,7 +41,9 @@ export type GetAccountResult = {
 	address: Address
 	balance: bigint
 	nonce: bigint
+	/** Complete hex bytes, or `0x` for an account without code. */
 	deployedBytecode: Hex
+	/** Hex slots and values up to 32 bytes, preserved as returned by the backend. */
 	storage: Record<Hex, Hex>
 }
 export type MineParams = { blocks?: number; interval?: number }

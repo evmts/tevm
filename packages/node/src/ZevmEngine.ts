@@ -21,7 +21,7 @@ export type ZevmBackend = {
 	close: () => void | Promise<void>
 }
 
-/** Persistent full-client disk storage engine supported by native `@evmts/zevm` >= 0.2.0. */
+/** Persistent full-client disk storage engine supported by native `@evmts/zevm` >= 0.3.0. */
 export type ZevmStorageEngine = 'flat_lsm' | 'legacy_disk'
 
 /** Engine configuration. Each engine owns independent state. */

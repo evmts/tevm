@@ -1,4 +1,5 @@
 import { getMaxSubscriptions } from './getMaxSubscriptions.js'
+import { parseLossless } from './parseLossless.js'
 import {
 	canSkipHostParse,
 	drainRetiringFilters,
@@ -136,8 +137,8 @@ export function createRpcConnection(engine, send, options = {}) {
 			return toSubscriptionError(id, error)
 		}
 	}
-	/** @param {unknown[]} batch @param {Array<[string, SubscriptionEntry]>} pendingActivations */
-	const dispatchBatch = async (batch, pendingActivations) => {
+	/** @param {unknown[]} batch @param {unknown[]} nativeBatch @param {Array<[string, SubscriptionEntry]>} pendingActivations */
+	const dispatchBatch = async (batch, nativeBatch, pendingActivations) => {
 		const responses = []
 		/** @type {unknown[]} */
 		let chunk = []
@@ -146,17 +147,17 @@ export function createRpcConnection(engine, send, options = {}) {
 			const native = await engine.rpc(JSON.stringify(chunk))
 			chunk = []
 			if (native !== null) {
-				const parsed = JSON.parse(native)
+				const parsed = parseLossless(native)
 				if (Array.isArray(parsed)) responses.push(...parsed)
 				else responses.push(parsed)
 			}
 		}
-		for (const item of batch) {
+		for (const [index, item] of batch.entries()) {
 			if (isSubscriptionRequest(item)) {
 				await flushChunk()
 				responses.push(await dispatch(item, pendingActivations))
 			} else {
-				chunk.push(item)
+				chunk.push(nativeBatch[index])
 			}
 		}
 		await flushChunk()
@@ -193,7 +194,7 @@ export function createRpcConnection(engine, send, options = {}) {
 			try {
 				if (isSubscriptionRequest(value)) response = JSON.stringify(await dispatch(value, pendingActivations))
 				else if (Array.isArray(value) && value.some(isSubscriptionRequest))
-					response = await dispatchBatch(value, pendingActivations)
+					response = await dispatchBatch(value, /** @type {unknown[]} */ (parseLossless(json)), pendingActivations)
 				else response = await engine.rpc(json)
 			} catch (error) {
 				for (const [, entry] of pendingActivations) {

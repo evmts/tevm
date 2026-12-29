@@ -10,7 +10,7 @@ function literal(value) {
 	if (Array.isArray(value)) return `[${value.map(literal).join(', ')}]`
 	if (value && typeof value === 'object')
 		return `{ ${Object.entries(value)
-			.map(([key, item]) => `${JSON.stringify(key)}: ${literal(item)}`)
+			.map(([key, item]) => `${key === '__proto__' ? '["__proto__"]' : JSON.stringify(key)}: ${literal(item)}`)
 			.join(', ')} }`
 	return value === undefined ? 'undefined' : JSON.stringify(value)
 }
