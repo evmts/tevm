@@ -2,7 +2,7 @@
 ; An accepted chainId, interval, blockNumber, or historyRetention is an exact u64; cacheMb is at least 16.
 ; Number.isSafeInteger bounds the magnitude by 2^53 - 1, where doubles are exact.
 ; models: packages/node/src/resolveEngineOptions.js::validateIntegers
-; models: packages/node/src/resolveEngineOptions.js::validateFullClientOptions
+; models: packages/node/src/resolveEngineOptions.js::resolveFullClientOptions
 ; expected: unsat (hypotheses and the negated claim have no model)
 (set-logic ALL)
 (declare-const v Int)

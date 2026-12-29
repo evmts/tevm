@@ -60,6 +60,7 @@ PARSE = "packages/node/src/parseRpcResponse.js"
 FETCHER = "packages/jsonrpc/src/createJsonRpcFetcher.js"
 RESOLVE = "packages/node/src/resolveEngineOptions.js"
 SELECT = "packages/node/src/selectEngineBackend.js"
+FULL_CLIENT = "packages/node/src/fullClientConfig.js"
 CONFIGURE = "packages/node/src/configureEngine.js"
 ENGINE = "packages/node/src/createZevmEngine.js"
 WASM = "packages/node/src/createWasmBackend.js"
@@ -408,6 +409,9 @@ RPC_DECLS = bools("isObject", "version2", "idEq", "idNull", "hasResult", "hasErr
 # `expectedId` is a number, so an id cannot be both `null` and equal to it.
 RPC_HYPS = ["(not (and idEq idNull))"]
 
+# One presence bit per row of fullClientConfig's fields. fromOptions copies all
+# defined values and isSet tests the corresponding native keys for !== undefined.
+# In particular, historyRetention: 0 and allowEngineMethods: false set their bits.
 DISK_OPTION_VARS = (
     "optDatadir",
     "optStorageEngine",
@@ -418,21 +422,44 @@ DISK_OPTION_VARS = (
     "optAllowEngineMethods",
 )
 
-SELECT_DECLS = bools("hasBackend", "wasmRequested", "wasmFalse", "hasCreateRequire", "isServer", *DISK_OPTION_VARS) + [
+SELECT_PINS = (
+    Pin(SELECT, "selectEngineBackend"),
+    Pin(RESOLVE, "resolveEngineOptions"),
+    Pin(RESOLVE, "validateBackendOptions"),
+    Pin(RESOLVE, "resolveFullClientOptions"),
+    Pin(FULL_CLIENT, "fields"),
+    Pin(FULL_CLIENT, "fullClientConfig"),
+)
+
+# After validation, wasmRequested means true or a source accepted by isWasmSource.
+# The resolver and selector share that predicate. We assume stable options and
+# predicate results, and abstract away the binary representation of a source.
+# Dispatch is either sync, invalid, or one of async/omitted. A fork is present
+# precisely when resolveEngineOptions populated wasmOptions.fork. A native
+# selection denotes the loader route, before addon loading or initialization.
+SELECT_DECLS = bools(
+    "hasBackend", "validBackend", "wasmRequested", "wasmFalse", "hasCreateRequire",
+    "isServer", "fork", "syncDispatch", "invalidDispatch", *DISK_OPTION_VARS
+) + [
     define("hasDisk", "Bool", f"(or {' '.join(DISK_OPTION_VARS)})"),
-    # selectEngineBackend's branches, in order.
-    define("pickCustom", "Bool", "hasBackend"),
-    define("pickWasmExplicit", "Bool", "(and (not hasBackend) wasmRequested)"),
-    define("pickNative", "Bool", "(and (not hasBackend) (not wasmRequested) (or hasCreateRequire isServer))"),
-    define("noNative", "Bool", "(and (not hasBackend) (not wasmRequested) (not hasCreateRequire) (not isServer))"),
-    define("throwsUnavailable", "Bool", "(and noNative wasmFalse)"),
-    define("throwsDisk", "Bool", "(and noNative (not wasmFalse) hasDisk)"),
-    define("pickWasmAuto", "Bool", "(and noNative (not wasmFalse) (not hasDisk))"),
+    define("throwsDispatch", "Bool", "(or invalidDispatch (and syncDispatch (or hasBackend wasmRequested fork hasDisk)))"),
+    define("dispatchOk", "Bool", "(not throwsDispatch)"),
+    define("throwsBackend", "Bool", "(and dispatchOk hasBackend (not validBackend))"),
+    define("pickCustom", "Bool", "(and dispatchOk hasBackend validBackend)"),
+    define("pickWasmExplicit", "Bool", "(and dispatchOk (not hasBackend) wasmRequested)"),
+    define("needsHost", "Bool", "(and dispatchOk (not hasBackend) (not wasmRequested))"),
+    define("pickNative", "Bool", "(and needsHost (or hasCreateRequire isServer))"),
+    define("noNative", "Bool", "(and needsHost (not hasCreateRequire) (not isServer))"),
+    define("throwsUnavailable", "Bool", "(and noNative (or wasmFalse syncDispatch))"),
+    define("canFallback", "Bool", "(and noNative (not wasmFalse) (not syncDispatch))"),
+    define("throwsDisk", "Bool", "(and canFallback hasDisk)"),
+    define("pickWasmAuto", "Bool", "(and canFallback (not hasDisk))"),
     define("pickWasm", "Bool", "(or pickWasmExplicit pickWasmAuto)"),
     define("selected", "Bool", "(or pickCustom pickWasm pickNative)"),
 ]
-# resolveEngineOptions rejects these combinations before selection runs.
+# Mutually exclusive modes and combinations rejected by resolveEngineOptions.
 SELECT_HYPS = [
+    "(not (and syncDispatch invalidDispatch))",
     "(not (and wasmRequested wasmFalse))",
     "(not (and hasBackend (or wasmRequested wasmFalse)))",
     "(not (and hasDisk wasmRequested))",
@@ -440,7 +467,7 @@ SELECT_HYPS = [
 
 # After successful option validation, follow the fork through both initialization paths.
 # wasmSupportsFork is the constructor capability, independent of backend selection.
-FORK_DECLS = SELECT_DECLS + bools("fork", "hasHash", "wasmSupportsFork") + [
+FORK_DECLS = SELECT_DECLS + bools("hasHash", "wasmSupportsFork") + [
     define("forkHandled", "Bool", "pickWasm"),
     define("engineConfigures", "Bool", "(and fork (not forkHandled))"),
     define("constructorFork", "Bool", "(and wasmSupportsFork (not hasHash))"),
@@ -615,7 +642,7 @@ THEOREMS: Sequence[Theorem] = (
     Theorem(
         name="engine_options_safe_integer_gate",
         title="An accepted chainId, interval, blockNumber, or historyRetention is an exact u64; cacheMb is at least 16.",
-        pins=(Pin(RESOLVE, "validateIntegers"), Pin(RESOLVE, "validateFullClientOptions")),
+        pins=(Pin(RESOLVE, "validateIntegers"), Pin(RESOLVE, "resolveFullClientOptions")),
         declarations=ints("v", "cacheMb")
         + [
             define("safe", "Bool", f"(and (<= (- {SAFE}) v) (<= v {SAFE}))"),
@@ -661,16 +688,13 @@ THEOREMS: Sequence[Theorem] = (
     Theorem(
         name="fork_configured_exactly_once",
         title="Each requested fork takes one initialization path. Injected hash pins are checked without reset.",
-        pins=(
-            Pin(SELECT, "selectEngineBackend"),
+        pins=SELECT_PINS + (
             Pin(ENGINE, "createZevmEngine"),
             Pin(CONFIGURE, "configureEngine"),
             Pin(CONFIGURE, "configureFork"),
             Pin(WASM, "createWasmBackend"),
             Pin(WASM, "resetWasmFork"),
             Pin(FORK, "resolveFork"),
-            Pin(RESOLVE, "resolveEngineOptions"),
-            Pin(RESOLVE, "validateBackendOptions"),
         ),
         declarations=FORK_DECLS,
         hypotheses=FORK_HYPS,
@@ -681,20 +705,40 @@ THEOREMS: Sequence[Theorem] = (
     ),
     Theorem(
         name="backend_selection_total_and_exclusive",
-        title="Backend selection picks exactly one backend or throws; it never does both or neither.",
-        pins=(Pin(SELECT, "selectEngineBackend"), Pin(RESOLVE, "validateBackendOptions")),
+        title="Backend selection chooses one route or rejects the options before loading.",
+        pins=SELECT_PINS,
         declarations=SELECT_DECLS,
         hypotheses=SELECT_HYPS,
-        claim=exactly_one("pickCustom", "pickWasm", "pickNative", "throwsUnavailable", "throwsDisk"),
+        claim="(and "
+        + exactly_one(
+            "pickCustom", "pickWasm", "pickNative", "throwsDispatch", "throwsBackend", "throwsUnavailable", "throwsDisk"
+        )
+        + " (=> invalidDispatch throwsDispatch)"
+        " (=> (and syncDispatch (or hasBackend wasmRequested fork hasDisk)) throwsDispatch)"
+        " (=> (and syncDispatch (not throwsDispatch) (not hasCreateRequire) (not isServer)) throwsUnavailable))",
+        notes="validBackend means an injected backend implements rpc and close. Native routing includes deferred ESM loading.\n"
+        "Loader and constructor errors are outside the routing decision.",
+    ),
+    Theorem(
+        name="synchronous_dispatch_requires_local_native",
+        title="Synchronous dispatch selects exactly the available local in-memory native routes.",
+        pins=SELECT_PINS,
+        declarations=SELECT_DECLS,
+        hypotheses=SELECT_HYPS,
+        claim="(and (=> invalidDispatch (not selected))"
+        " (=> syncDispatch (and (not pickWasm) (not pickCustom)"
+        " (= pickNative (and (not hasBackend) (not wasmRequested) (not fork) (not hasDisk)"
+        " (or hasCreateRequire isServer))))))",
+        notes="Native route selection only. Addon loading and subsequent RPC behavior are outside this model.",
     ),
     Theorem(
         name="disk_options_never_reach_wasm",
         title="Disk storage options (including historyRetention and allowEngineMethods) never select the in-memory WASM backend.",
-        pins=(Pin(SELECT, "selectEngineBackend"), Pin(SELECT, "DISK_CONFIG_KEYS"), Pin(RESOLVE, "validateFullClientOptions")),
+        pins=SELECT_PINS,
         declarations=SELECT_DECLS,
         hypotheses=SELECT_HYPS,
         claim="(=> hasDisk (not pickWasm))",
-        notes="Regression: every key in DISK_CONFIG_KEYS and validateFullClientOptions.hasDisk is modeled explicitly.",
+        notes="Each full-client option is present when defined, including historyRetention: 0 and allowEngineMethods: false.",
     ),
     Theorem(
         name="storage_rollback_original_exit_restores",
