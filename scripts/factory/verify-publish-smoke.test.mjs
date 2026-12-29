@@ -27,6 +27,7 @@ import {
 	consumerManifests,
 	internalRangeProblems,
 	pinnedYarn,
+	pinnedYarnEnvironment,
 	stagedArchive,
 	verifyPack,
 	verifyStatic,
@@ -286,7 +287,7 @@ test('the Yarn consumer installs an engine and platform package published a mome
 		)
 		return promisify(execFile)('corepack', [`yarn@${YARN_VERSION}`, 'install'], {
 			cwd,
-			env: { ...process.env, COREPACK_ENABLE_DOWNLOAD_PROMPT: '0' },
+			env: pinnedYarnEnvironment(),
 		})
 	}
 	await install('@evmts/zevm')

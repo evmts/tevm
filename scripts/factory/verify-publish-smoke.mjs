@@ -700,6 +700,13 @@ export function consumerManifests(archives, typescriptVersion) {
 	}
 }
 
+/** Keep inherited Yarn settings out of both production and test consumers. */
+export function pinnedYarnEnvironment() {
+	const yarnEnv = Object.fromEntries(Object.entries(env).filter(([key]) => !/^(?:yarn|berry)_/i.test(key)))
+	yarnEnv.COREPACK_ENABLE_DOWNLOAD_PROMPT = '0'
+	return yarnEnv
+}
+
 /**
  * Use Corepack's exact Yarn release for the Plug'n'Play consumer.
  * @param {string} cwd
@@ -707,8 +714,7 @@ export function consumerManifests(archives, typescriptVersion) {
  * @returns {(args: string[], check: string) => string}
  */
 export function pinnedYarn(cwd, execute = run) {
-	const yarnEnv = Object.fromEntries(Object.entries(env).filter(([key]) => !/^(?:yarn|berry)_/i.test(key)))
-	yarnEnv.COREPACK_ENABLE_DOWNLOAD_PROMPT = '0'
+	const yarnEnv = pinnedYarnEnvironment()
 	const yarn = (args, check) => execute('corepack', [`yarn@${YARN_VERSION}`, ...args], cwd, check, yarnEnv)
 	const version = yarn(['--version'], `resolve Yarn ${YARN_VERSION}`)
 	if (version !== YARN_VERSION) {
