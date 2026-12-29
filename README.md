@@ -279,10 +279,13 @@ Use Node from `.nvmrc`, pnpm from `package.json`, Rust (required by ZEVM's addon
 ```sh
 nvm use
 mise install
-pnpm install
-pnpm factory:preflight
+node scripts/factory/checkout-native.mjs
+node scripts/factory/bootstrap.mjs --install
+node scripts/factory/preflight.mjs --mode core
 pnpm build:host
 ```
+
+Bootstrap initializes `vendor/flows`, installs the dependencies and links the `smthrs` CLI that the Git hooks use. Check out the native sources first so pnpm links ZEVM's platform package from the sibling workspace. If you installed dependencies first, rerun `mise exec -- pnpm install --frozen-lockfile` after checkout.
 
 Rebuild ZEVM's native Node-API addon after local Zig changes:
 

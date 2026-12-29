@@ -1,0 +1,6 @@
+{
+	"type": "module",
+	"main": "../dist/ethereum/BaseError.cjs",
+	"module": "../dist/ethereum/BaseError.js",
+	"types": "../dist/ethereum/BaseError.d.cts"
+}
