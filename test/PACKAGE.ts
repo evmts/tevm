@@ -77,13 +77,18 @@ const conformanceTargets = S.Shell.Build({
 
 // Native conformance is owned by Guillotine Mini. These targets retain the
 // repository's suite labels while executing its real Zig specification tests.
+const nativeRunner = [
+	S.file('//scripts/native-conformance.mjs'),
+	S.file('//scripts/factory/blockchain-replay.mjs'),
+	S.file('//scripts/factory/mini-branch-state.patch'),
+]
 const nativeConformanceRegression = S.Shell.Test({
 	bin: S.Runtime.bin,
 	args: ['--test', 'scripts/native-conformance.test.mjs'],
-	data: [S.file('//scripts/native-conformance.mjs'), S.file('//scripts/native-conformance.test.mjs')],
+	data: [...nativeRunner, S.file('//scripts/native-conformance.test.mjs')],
 })
 const nativeInputs = [
-	S.file('//scripts/native-conformance.mjs'),
+	...nativeRunner,
 	S.file('//factory/native-dependencies.json'),
 	S.file('//mise.toml'),
 	nativeConformanceRegression,

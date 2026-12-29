@@ -14,6 +14,8 @@ For an embedded Node.js engine use `createMemoryClient` from `@tevm/memory-clien
 
 `tevmContract` uses the supplied arguments to select the overload for both calldata and return decoding. `tevmSetAccount` accepts storage slots and values as hex quantities or hex data up to 32 bytes and sends each as a left-padded 32-byte word.
 
+`tevmGetAccount` verifies that deployed code contains whole hex bytes (`0x` for empty code) and that each storage slot and value has 1–64 hex digits after `0x`. It preserves short and padded forms and returns an empty map when storage is omitted or null.
+
 Simulated calls accept runtime bytecode in `code`, including actions built with `withCode`. The call applies the code to the destination and preserves other account overrides. An addressless simulation uses the zero address. Submitting a transaction requires a sender or an account supplied by the node. With `addToBlockchain`, a pending transaction after mining or a reverted receipt throws an error carrying `txHash`.
 
 Use [`tevmDeal`](docs/functions/tevmDeal.md) to set a native or ERC-20 balance. For ordered call bundles, `tevmSimulate` returns each call's result or revert, gas used, and asset movements.

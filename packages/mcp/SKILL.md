@@ -9,12 +9,26 @@ description: Use the @tevm/mcp server to fork EVM chains, impersonate accounts, 
 
 ## Install
 
-| Agent       | Setup                                                                                                                            |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Claude Code | `claude mcp add tevm -- npx -y @tevm/mcp`, then copy this file to `.claude/skills/tevm-evm/SKILL.md`                             |
-| Codex       | `codex mcp add tevm -- npx -y @tevm/mcp`, then reference this file from `AGENTS.md`                                              |
-| Cursor      | Add `{"mcpServers":{"tevm":{"command":"npx","args":["-y","@tevm/mcp"]}}}` to `.cursor/mcp.json`; add this file as a project rule |
-| Antigravity | Add the same `mcpServers` block to `~/.gemini/antigravity/mcp_config.json`; add this file to the workspace skills                |
+The npm registry currently lists only a placeholder for `@tevm/mcp`.
+Follow the [contributor quick start](https://github.com/evmts/tevm/blob/main/CONTRIBUTING.md#quick-start)
+to install the workspace and check out the sibling repositories. Build the
+[native ZEVM addon](https://github.com/evmts/tevm/blob/main/docs/native-engine-migration.md#native-development)
+before starting a session. Then run these commands from the Tevm repository root.
+
+```sh
+pnpm --filter @tevm/mcp build
+node -p "require('node:path').resolve('packages/mcp/dist/cli.js')"
+```
+
+Use the absolute path printed by the second command in place of
+`/absolute/path/to/tevm/packages/mcp/dist/cli.js` in the examples below.
+
+| Agent | Setup |
+| --- | --- |
+| Claude Code | `claude mcp add tevm -- node "/absolute/path/to/tevm/packages/mcp/dist/cli.js"`, then copy this file to `.claude/skills/tevm-evm/SKILL.md` |
+| Codex       | `codex mcp add tevm -- node "/absolute/path/to/tevm/packages/mcp/dist/cli.js"`, then reference this file from `AGENTS.md` |
+| Cursor      | Add `{"mcpServers":{"tevm":{"command":"node","args":["/absolute/path/to/tevm/packages/mcp/dist/cli.js"]}}}` to `.cursor/mcp.json`; add this file as a project rule |
+| Antigravity | Add the same `mcpServers` block to `~/.gemini/antigravity/mcp_config.json`; add this file to the workspace skills |
 
 ## Rules
 

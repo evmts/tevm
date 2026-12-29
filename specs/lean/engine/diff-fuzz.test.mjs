@@ -970,20 +970,14 @@ test('directed trace: close is idempotent when backend.close() throws', async ()
 	assert.deepEqual(await compareBoth(directed), [2 * ops.length, 2 * ops.length])
 })
 
-// UPSTREAM-DELTA(zevm: `NodeRuntime.replayStateToBlock`, src/node/runtime.zig), outside the
-// modeled `latest` surface. ZEVM rebuilds historical state by replaying block transactions,
-// so a block mined after `anvil_setBalance` reports the balance from before the edit. Anvil
-// and Hardhat report the edited balance. `latest`, the tip block and genesis are exact and
-// asserted as such. The one wrong answer is pinned to its exact current value: when ZEVM
-// fixes the replay, this test fails and `KNOWN_DELTA` must be replaced by `NORMATIVE`.
-test('historical eth_getBalance: tip and genesis are exact; the pre-tip dev-RPC edit is a pinned ZEVM delta', async () => {
-	const NORMATIVE = '0x10'
-	const KNOWN_DELTA = '0x0'
+// Outside the modeled `latest` surface. ZEVM rebuilds historical state by replaying blocks,
+// and must include balance edits made between them.
+test('historical eth_getBalance: tip, genesis and a block after a dev-RPC edit are exact', async () => {
 	const engine = createZevmEngine()
 	try {
 		const a = address(ADDRS[0])
 		const balanceAt = (block) => engine.request({ method: 'eth_getBalance', params: [a, block] })
-		await engine.request({ method: 'anvil_setBalance', params: [a, NORMATIVE] })
+		await engine.request({ method: 'anvil_setBalance', params: [a, '0x10'] })
 		await engine.request({ method: 'evm_mine', params: [] })
 		await engine.request({ method: 'anvil_setBalance', params: [a, '0x20'] })
 		await engine.request({ method: 'evm_mine', params: [] })
@@ -991,11 +985,7 @@ test('historical eth_getBalance: tip and genesis are exact; the pre-tip dev-RPC 
 		assert.equal(await balanceAt('latest'), '0x20')
 		assert.equal(await balanceAt('0x2'), '0x20')
 		assert.equal(await balanceAt('0x0'), '0x0')
-		assert.equal(
-			await balanceAt('0x1'),
-			KNOWN_DELTA,
-			`ZEVM's historical replay changed. If block 0x1 now reports ${NORMATIVE}, the upstream defect is fixed: assert NORMATIVE here and delete KNOWN_DELTA.`,
-		)
+		assert.equal(await balanceAt('0x1'), '0x10')
 	} finally {
 		await engine.close()
 	}

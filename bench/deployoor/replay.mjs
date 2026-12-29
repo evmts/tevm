@@ -4,7 +4,9 @@ import { readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { summarize } from '../stats.mjs'
+import { checkAnswers } from './answers.mjs'
 
+const expectedTrace = 'e9e866f03e4911bd1cba0cc2cd5060ab5e78fbd8c5c57373fd836801e837fd26'
 const hash = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
 
 // The pinned EDR helper signs in viem. Stop at its actual provider boundary for playback.
@@ -23,26 +25,6 @@ const loadEdr = async (source, dir) => {
 	} finally {
 		unlinkSync(filename)
 	}
-}
-
-// Block timestamps and block hashes differ. Fee suggestions are policy, not execution results.
-// Check contract creation, return data, transaction hashes, gas, status, logs and nonce reads.
-const comparable = (method, value) => {
-	if (method === 'eth_getBlockByNumber') return [value.number, value.gasLimit]
-	if (method === 'eth_maxPriorityFeePerGas') {
-		assert.match(value, /^0x[0-9a-f]+$/i)
-		return null
-	}
-	if (method === 'eth_getTransactionReceipt')
-		return [
-			value.status,
-			value.transactionHash,
-			value.contractAddress,
-			value.blockNumber,
-			value.gasUsed,
-			value.logs.map(({ address, topics, data }) => [address, topics, data]),
-		]
-	return value
 }
 
 // Only the two expected provider errors are equivalent. EDR's helper throws
@@ -91,7 +73,7 @@ async function play(chains, create, provider) {
 	assert.equal(failures.eth_estimateGas, 1)
 	assert.equal(results.filter(([key]) => key === 'eth_sendRawTransaction').length, 49)
 	assert.equal(results.filter(([key]) => key === 'eth_getTransactionReceipt').length, 43)
-	const digest = hash(results.map(([method, value]) => [method, comparable(method, value)]))
+	const digest = checkAnswers(results, provider)
 	return { elapsed, digest }
 }
 
@@ -106,6 +88,8 @@ export async function replay({ source, dir, out, createProvider, rounds }) {
 		.sort((a, b) => hash(a).localeCompare(hash(b)))
 	assert.equal(chains.length, 27)
 	assert.equal(chains.flat().length, 384)
+	const trace = hash(chains)
+	assert.equal(trace, expectedTrace, 'Deployoor request trace changed')
 	const providers = {
 		edr: await loadEdr(source, dir),
 		async: () => createProvider({ chainId: 31337, nativeDispatch: 'async' }),
@@ -113,15 +97,14 @@ export async function replay({ source, dir, out, createProvider, rounds }) {
 	}
 	const keys = Object.keys(providers)
 	const samples = { edr: [], async: [], sync: [] }
-	let reference
+	const digests = {}
 	for (let i = -4; i < rounds; i++) {
 		const offset = (i + 4) % 3
 		const order = [...keys.slice(offset), ...keys.slice(0, offset)]
 		if (i % 2) order.reverse()
 		for (const key of order) {
 			const { elapsed, digest } = await play(chains, providers[key], key)
-			reference ??= digest
-			assert.equal(digest, reference, `${key} replay changed an execution result`)
+			digests[key] = digest
 			if (i >= 0) samples[key].push(+elapsed.toFixed(3))
 		}
 	}
@@ -132,8 +115,8 @@ export async function replay({ source, dir, out, createProvider, rounds }) {
 				key,
 				requests: 384,
 				chains: 27,
-				trace: hash(chains),
-				digest: reference,
+				trace,
+				digest: digests[key],
 				ms: summarize(samples[key]),
 				samples: samples[key],
 			}),

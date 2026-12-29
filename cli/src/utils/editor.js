@@ -132,8 +132,11 @@ export async function executeTsFile(projectDir) {
 		let stdout = ''
 		let stderr = ''
 
+		// With NO_COLOR also set, FORCE_COLOR makes Node print a warning to stderr.
+		const { FORCE_COLOR: _, ...env } = process.env
 		const child = spawn(process.execPath, [scriptPath], {
 			cwd: projectDir,
+			env,
 			stdio: ['ignore', 'pipe', 'pipe'],
 		})
 
@@ -145,10 +148,13 @@ export async function executeTsFile(projectDir) {
 		})
 		child.once('close', (code) => {
 			if (code === 0) {
-				if (stderr.trim()) {
-					reject(new Error(`Execution wrote to stderr: ${stderr}`))
+				// A script that catches and logs its own error exits 0 without a result.
+				if (!stdout.trim() && stderr.trim()) {
+					reject(new Error(`Execution returned no result: ${stderr}`))
 					return
 				}
+				// Node warnings and the user's own logs do not invalidate a result.
+				if (stderr) process.stderr.write(stderr)
 				try {
 					resolve(JSON.parse(stdout.trim()))
 				} catch {
