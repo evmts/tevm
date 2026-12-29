@@ -113,6 +113,14 @@ describe('createNativeBackend', () => {
 		expect(probe.log.configs[1]).toEqual({})
 	})
 
+	it('names the first release with full-client storage when an older addon rejects datadir', () => {
+		// npm @evmts/zevm@0.2.0 rejects these fields with the same generic error.
+		const { NativeNode } = fakeNativeNode({ accepts: (config) => config.datadir === undefined })
+		expect(() => createNativeBackend(NativeNode, { datadir: '/tmp/data', storage_engine: 'flat_lsm' })).toThrow(
+			'Upgrade `@evmts/zevm` to >= 0.3.0',
+		)
+	})
+
 	it('preserves invalid value errors without probing for an addon upgrade', () => {
 		const { NativeNode, log } = fakeNativeNode({ accepts: (config) => config.hardfork === 'osaka' })
 		const config = { chain_id: 5, hardfork: 'typo' }
