@@ -80,7 +80,7 @@ for gate in "$@"; do
 		node verify/fuzz/run-campaign.mjs --json artifacts/verify/fuzz.json
 		;;
 	bench)
-		node --test bench/stats.test.mjs
+		node --test bench/stats.test.mjs bench/deployoor/replay.test.mjs
 		node bench/run.mjs --json artifacts/verify/bench.json
 		;;
 	*)
