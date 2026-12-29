@@ -6,7 +6,7 @@ TEVM (`tevm@2.0.0`) is a TypeScript/JavaScript Ethereum execution node and devel
 
 ## First transaction from the public registry
 
-This checkout documents TEVM 2.0. The npm `latest` tag still points to `1.0.0-next.149` as of December 27, 2026. An unconstrained installation can mix incompatible prereleases. For a working 1.x project, retain your lockfile and follow the [migration guide](docs/node/src/content/docs/guides/migration.mdx) before switching engines.
+This checkout documents TEVM 2.0. The npm `latest` tag still points to `1.0.0-next.149` as of December 29, 2026. An unconstrained installation can mix incompatible prereleases. The [1.x packaging fix](docs/registry-consumers.md#testing-the-1x-npm-fix) is staged for verification. For a working 1.x project, retain your lockfile and follow the [migration guide](docs/node/src/content/docs/guides/migration.mdx) before switching engines.
 
 We schedule [daily checks of published packages](https://github.com/evmts/tevm/actions/workflows/registry-consumers.yml) and [check staged archives](docs/registry-consumers.md#testing-packed-20-candidates) separately. If you maintain a library that embeds TEVM, [replay the Deployoor failure](docs/registry-consumers.md#replaying-deployoors-install) through its published client, including a comparison with the EDR release.
 
@@ -55,7 +55,7 @@ import assert from 'node:assert/strict'
 import { createMemoryClient } from 'tevm'
 import { parseEther } from 'viem'
 
-const client = createMemoryClient({ mining: { auto: false } })
+const client = createMemoryClient({ miningConfig: { type: 'manual' } })
 try {
 	const from = '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266'
 	const to = '0x1111111111111111111111111111111111111111'
@@ -80,7 +80,7 @@ try {
 }
 ```
 
-The same example runs against the 2.0 candidate in isolation. Only 2.0 needs `tevmClose`. [Run the consumer checks](docs/registry-consumers.md) to see the resolved versions for each manager.
+To run this example against the isolated 2.0 candidate, use `createMemoryClient({ mining: { auto: false } })` for manual mining. The `tevmClose` call releases the 2.0 engine. [Run the consumer checks](docs/registry-consumers.md) to see the resolved versions for each manager.
 
 ## Install
 

@@ -301,7 +301,7 @@ const registryConsumers = S.Github.Workflow({
 	setup,
 	steps: [
 		{ uses: 'actions/checkout@v5', with: { 'persist-credentials': 'false' } },
-		{ uses: 'actions/setup-node@v5', with: { 'node-version-file': '.nvmrc' } },
+		{ uses: 'actions/setup-node@v5', with: { 'node-version-file': '.nvmrc', 'package-manager-cache': 'false' } },
 		{
 			run: 'npm install --prefix "$RUNNER_TEMP/tools" --ignore-scripts --no-audit --no-fund pnpm@10.33.4 @yarnpkg/cli-dist@4.19.0',
 		},
