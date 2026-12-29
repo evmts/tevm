@@ -117,7 +117,7 @@
 		"@changesets/cli": "^2.31.1",
 		"@smthrs/build-cli": "link:vendor/flows/packages/build-cli",
 		"@smthrs/targets": "link:vendor/flows/packages/targets",
-		"@types/node": "24.19.4",
+		"@types/node": "26.6.12",
 		"@vitest/coverage-v8": "^4.1.12",
 		"@vitest/ui": "^4.1.12",
 		"bun-types": "^1.4.5",
