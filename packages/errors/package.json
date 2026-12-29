@@ -23,6 +23,16 @@
 	"type": "module",
 	"exports": {
 		"./package.json": "./package.json",
+		"./base": {
+			"import": {
+				"types": "./types/ethereum/BaseError.d.ts",
+				"default": "./dist/ethereum/BaseError.js"
+			},
+			"require": {
+				"types": "./dist/ethereum/BaseError.d.cts",
+				"default": "./dist/ethereum/BaseError.cjs"
+			}
+		},
 		".": {
 			"import": {
 				"types": "./types/index.d.ts",

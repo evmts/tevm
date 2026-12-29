@@ -66,7 +66,11 @@ async function run(target) {
 	} else {
 		// The EEST lock's coincurve 20 wheel supports CPython 3.12. Newer interpreters
 		// fall back to an incompatible source build before the filler can start.
-		const result = spawnSync('zig', ['build', target], {
+		// Match the native addon's checked, optimized build. Debug frames can
+		// exhaust the worker stack at maximum CALL depth and time out large
+		// delegation lists. Keep the per-case timeout and the full corpus.
+		const args = target === 'specs' ? ['build', target, '-Doptimize=ReleaseSafe'] : ['build', target]
+		const result = spawnSync('zig', args, {
 			cwd,
 			env: { ...process.env, UV_PYTHON: '3.12.16', UV_LOCKED: 'true' },
 			stdio: 'inherit',
