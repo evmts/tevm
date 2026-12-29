@@ -5,7 +5,8 @@ Executable reference specification for `createZevmEngine` (`packages/node`) and 
 ZEVM dev-node state it fronts. Pure Lean 4 core: no Mathlib, no network dependencies.
 
 * Part 1 models the EVM dev-node state: accounts (balance, nonce, code, storage), the
-  block number, and the `evm_snapshot` / `evm_revert` store.
+  block number, and the `evm_snapshot` / `evm_revert` store, which keeps at most
+  `maxSnapshots` entries and evicts the oldest.
 * Part 2 models the `ZevmEngine` lifecycle: initialization (`ready`) and its failure,
   open/closed, the monotonic JSON-RPC id counter of the serialized request queue, typed
   `request` and raw `rpc` passthrough (single, batch, malformed), close idempotency when
@@ -59,8 +60,12 @@ structure Snapshot where
   world : World
   deriving DecidableEq, Repr
 
-/-- The dev node: the live world, the saved snapshots and the id counter. Ids start at
-one and are never reused, including after a revert. -/
+/-- The most snapshots a node keeps: ZEVM's `MAX_SNAPSHOTS`. A snapshot taken at the limit
+evicts the oldest one. -/
+def maxSnapshots : Nat := 64
+
+/-- The dev node: the live world, the saved snapshots (newest first) and the id counter.
+Ids start at one and are never reused, including after a revert or an eviction. -/
 structure Node where
   world : World := {}
   snapshots : List Snapshot := []
@@ -165,7 +170,7 @@ def Node.step (n : Node) : Cmd → Node × Resp
     else (n, invalidParams)
   | .snapshot =>
     ({ n with
-        snapshots := ⟨n.nextSnapshotId, n.world⟩ :: n.snapshots
+        snapshots := ⟨n.nextSnapshotId, n.world⟩ :: n.snapshots.take (maxSnapshots - 1)
         nextSnapshotId := n.nextSnapshotId + 1 },
       .quantity n.nextSnapshotId)
   | .revert id =>
@@ -224,34 +229,6 @@ theorem filter_lt_self {l : List Snapshot} {b : Nat} (h : ∀ s ∈ l, s.id < b)
   intro s hs
   simpa using h s hs
 
-theorem filter_lt_filter_lt {l : List Snapshot} {id j : Nat} (hlt : id < j) :
-    (l.filter (·.id < j)).filter (·.id < id) = l.filter (·.id < id) := by
-  induction l with
-  | nil => rfl
-  | cons x xs ih =>
-    by_cases h1 : x.id < id
-    · have h2 : x.id < j := Nat.lt_trans h1 hlt
-      simp [h1, h2, ih]
-    · by_cases h2 : x.id < j
-      · simp [h1, h2, ih]
-      · simp [h1, h2, ih]
-
-theorem find_filter_lt {l : List Snapshot} {id j : Nat} {s : Snapshot} (hlt : id < j)
-    (h : l.find? (·.id == id) = some s) :
-    (l.filter (·.id < j)).find? (·.id == id) = some s := by
-  induction l with
-  | nil => simp at h
-  | cons x xs ih =>
-    by_cases hx : x.id = id
-    · subst hx
-      simp at h
-      subst h
-      simp [hlt]
-    · simp [hx] at h
-      by_cases hj : x.id < j
-      · simp [hj, hx, ih h]
-      · simp [hj, ih h]
-
 /-! ### Safety theorems for the EVM state machine -/
 
 /-- `Node.WF` holds initially. -/
@@ -268,7 +245,7 @@ theorem Node.wf_step {n : Node} (h : n.WF) (c : Cmd) : (n.step c).1.WF := by
     rcases hs with hs | hs
     · subst hs
       exact Nat.lt_succ_self _
-    · exact Nat.lt_succ_of_lt (h s hs)
+    · exact Nat.lt_succ_of_lt (h s (List.mem_of_mem_take hs))
   | revert id =>
     simp only [Node.step]
     split
@@ -279,91 +256,149 @@ theorem Node.wf_step {n : Node} (h : n.WF) (c : Cmd) : (n.step c).1.WF := by
     · exact h
   | _ => simp only [Node.step] <;> (try split) <;> exact h
 
+/-- No command grows the store past `maxSnapshots`. -/
+theorem Node.snapshots_bounded {n : Node} (h : n.snapshots.length ≤ maxSnapshots) (c : Cmd) :
+    (n.step c).1.snapshots.length ≤ maxSnapshots := by
+  cases c with
+  | snapshot =>
+    simp only [Node.step, List.length_cons, List.length_take, maxSnapshots]
+    omega
+  | revert id =>
+    simp only [Node.step]
+    split
+    · split
+      · exact Nat.le_trans (List.length_filter_le ..) h
+      · exact h
+    · exact h
+  | _ => simp only [Node.step] <;> (try split) <;> exact h
+
 /-- Read commands never change the node. -/
 theorem Node.read_preserves (n : Node) (c : Cmd) (h : c.isRead = true) : (n.step c).1 = n := by
   cases c <;> simp [Cmd.isRead] at h <;> simp only [Node.step] <;> (try split) <;> rfl
 
 /-- **Snapshot then revert.** Reverting to the id that `evm_snapshot` just returned
-answers `true` and restores the exact account, storage and block state. Only the
-snapshot id counter advances. -/
+answers `true` and restores the exact account, storage and block state. The id counter
+advances, and a full store has lost its oldest snapshot. -/
 theorem Node.revert_snapshot (n : Node) (h64 : n.nextSnapshotId < U64) :
     (n.step .snapshot).2 = .quantity n.nextSnapshotId ∧
     (n.step .snapshot).1.step (.revert n.nextSnapshotId) =
       ({ world := n.world
-         snapshots := n.snapshots.filter (·.id < n.nextSnapshotId)
+         snapshots := (n.snapshots.take (maxSnapshots - 1)).filter (·.id < n.nextSnapshotId)
          nextSnapshotId := n.nextSnapshotId + 1 }, .bool true) := by
   simp [Node.step, h64]
 
-/-- Snapshot then revert on a well-formed node is the identity up to the id counter. -/
-theorem Node.revert_snapshot_exact (n : Node) (hwf : n.WF) (h64 : n.nextSnapshotId < U64) :
+/-- Snapshot then revert on a well-formed node whose store is not full is the identity up
+to the id counter. -/
+theorem Node.revert_snapshot_exact (n : Node) (hwf : n.WF)
+    (hroom : n.snapshots.length < maxSnapshots) (h64 : n.nextSnapshotId < U64) :
     (n.step .snapshot).1.step (.revert n.nextSnapshotId) =
       ({ n with nextSnapshotId := n.nextSnapshotId + 1 }, .bool true) := by
-  rw [(Node.revert_snapshot n h64).2, filter_lt_self hwf]
+  rw [(Node.revert_snapshot n h64).2, List.take_of_length_le (by omega), filter_lt_self hwf]
 
-/-- Snapshot `id` is live, holds world `w`, and `base` is the store below it. -/
-def Node.Holds (n : Node) (id : Nat) (w : World) (base : List Snapshot) : Prop :=
+/-- Snapshot `id` is live and holds world `w`. At most `k` newer snapshots sit above it. The
+snapshots below it are a prefix of `base` (newest first), and all of `base` when it fits. -/
+def Node.Holds (n : Node) (id : Nat) (w : World) (base : List Snapshot) (k : Nat) : Prop :=
   id < n.nextSnapshotId ∧
-  n.snapshots.find? (·.id == id) = some ⟨id, w⟩ ∧
-  n.snapshots.filter (·.id < id) = base
+  ∃ newer older, n.snapshots = newer ++ ⟨id, w⟩ :: older ∧
+    (∀ s ∈ newer, id < s.id) ∧ (∀ s ∈ older, s.id < id) ∧
+    newer.length ≤ k ∧ older <+: base ∧ (base.length + k < maxSnapshots → older = base)
 
-theorem Node.holds_step {n : Node} {id : Nat} {w : World} {base : List Snapshot}
-    (h : n.Holds id w base) {c : Cmd} (hc : c.Above id) : (n.step c).1.Holds id w base := by
-  obtain ⟨hlt, hfind, hbase⟩ := h
+/-- Number of `evm_snapshot` commands in a trace. -/
+def snapshotCount (cs : List Cmd) : Nat := cs.countP (· == .snapshot)
+
+/-- One command keeps `Node.Holds`, and only `snapshot` uses up the room above `id`. -/
+theorem Node.holds_step {n : Node} {id : Nat} {w : World} {base : List Snapshot} {k : Nat}
+    (h : n.Holds id w base k) {c : Cmd} (hc : c.Above id)
+    (hk : k + snapshotCount [c] < maxSnapshots) :
+    (n.step c).1.Holds id w base (k + snapshotCount [c]) := by
+  obtain ⟨hlt, newer, older, hs, hnew, hold, hlen, hpre, hfit⟩ := h
   cases c with
   | snapshot =>
-    have hne : ¬ n.nextSnapshotId = id := Nat.ne_of_gt hlt
-    have hnlt : ¬ n.nextSnapshotId < id := Nat.not_lt.mpr (Nat.le_of_lt hlt)
-    refine ⟨Nat.lt_succ_of_lt hlt, ?_, ?_⟩
-    · simp [Node.step, hne, hfind]
-    · simp [Node.step, hnlt, hbase]
+    have hk' : k + 1 < maxSnapshots := hk
+    obtain ⟨m, hm⟩ : ∃ m, maxSnapshots - 1 - newer.length = m + 1 :=
+      ⟨maxSnapshots - 2 - newer.length, by omega⟩
+    refine ⟨Nat.lt_succ_of_lt hlt, ⟨n.nextSnapshotId, n.world⟩ :: newer, older.take m,
+      ?_, ?_, ?_, Nat.succ_le_succ hlen, (List.take_prefix ..).trans hpre, ?_⟩
+    · simp only [Node.step, hs, List.take_append, hm, List.take_succ_cons, List.cons_append]
+      rw [List.take_of_length_le (by omega)]
+    · intro s h
+      rcases List.mem_cons.mp h with h | h
+      · subst h; exact hlt
+      · exact hnew s h
+    · exact fun s h => hold s (List.mem_of_mem_take h)
+    · intro hb
+      have hb' : base.length + (k + 1) < maxSnapshots := hb
+      have he := hfit (by omega)
+      subst he
+      exact List.take_of_length_le (by omega)
   | revert j =>
     have hj : id < j := hc
     simp only [Node.step]
     split
     · split
-      · exact ⟨hlt, find_filter_lt hj hfind, by rw [filter_lt_filter_lt hj]; exact hbase⟩
-      · exact ⟨hlt, hfind, hbase⟩
-    · exact ⟨hlt, hfind, hbase⟩
-  | _ => simp only [Node.step] <;> (try split) <;> exact ⟨hlt, hfind, hbase⟩
+      · refine ⟨hlt, newer.filter (·.id < j), older, ?_, ?_, hold,
+          Nat.le_trans (List.length_filter_le ..) hlen, hpre, hfit⟩
+        · simp [hs, hj, filter_lt_self fun s h => Nat.lt_trans (hold s h) hj]
+        · exact fun s h => hnew s (List.mem_filter.mp h).1
+      · exact ⟨hlt, newer, older, hs, hnew, hold, hlen, hpre, hfit⟩
+    · exact ⟨hlt, newer, older, hs, hnew, hold, hlen, hpre, hfit⟩
+  | _ =>
+    simp only [Node.step] <;> (try split) <;>
+      exact ⟨hlt, newer, older, hs, hnew, hold, hlen, hpre, hfit⟩
 
 theorem Node.holds_run {id : Nat} {w : World} {base : List Snapshot} (cs : List Cmd) :
-    ∀ {n : Node}, n.Holds id w base → (∀ c ∈ cs, c.Above id) → (n.run cs).Holds id w base := by
+    ∀ {n : Node} {k : Nat}, n.Holds id w base k → (∀ c ∈ cs, c.Above id) →
+      k + snapshotCount cs < maxSnapshots → (n.run cs).Holds id w base (k + snapshotCount cs) := by
   induction cs with
-  | nil => intro n h _; exact h
+  | nil => intro n k h _ _; exact h
   | cons c cs ih =>
-    intro n h hcs
-    exact ih (Node.holds_step h (hcs c (List.mem_cons_self ..)))
-      (fun c' hc' => hcs c' (List.mem_cons_of_mem _ hc'))
+    intro n k h hcs hk
+    have hsplit : k + snapshotCount (c :: cs) = k + snapshotCount [c] + snapshotCount cs := by
+      simp only [snapshotCount, List.countP_cons, List.countP_nil]
+      omega
+    rw [hsplit] at hk ⊢
+    exact ih (Node.holds_step h (hcs c (List.mem_cons_self ..)) (by omega))
+      (fun c' hc' => hcs c' (List.mem_cons_of_mem _ hc')) hk
 
-/-- **Nested snapshot/revert.** Take a snapshot, then run any commands: state edits,
-mining, further snapshots, and reverts to those later snapshots. Reverting to the first
-snapshot then answers `true` and restores the exact account, storage and block state.
-On a well-formed node it also restores the exact snapshot store. -/
-theorem Node.revert_restores_after_trace (n : Node) (cs : List Cmd)
-    (h64 : n.nextSnapshotId < U64) (hcs : ∀ c ∈ cs, c.Above n.nextSnapshotId) :
+/-- **Nested snapshot/revert.** On a well-formed node, take a snapshot, then run any
+commands: state edits, mining, fewer than `maxSnapshots` further snapshots, and reverts to
+those later snapshots. Reverting to the first snapshot then answers `true` and restores the
+exact account, storage and block state. The older snapshots that survive are the newest
+ones, and all of them survive when the store had room for every snapshot taken.
+`Node.revert_evicted` shows that the bound on further snapshots is tight. -/
+theorem Node.revert_restores_after_trace (n : Node) (cs : List Cmd) (hwf : n.WF)
+    (h64 : n.nextSnapshotId < U64) (hcs : ∀ c ∈ cs, c.Above n.nextSnapshotId)
+    (hcount : snapshotCount cs < maxSnapshots) :
     let after := ((n.step .snapshot).1.run cs).step (.revert n.nextSnapshotId)
     after.2 = .bool true ∧
     after.1.world = n.world ∧
-    after.1.snapshots = n.snapshots.filter (·.id < n.nextSnapshotId) ∧
-    (n.WF → after.1.snapshots = n.snapshots) := by
-  have h0 : (n.step .snapshot).1.Holds n.nextSnapshotId n.world
-      (n.snapshots.filter (·.id < n.nextSnapshotId)) := by
-    refine ⟨Nat.lt_succ_self _, ?_, ?_⟩
-    · simp [Node.step]
-    · simp [Node.step]
-  obtain ⟨_, hfind, hbase⟩ := Node.holds_run cs h0 hcs
+    after.1.snapshots <+: n.snapshots ∧
+    (n.snapshots.length + snapshotCount cs < maxSnapshots → after.1.snapshots = n.snapshots) := by
+  have h0 : (n.step .snapshot).1.Holds n.nextSnapshotId n.world n.snapshots 0 :=
+    ⟨Nat.lt_succ_self _, [], n.snapshots.take (maxSnapshots - 1), rfl, by simp,
+      fun s h => hwf s (List.mem_of_mem_take h), Nat.le_refl _, List.take_prefix ..,
+      fun h => List.take_of_length_le (by omega)⟩
+  obtain ⟨_, newer, older, hs, hnew, hold, _, hpre, hfit⟩ :=
+    Node.holds_run cs h0 hcs (by omega)
+  have hfind : newer.find? (·.id == n.nextSnapshotId) = none :=
+    List.find?_eq_none.mpr fun s h => by simpa using Nat.ne_of_gt (hnew s h)
+  have hdrop : newer.filter (·.id < n.nextSnapshotId) = [] :=
+    List.filter_eq_nil_iff.mpr fun s h => by simpa using Nat.le_of_lt (hnew s h)
   intro after
   have hstep : after =
-      ({ ((n.step .snapshot).1.run cs) with
-          world := n.world
-          snapshots := n.snapshots.filter (·.id < n.nextSnapshotId) }, .bool true) := by
+      ({ ((n.step .snapshot).1.run cs) with world := n.world, snapshots := older },
+        .bool true) := by
     show ((n.step .snapshot).1.run cs).step (.revert n.nextSnapshotId) = _
-    generalize (n.step .snapshot).1.run cs = n2 at hfind hbase ⊢
-    simp only [Node.step, h64, ite_true, hfind, hbase]
-  refine ⟨by rw [hstep], by rw [hstep], by rw [hstep], ?_⟩
-  intro hwf
+    generalize (n.step .snapshot).1.run cs = n2 at hs ⊢
+    simp [Node.step, h64, hs, hfind, hdrop, filter_lt_self hold]
   rw [hstep]
-  exact filter_lt_self hwf
+  exact ⟨rfl, rfl, hpre, fun h => hfit (by omega)⟩
+
+/-- `maxSnapshots` further snapshots evict the first one: reverting to it answers `false`. -/
+theorem Node.revert_evicted :
+    ((({} : Node).run (.snapshot :: List.replicate maxSnapshots .snapshot)).step
+      (.revert 1)).2 = .bool false := by
+  decide
 
 /-- A revert consumes its snapshot: reverting twice to the same id answers `false` and
 changes nothing the second time. -/

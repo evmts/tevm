@@ -1,4 +1,6 @@
+import fc from 'fast-check'
 import { afterEach, expect, it, vi } from 'vitest'
+import { hexBytesArb } from './arbitraries.js'
 
 afterEach(() => {
 	vi.unstubAllEnvs()
@@ -23,4 +25,17 @@ it('uses the property default when there is no valid environment budget', async 
 	expect(fcParams('pure', { numRuns: 15 }).numRuns).toBe(15)
 	expect(fcParams('io', { numRuns: 8 }).numRuns).toBe(8)
 	expect(fcParams('pure').numRuns).toBe(250)
+})
+
+it('generates values across the whole declared size range', () => {
+	const sample = { numRuns: 2_000, seed: 1 }
+	const byteLengths = new Set(fc.sample(hexBytesArb(0, 96), sample).map((hex) => (hex.length - 2) / 2))
+	// Lengths on both sides of the 32-byte ABI word boundary, and past two words.
+	for (const length of [0, 31, 32, 33, 64, 65, 96]) expect(byteLengths).toContain(length)
+
+	const noop: fc.Command<object, object> = { check: () => true, run: () => {}, toString: () => 'noop' }
+	const commandCounts = fc
+		.sample(fc.commands([fc.constant(noop)], { maxCommands: 30 }), sample)
+		.map((commands) => [...commands].length)
+	expect(Math.max(...commandCounts)).toBe(30)
 })

@@ -27,7 +27,14 @@ const rootBiomeConfig = S.file('//biome.json')
 const nativePins = S.file('//factory/native-dependencies.json')
 
 const harnessShared = S.Filegroup({
-	srcs: [packageJson, tsconfig, vitestConfig, S.file('src/config.ts'), S.file('src/arbitraries.ts')],
+	srcs: [
+		packageJson,
+		tsconfig,
+		vitestConfig,
+		S.file('src/config.ts'),
+		S.file('src/setup.ts'),
+		S.file('src/arbitraries.ts'),
+	],
 })
 
 const nodeSpecs = S.Filegroup({

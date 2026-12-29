@@ -46,10 +46,12 @@ const changesets = S.Filegroup({
 
 // The whole tree as one group, for the targets that walk it (sort-package-json,
 // depcheck at the root). Generated output and caches are excluded so a build
-// does not re-key them.
+// does not re-key them. Snapshots, .d.cts facades, stylesheets and .depcheckrc
+// files decide aggregate verdicts too, so they are key material beside sources.
 const tree = S.Filegroup({
 	srcs: S.glob([
-		'**/*.{ts,tsx,js,mjs,cjs,json,md,sol}',
+		'**/*.{ts,tsx,cts,mts,js,mjs,cjs,json,md,sol,snap,css}',
+		'**/.depcheckrc',
 		'!**/node_modules/**',
 		'!**/dist/**',
 		'!**/coverage/**',
