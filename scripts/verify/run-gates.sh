@@ -72,6 +72,7 @@ for gate in "$@"; do
 		node --test specs/lean/transition/diff-fuzz.test.mjs specs/lean/host/diff-fuzz.test.mjs \
 			specs/lean/engine/diff-fuzz.test.mjs specs/lean/protocol/diff-fuzz.test.mjs \
 			specs/lean/primitives/diff-fuzz.test.mjs
+		node packages/server/test/runHistoricalRuntime.mjs
 		;;
 	fuzz)
 		node verify/fuzz/run-campaign.mjs --json artifacts/verify/fuzz.json

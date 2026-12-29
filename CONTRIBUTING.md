@@ -32,10 +32,12 @@ The factory uses unpublished Flows source at the pinned `vendor/flows` gitlink. 
 ```bash
 node scripts/factory/checkout-native.mjs
 node scripts/factory/bootstrap.mjs --install
-pnpm factory:preflight
+node scripts/factory/preflight.mjs --mode core
 ```
 
-Run the native checkout first. It creates missing siblings and stops if an existing sibling differs from its pin, preserving that checkout. Bootstrap runs pnpm, which needs ZEVM's workspace packages in place to link the correct platform addon. If you installed dependencies first, rerun `pnpm install --frozen-lockfile` after checkout.
+Run the native checkout first. It creates missing siblings and stops if an existing sibling differs from its pin, preserving that checkout. Bootstrap runs pnpm, which needs ZEVM's workspace packages in place to link the correct platform addon. If you installed dependencies first, rerun `mise exec -- pnpm install --frozen-lockfile` after checkout.
+
+Core preflight checks the local tools and dependencies. Maintainers with GitHub authentication and the integration secrets can run `pnpm factory:preflight` for the full checks.
 
 The bootstrapper never rewrites an existing checkout. If a submodule worktree is at a different revision, reconcile it manually (`git submodule update -- vendor/flows`).
 
