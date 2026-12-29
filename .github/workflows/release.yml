@@ -6,30 +6,38 @@ on:
       - main
       - v1
   workflow_dispatch:
+    inputs:
+      npm_1x:
+        description: Publish only the reviewed Tevm 1.0.0-next.150 archives from main
+        default: false
+        type: boolean
 concurrency:
-  group: "release-${{ github.ref }}"
+  group: "release-${{ inputs.npm_1x && 'npm-1x' || github.ref }}"
   cancel-in-progress: false
 permissions:
   contents: write
   pull-requests: write
   id-token: write
 env:
-  TEVM_RPC_URLS_MAINNET: "${{ secrets.TEVM_RPC_URLS_MAINNET }}"
-  TEVM_RPC_URLS_OPTIMISM: "${{ secrets.TEVM_RPC_URLS_OPTIMISM }}"
-  TEVM_TEST_ALCHEMY_KEY: "${{ secrets.TEVM_TEST_ALCHEMY_KEY }}"
+  TEVM_RPC_URLS_MAINNET: "${{ !inputs.npm_1x && secrets.TEVM_RPC_URLS_MAINNET || '' }}"
+  TEVM_RPC_URLS_OPTIMISM: "${{ !inputs.npm_1x && secrets.TEVM_RPC_URLS_OPTIMISM || '' }}"
+  TEVM_TEST_ALCHEMY_KEY: "${{ !inputs.npm_1x && secrets.TEVM_TEST_ALCHEMY_KEY || '' }}"
 jobs:
   release:
     runs-on: ubuntu-latest
     environment: npm-release
     steps:
       - uses: actions/checkout@v5
+        if: "${{ !inputs.npm_1x }}"
         with:
           fetch-depth: "0"
       - name: Checkout pinned native sources
+        if: "${{ !inputs.npm_1x }}"
         run: node scripts/factory/checkout-native.mjs
       - uses: "./.github/actions/setup"
+        if: "${{ !inputs.npm_1x }}"
       - name: Create version PR or publish approved packages
-        if: "hashFiles('.changeset/pre.json') == ''"
+        if: "inputs.npm_1x != true && (hashFiles('.changeset/pre.json') == '')"
         uses: changesets/action@v1
         with:
           version: pnpm release:version
@@ -39,3 +47,17 @@ jobs:
           NPM_TOKEN: "${{ secrets.NPM_TOKEN }}"
           NODE_AUTH_TOKEN: "${{ secrets.NPM_TOKEN }}"
           NPM_CONFIG_PROVENANCE: "true"
+      - uses: actions/checkout@v5
+        if: "github.event_name == 'workflow_dispatch' && inputs.npm_1x"
+        with:
+          persist-credentials: "false"
+      - uses: actions/setup-node@v5
+        if: "github.event_name == 'workflow_dispatch' && inputs.npm_1x"
+        with:
+          node-version-file: ".nvmrc"
+          package-manager-cache: "false"
+      - name: Publish only the verified 1.x archives with npm trusted publishing
+        if: "github.event_name == 'workflow_dispatch' && inputs.npm_1x"
+        run: node scripts/factory/publish-npm-1x.mjs
+        env:
+          GH_TOKEN: "${{ github.token }}"
