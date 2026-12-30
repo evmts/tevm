@@ -11,7 +11,7 @@
 
 ## Start Here
 
-- [TEVM](https://node.tevm.sh/index.md): In-process Ethereum execution for Node.js and browsers — powered by ZEVM, Voltaire, and Guillotine Mini, with viem-native APIs, JSON-RPC servers, and Solidity bundler plugins.
+- [Ethereum for TypeScript and JavaScript](https://node.tevm.sh/index.md): Run Ethereum in Node.js or a browser. Fork a chain, test contracts and trace transactions locally with Tevm and viem.
 - [Browsers & WebAssembly](https://node.tevm.sh/start/browsers-and-wasm.md): Run TEVM in-process in browsers, Web Workers, Cloudflare Workers, Deno, and Bun using ZEVM's WebAssembly reactor or a custom ZevmBackend.
 - [Tutorial: Ethers v6](https://node.tevm.sh/start/ethers.md): Connect an ethers v6 application or test suite to an in-process TEVM node using TevmProvider or BrowserProvider.
 - [Quickstart](https://node.tevm.sh/start/quickstart.md): Install TEVM, run your first in-process Ethereum transaction, deploy bytecode, handle a revert, and fork a live chain.
