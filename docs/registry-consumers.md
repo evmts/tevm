@@ -4,6 +4,7 @@ Use Node.js 24.22.3, npm 11, pnpm 10.33.4 and Yarn 4.19.0 on Linux. Run these co
 
 ```sh
 node --test scripts/factory/registry-consumers.test.mjs
+node scripts/factory/registry-consumers.mjs quickstart
 node scripts/factory/registry-consumers.mjs legacy
 node scripts/factory/registry-consumers.mjs latest
 node scripts/factory/registry-consumers.mjs voltaire
@@ -12,7 +13,9 @@ node scripts/factory/registry-consumers.mjs deployoor
 
 The first command runs the [offline tests](../scripts/factory/registry-consumers.test.mjs) of the version, install and Deployoor checks described below. The others install published packages.
 
-Each registry command replaces `registry-consumers.json` with the stage, resolved dependency versions and first failure for each clean install. Running without an argument checks all four modes. Any failure exits nonzero. The daily [registry workflow](../.github/workflows/registry-consumers.yml) uses `monitor` mode and uploads the combined report whenever one is available, including after a failed check. If setup or tests fail before a report is created, the upload step only warns. It warns on the known missing `ekta` and `EOFContainer` exports for the current 1.x tag and unresolved Node builtins in the Voltaire 0.7.0 browser bundle. A failure in the supported example or pinned Deployoor fixture, or a new failure in the other probes fails the job.
+Each registry command replaces `registry-consumers.json` with the stage, resolved dependency versions and first failure for each clean install. Running without an argument checks all five modes. Any failure exits nonzero. The daily [registry workflow](../.github/workflows/registry-consumers.yml) uses `monitor` mode and uploads the combined report whenever one is available, including after a failed check. If setup or tests fail before a report is created, the upload step only warns. It warns on the known missing `ekta` and `EOFContainer` exports for the current 1.x tag and unresolved Node builtins in the Voltaire 0.7.0 browser bundle. A failure in the quickstart, legacy example or pinned Deployoor fixture, or a new failure in the other probes fails the job.
+
+The npm-only `quickstart` check installs the five exact versions in the [standalone example](node/src/content/docs/start/quickstart.mdx#standalone-npm-example). It copies only `package.json` and `package-lock.json` to another empty project and runs `npm ci --ignore-scripts`. Both installs must resolve the five pins and transfer 1 ETH in block 1. The report records both outputs and the SHA-256 digest of the lockfile, which must remain unchanged during replay.
 
 The offline tests also check that the [MCP setup examples](../packages/mcp/README.md#install-and-run) point to the local CLI declared in the package manifest. They verify that the Claude Code and Codex commands quote the CLI path so a checkout can contain spaces. They do not start a native EVM session.
 

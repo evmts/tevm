@@ -4,16 +4,17 @@ import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from '
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { promisify } from 'node:util'
+import { verifyQuickstart } from '../verify-npm-quickstart.mjs'
 import { candidateRegistry } from './candidate-registry.mjs'
 import { verifyHosts } from './consumer-hosts.mjs'
 import { knownDiagnostics, verifyVersions, versions } from './consumer-versions.mjs'
 import { checkDeployoor } from './deployoor-consumer.mjs'
 
-const modes = ['legacy', 'latest', 'voltaire', 'deployoor']
+const modes = ['quickstart', 'legacy', 'latest', 'voltaire', 'deployoor']
 const [mode, archives, tools] = process.argv.slice(2)
 if (mode === 'candidate' ? !archives : archives || (mode && ![...modes, 'monitor'].includes(mode))) {
 	throw new Error(
-		'Usage: node scripts/factory/registry-consumers.mjs [legacy | latest | voltaire | deployoor | candidate <archives> [host-tools] | monitor]',
+		'Usage: node scripts/factory/registry-consumers.mjs [quickstart | legacy | latest | voltaire | deployoor | candidate <archives> [host-tools] | monitor]',
 	)
 }
 const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8')
@@ -92,6 +93,11 @@ async function check(kind, manager) {
 	}
 	try {
 		result.managerVersion = await run(manager, '--version')
+		if (kind === 'quickstart') {
+			const guide = new URL('../../docs/node/src/content/docs/start/quickstart.mdx', import.meta.url)
+			verifyQuickstart(readFileSync(guide, 'utf8'), undefined, result)
+			return
+		}
 		let dependencies = { tevm: 'latest', viem: 'latest' }
 		const args = ['install']
 		if (kind === 'latest' && manager === 'npm') {
@@ -184,7 +190,8 @@ async function check(kind, manager) {
 
 try {
 	for (const kind of !mode || mode === 'monitor' ? modes : [mode]) {
-		for (const manager of kind === 'voltaire' ? ['npm'] : ['npm', 'pnpm', 'yarn']) await check(kind, manager)
+		const managers = kind === 'voltaire' || kind === 'quickstart' ? ['npm'] : ['npm', 'pnpm', 'yarn']
+		for (const manager of managers) await check(kind, manager)
 	}
 } finally {
 	registry?.close()
