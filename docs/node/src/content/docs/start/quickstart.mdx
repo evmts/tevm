@@ -43,7 +43,7 @@ node npm-start.mjs
 
 The program prints `Transferred 1 ETH in block 1`. It runs entirely in memory, with no RPC endpoint or real funds.
 
-The [quickstart test](https://github.com/evmts/tevm/blob/main/scripts/verify-npm-quickstart.test.mjs) runs this example offline against stand-in packages and fails if the install command loses an exact version. A separate [networked check](https://github.com/evmts/tevm/blob/main/scripts/verify-npm-quickstart.mjs) installs the published packages.
+The [quickstart test](https://github.com/evmts/tevm/blob/main/scripts/verify-npm-quickstart.test.mjs) runs this example offline against stand-in packages and fails if the install command loses an exact version. A separate [networked check](https://github.com/evmts/tevm/blob/main/scripts/verify-npm-quickstart.mjs) installs the five published packages and runs the transfer. It then copies only `package.json` and `package-lock.json` to an empty directory and repeats the install from the lockfile. Both runs must transfer 1 ETH in block 1 without changing the lockfile.
 
 ## TEVM 2.x from source
 

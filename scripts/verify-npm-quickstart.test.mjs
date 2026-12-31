@@ -28,6 +28,10 @@ const fixture = `export const createMemoryClient = () => ({
 // Offline fixtures exercise Node's actual module loader. The networked check
 // installs published packages instead and is run explicitly in a clean sandbox.
 function installFixtures(dir) {
+	if (!existsSync(join(dir, 'package-lock.json'))) {
+		writeFileSync(join(dir, 'package.json'), JSON.stringify({ private: true, dependencies: pins }))
+		writeFileSync(join(dir, 'package-lock.json'), JSON.stringify({ lockfileVersion: 3 }))
+	}
 	for (const [name, version] of Object.entries(pins)) {
 		const path = join(dir, 'node_modules', name)
 		mkdirSync(path, { recursive: true })
@@ -36,16 +40,56 @@ function installFixtures(dir) {
 	}
 }
 
-test('run the npm example in an empty directory and remove its installation', () => {
-	let project
-	const result = verifyQuickstart(guide, (dir) => {
-		project = dir
-		assert.equal(existsSync(join(dir, 'node_modules')), false)
-		assert.deepEqual(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')), { private: true })
-		installFixtures(dir)
-	})
+test('run the npm example from a clean install and replay only the manifest and lockfile', () => {
+	const projects = []
+	const report = {}
+	const result = verifyQuickstart(
+		guide,
+		(dir, _env, args) => {
+			if (!projects.length) {
+				assert.deepEqual(readdirSync(dir), ['package.json'])
+				assert.deepEqual(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')), { private: true })
+				assert.ok(guide.includes(`npm ${args.join(' ')}`))
+			} else {
+				assert.deepEqual(args, ['ci', '--ignore-scripts'])
+				assert.deepEqual(readdirSync(dir).sort(), ['package-lock.json', 'package.json'])
+				assert.deepEqual(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).dependencies, pins)
+			}
+			projects.push(dir)
+			installFixtures(dir)
+		},
+		report,
+	)
 	assert.deepEqual(result, pins)
-	assert.equal(existsSync(project), false)
+	assert.equal(new Set(projects).size, 2)
+	for (const project of projects) assert.equal(existsSync(project), false)
+	assert.match(report.lockSha256, /^[0-9a-f]{64}$/)
+	const expected = Object.fromEntries(Object.entries(pins).map(([name, version]) => [name, [version]]))
+	assert.deepEqual(report.resolved, expected)
+	assert.deepEqual(report.replayResolved, report.resolved)
+	assert.equal(report.output, 'Transferred 1 ETH in block 1')
+	assert.equal(report.replayOutput, report.output)
+})
+
+test('replay rejects a modified lockfile, version mismatch or incorrect transfer', () => {
+	for (const [file, contents, expected] of [
+		['package-lock.json', '{}', /lockfile/],
+		['node_modules/tevm/package.json', '{"name":"tevm","version":"0"}', /tevm version/],
+		['node_modules/tevm/index.mjs', fixture.replace('blockNumber: 1n', 'blockNumber: 2n'), /npm-start\.mjs/],
+	]) {
+		const projects = []
+		assert.throws(
+			() =>
+				verifyQuickstart(guide, (dir) => {
+					projects.push(dir)
+					installFixtures(dir)
+					if (projects.length === 2) writeFileSync(join(dir, file), contents)
+				}),
+			expected,
+		)
+		assert.equal(projects.length, 2)
+		for (const project of projects) assert.equal(existsSync(project), false)
+	}
 })
 
 test('a clean install failure stops the check and removes the temporary project', () => {
@@ -69,6 +113,7 @@ test('rejects an unpinned dependency, missing example or changed install instruc
 		guide.replace('js title="npm-start.mjs"', 'js'),
 		guide.replace(' --ignore-scripts --no-audit', ' --no-audit'),
 		guide.replace(' --save-exact', ''),
+		guide.replace('npm ci --ignore-scripts', 'npm ci'),
 		guide.replace(' @tevm/memory-client@1.0.0-next.148', ''),
 		guide.replace('10.1.3', '10.2.0'),
 	]) {

@@ -96,6 +96,25 @@ test('only recognized import errors on the affected tag are warnings', () => {
 	assert.equal(knownDiagnostics({ ...row, diagnostics: [syntax] }), true)
 	assert.equal(knownDiagnostics({ ...row, diagnostics: [syntax, 'TypeError: new failure'] }), false)
 	assert.equal(knownDiagnostics({ ...row, kind: 'legacy', diagnostics: [syntax] }), false)
+	assert.equal(knownDiagnostics({ ...row, kind: 'quickstart', diagnostics: [syntax] }), false)
+})
+
+test('the daily monitor includes one npm quickstart row and preserves the other probes', (t) => {
+	const root = fixture(t)
+	const cli = fileURLToPath(new URL('./registry-consumers.mjs', import.meta.url))
+	const { status } = spawnSync(process.execPath, [cli, 'monitor'], {
+		cwd: root,
+		env: { PATH: root, TMPDIR: root },
+	})
+	assert.equal(status, 1)
+	const rows = JSON.parse(readFileSync(join(root, 'registry-consumers.json'), 'utf8'))
+	assert.equal(rows.length, 11)
+	const quickstart = rows.filter((row) => row.kind === 'quickstart')
+	assert.equal(quickstart.length, 1)
+	assert.equal(quickstart[0].manager, 'npm')
+	assert.equal(quickstart[0].stage, 'setup')
+	assert.match(quickstart[0].failure, /ENOENT/)
+	assert.deepEqual(readdirSync(root), ['registry-consumers.json'])
 })
 
 test('a peer-only viem incompatible with the root copy is visible to verification', (t) => {
