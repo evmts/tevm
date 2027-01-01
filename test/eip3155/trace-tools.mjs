@@ -30,6 +30,7 @@ const STATIC_OPCODES = {
 	SHL: 0x1b,
 	SHR: 0x1c,
 	SAR: 0x1d,
+	CLZ: 0x1e,
 	KECCAK256: 0x20,
 	SHA3: 0x20,
 	ADDRESS: 0x30,
@@ -136,11 +137,11 @@ const byteLength = (hex) => (hex === '0x' ? 0 : (hex.length - 2) / 2)
 const opcodeNumber = (opName) => {
 	if (typeof opName !== 'string') return undefined
 	const upper = opName.toUpperCase()
-	const push = /^PUSH([0-9]+)$/.exec(upper)
+	const push = /^PUSH([1-9]|[12]\d|3[0-2])$/.exec(upper)
 	if (push) return 0x5f + Number(push[1])
-	const dup = /^DUP([0-9]+)$/.exec(upper)
+	const dup = /^DUP([1-9]|1[0-6])$/.exec(upper)
 	if (dup) return 0x7f + Number(dup[1])
-	const swap = /^SWAP([0-9]+)$/.exec(upper)
+	const swap = /^SWAP([1-9]|1[0-6])$/.exec(upper)
 	if (swap) return 0x8f + Number(swap[1])
 	const log = /^LOG([0-4])$/.exec(upper)
 	if (log) return 0xa0 + Number(log[1])
@@ -172,6 +173,8 @@ const readTraceDocument = (file) => {
 	}
 }
 
+const skipped = (value) => value?.status === 'skipped' || value?.coverage === 'none'
+
 const extractTrace = (document) => {
 	if (Array.isArray(document)) {
 		const steps = document.filter((item) => item && typeof item === 'object' && 'pc' in item)
@@ -179,15 +182,12 @@ const extractTrace = (document) => {
 		return { steps, summary }
 	}
 	if (!document || typeof document !== 'object') return { steps: [], summary: null }
-	if (document.status === 'skipped' || document.coverage === 'none') return { steps: [], summary: document }
+	if (skipped(document)) return { steps: [], summary: document }
 	if (Array.isArray(document.traces)) {
-		const steps = document.traces.flatMap((trace) => {
-			if (trace && typeof trace === 'object' && 'pc' in trace) return [trace]
-			if (trace?.trace?.structLogs) return trace.trace.structLogs
-			if (trace?.structLogs) return trace.structLogs
-			return []
-		})
-		return { steps, summary: document.summary ?? null }
+		const isStep = (item) => item && typeof item === 'object' && 'pc' in item
+		if (document.traces.every(isStep)) return { steps: document.traces, summary: document.summary }
+		if (document.traces.some(isStep)) throw new Error('Mixed opcode steps and transactions in traces')
+		return { steps: [], transactions: document.traces, summary: document.summary }
 	}
 	if (Array.isArray(document.steps)) return { steps: document.steps, summary: document.summary ?? null }
 	if (document.result?.structLogs) return { steps: document.result.structLogs, summary: document.result }
@@ -202,7 +202,9 @@ export const normalizeTraceStep = (step) => {
 		step.opName ?? (typeof step.op === 'string' && !isNumericString(step.op) ? step.op : opcodeName(step.op)) ?? '',
 	).toUpperCase()
 	const op = typeof step.op === 'number' || isNumericString(step.op) ? Number(step.op) : opcodeNumber(opName)
-	if (op === undefined) throw new Error(`Unable to map opcode ${String(step.op ?? step.opName)}`)
+	if (op === undefined || (/^(PUSH|DUP|SWAP|LOG)\d+$/.test(opName) && opcodeNumber(opName) === undefined)) {
+		throw new Error(`Unable to map opcode ${opName || String(step.op)}`)
+	}
 	const canonicalOpName = opcodeName(op)
 	const memory = step.memory === undefined ? undefined : normalizeHexData(step.memory)
 	const output = {
@@ -219,13 +221,17 @@ export const normalizeTraceStep = (step) => {
 		opName: canonicalOpName ?? opName,
 	}
 	if (memory !== undefined) output.memory = memory
-	if (step.storage !== undefined) output.storage = step.storage
+	if (step.storage !== undefined) {
+		const storage = step.storage
+		output.storage = storage && typeof storage === 'object' && !Array.isArray(storage)
+			? Object.fromEntries(Object.keys(storage).sort().map((key) => [key, storage[key]]))
+			: storage
+	}
 	return output
 }
 
 export const normalizeTraceDocument = (document) => {
-	const { steps, summary } = extractTrace(document)
-	const normalizedSteps = steps.map(normalizeTraceStep)
+	const { steps, summary, transactions } = extractTrace(document)
 	const normalizedSummary = {}
 	if (summary && typeof summary === 'object') {
 		if (summary.stateRoot !== undefined) normalizedSummary.stateRoot = normalizeHexData(summary.stateRoot)
@@ -240,22 +246,37 @@ export const normalizeTraceDocument = (document) => {
 		}
 		if (summary.fork !== undefined) normalizedSummary.fork = String(summary.fork)
 	}
-	return { steps: normalizedSteps, summary: normalizedSummary }
+	if (skipped(summary)) {
+		return { steps: [], summary: { ...normalizedSummary, status: 'skipped', coverage: 'none' } }
+	}
+	if (transactions) {
+		const entries = transactions.map(normalizeTraceDocument)
+		if (entries.length === 1 && !Object.keys(normalizedSummary).length) return entries[0]
+		return { steps: entries.flatMap((entry) => entry.steps), summary: normalizedSummary, transactions: entries }
+	}
+	return { steps: steps.map(normalizeTraceStep), summary: normalizedSummary }
 }
 
 export const readNormalizedTrace = (file) => normalizeTraceDocument(readTraceDocument(file))
 
+const jsonTrace = (trace) => ({
+	format: 'eip3155',
+	traces: trace.transactions?.map(jsonTrace) ?? trace.steps,
+	summary: trace.summary,
+})
+
 const writeTrace = ({ trace, outFile, format }) => {
+	if (trace.transactions && format !== 'json') throw new Error('JSONL cannot preserve transaction boundaries. Use --format=json')
 	const lines = trace.summary && Object.keys(trace.summary).length > 0 ? [...trace.steps, trace.summary] : trace.steps
 	mkdirForFile(outFile)
 	if (format === 'json') {
-		writeFileSync(outFile, JSON.stringify({ format: 'eip3155', traces: trace.steps, summary: trace.summary }, null, 2))
+		writeFileSync(outFile, JSON.stringify(jsonTrace(trace), null, 2))
 		return
 	}
 	writeFileSync(outFile, `${lines.map((line) => JSON.stringify(line)).join('\n')}\n`)
 }
 
-const firstDivergence = (actual, reference) => {
+const stepDivergence = (actual, reference) => {
 	const count = Math.max(actual.steps.length, reference.steps.length)
 	for (let index = 0; index < count; index++) {
 		const actualStep = actual.steps[index]
@@ -269,6 +290,26 @@ const firstDivergence = (actual, reference) => {
 			}
 		}
 	}
+	return null
+}
+
+const firstDivergence = (actual, reference) => {
+	// Only this pair is incomparable. Its siblings and the batch summary still count.
+	if (skipped(actual.summary) || skipped(reference.summary)) return null
+	if (actual.transactions || reference.transactions) {
+		const left = actual.transactions ?? [actual]
+		const right = reference.transactions ?? [reference]
+		for (let transaction = 0; transaction < Math.max(left.length, right.length); transaction++) {
+			if (!left[transaction] || !right[transaction]) {
+				return { transaction, field: 'transactions', actual: left.length, reference: right.length }
+			}
+			const difference = firstDivergence(left[transaction], right[transaction])
+			if (difference) return { ...difference, transaction }
+		}
+	} else {
+		const difference = stepDivergence(actual, reference)
+		if (difference) return difference
+	}
 	const actualSummary = actual.summary ?? {}
 	const referenceSummary = reference.summary ?? {}
 	for (const field of new Set([...Object.keys(actualSummary), ...Object.keys(referenceSummary)])) {
@@ -279,10 +320,18 @@ const firstDivergence = (actual, reference) => {
 	return null
 }
 
-const hasSummary = (trace) => Object.keys(trace.summary ?? {}).length > 0
+const hasSummary = (trace) => Object.keys(trace.summary ?? {}).length > 0 || trace.transactions?.some(hasSummary)
+const hasSkip = (trace) => skipped(trace.summary) || trace.transactions?.some(hasSkip)
 
 export const compareNormalizedTraces = ({ actual, reference }) => {
 	const divergence = firstDivergence(actual, reference)
+	if (!divergence && (hasSkip(actual) || hasSkip(reference))) {
+		return {
+			format: 'eip3155', status: 'skipped', coverage: 'none', synthetic: false,
+			reason: 'Actual or reference trace explicitly skipped execution.',
+			comparedSteps: 0, actualSteps: actual.steps.length, referenceSteps: reference.steps.length,
+		}
+	}
 	return {
 		format: 'eip3155',
 		status: divergence === null ? 'passed' : 'failed',
