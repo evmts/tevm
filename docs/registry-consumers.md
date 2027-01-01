@@ -37,6 +37,22 @@ The verifier checks both original tarballs against their SHA-512 digests before 
 
 Passing writes two candidate archives and prints their integrity hashes. It does not publish, change any public tags or lift the [workspace release hold](../.changeset/.publish-hold).
 
+### Repairing a 1.x server upgrade
+
+An existing npm lockfile from `tevm@1.0.0-next.149` can leave `@tevm/server` using hoisted release candidates of `@tevm/decorators` and `@tevm/actions`. The root import can work while `import 'tevm/server'` fails on the missing `NoSignerAvailableError` export. Replaying that lockfile with `npm ci` preserves the mismatch.
+
+Use these steps only once `tevm@1.0.0-next.150` is available in your registry. For an app that lists `tevm` as a regular dependency and has no other direct Tevm packages, keep `package-lock.json` and reinstall just `tevm`. This lets npm prune its old dependencies while keeping the app’s viem version.
+
+```sh
+npm uninstall tevm
+npm install --save-exact tevm@1.0.0-next.150
+npm ci
+node --input-type=module -e "import { createServer } from 'tevm/server'; console.log(typeof createServer)"
+node -e "console.log(typeof require('tevm/server').createServer)"
+```
+
+Both commands should print `function`. Review the manifest and lockfile changes together. If another package still needs an incompatible release candidate, use `npm explain @tevm/decorators` to find its importer. The verifier above checks both server imports on fresh installs and after this repair, then repeats them after `npm ci`.
+
 ### Releasing the 1.x npm fix
 
 The reviewed exception covers only the two SHA-512 digests in [the maintenance publisher](../scripts/factory/publish-npm-1x.mjs). The workspace publisher still refuses every release while the hold file exists. The 1.x fix targets standard npm peer resolution. A project that explicitly requires a different EthereumJS EVM may see a peer conflict. The removed declaration names are `ScriptParams`, `ScriptResult`, `TevmScriptError`, `CreateScript` and `DeployArgs`. Strict Yarn Plug'n'Play still encounters missing viem peers in older transitive packages. Optional server and bundler integrations need their host frameworks.
