@@ -80,14 +80,14 @@ try {
 
 ## Stream Solidity `console.log`
 
-Enable Hardhat `console.log` capture with `consoleLog: true` (prints with `console.log`) or a custom handler callback:
+Enable Hardhat `console.log` capture with `consoleLog: true` (prints with `console.info`) or a custom handler callback:
 
 ```ts title="console-log.ts"
 import { createMemoryClient } from 'tevm'
 
 const client = createMemoryClient({
-	consoleLog: (message, { signature, args, calldata }) => {
-		console.log(`[sol] ${message}`, { signature, args, calldata })
+	consoleLog: (message, { args, calldata }) => {
+		console.log(`[sol] ${message}`, { args, calldata })
 	},
 })
 
@@ -102,7 +102,7 @@ client.transport.tevm.events.on('error', (error) => {
 ```
 
 How `consoleLog` works:
-- Disabled by default. When enabled, `ZevmEngine` drains captured calls with `tevm_drainConsoleLogs` after `eth_call`, `eth_estimateGas`, `eth_sendTransaction`, and `eth_sendRawTransaction` — through both `request()` and `rpc()`, and **also after reverted calls**.
+- Disabled by default. When enabled, `ZevmEngine` drains captured calls with `tevm_drainConsoleLogs` after `eth_call`, `eth_estimateGas`, `eth_sendTransaction`, `eth_sendRawTransaction`, `eth_simulateV1`, `evm_mine`, `anvil_mine`, and `hardhat_mine` — through both `request()` and `rpc()`, and **also after reverted calls**.
 - Formatting follows Node's `util.format` specifiers (`%s`, `%d`, `%i`, `%f`, `%o`, `%%`).
 - A custom `ZevmBackend` that does not implement `tevm_drainConsoleLogs` produces no messages.
 - If you supply a pre-built `engine` to `createMemoryClient({ engine })`, configure `consoleLog` on `createZevmEngine()` directly.

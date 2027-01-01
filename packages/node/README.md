@@ -154,7 +154,7 @@ const engine = createZevmEngine({
 
 The Node.js package engine range is `^20.19.0 || >=22.12.0`. The CommonJS builds of `@tevm/node` and `@tevm/memory-client` transitively require the ESM-only `@noble/post-quantum`, so they need Node's synchronous ESM loading support. Both ESM entry points also load on Node 20.11.0. The optional ZEVM 0.1.0 dependency declares its own Node.js minimum of 22.12.0.
 
-`hardfork` and `postQuantum` reach the native addon (as `hardfork`, `enable_eip8141` and `enable_pq_precompiles`) only when you set them. For WASM, `@evmts/zevm/browser` must support explicit `hardfork`, `postQuantum`, and custom `fetch`. WASM factories with the fork capability receive number-only forks in the constructor. Otherwise the wrapper sends one `anvil_reset`.
+`hardfork` reaches the native addon (as `hardfork`) only when you set it. The post-quantum flags (`enable_eip8141` and `enable_pq_precompiles`) reach it only when you set `postQuantum` or `hardfork`; setting `hardfork` alone sends their resolved values. For WASM, `@evmts/zevm/browser` must support explicit `hardfork`, `postQuantum`, and custom `fetch`. WASM factories with the fork capability receive number-only forks in the constructor. Otherwise the wrapper sends one `anvil_reset`.
 
 For strict replay, set `fork.blockHash` to a 32-byte hex string prefixed with `0x`. An optional `fork.blockNumber` must match. The SDK sends `anvil_reset` on a fresh native or Wasm backend and checks `zevm_nodeInfo.fork` before `ready()` resolves. A caller-provided `backend` must already have that pin. The SDK checks it without resetting the backend. A persistent `datadir` cannot be forked.
 

@@ -82,8 +82,8 @@ args = ["/absolute/path/to/tevm/packages/mcp/dist/cli.js"]
 | --- | --- |
 | `evm_compile_solidity` | Compile a single Solidity snippet (`source`), multi-file `sources`, or a local Foundry project (`projectRoot` with `foundry.toml`, `remappings.txt`, and `lib/` remappings) using bundled `solc`. |
 | `evm_deploy_contract` | Deploy bytecode (or compile + deploy Solidity source) into the session txpool. Returns predicted address, `gasLimit`, and `txHash`. Mine with `evm_mine` to commit. |
-| `evm_call_contract` | Read-only contract call accepting a full ABI or a single human-readable signature. Returns decoded output, raw output, and gas estimate. |
-| `evm_send_transaction` | Submit a state-changing function call to the txpool. Returns estimated gas and `txHash`. |
+| `evm_call_contract` | Read-only contract call accepting a full ABI or a single human-readable signature. Returns decoded output and raw output. |
+| `evm_send_transaction` | Submit a state-changing function call to the txpool. Returns `txHash` and `estimatedGas`, or `gasLimit` instead of the estimate when the caller supplies `gasLimit`. |
 | `evm_mine` | Mine pending transactions and optionally advance block timestamps. |
 
 ### Inspection & debugging

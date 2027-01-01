@@ -52,9 +52,9 @@ export type ZevmEngine = {
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `chainId` | `number` | `common?.id ?? 31337` | Unsigned safe integer chain ID. With an injected `backend`, startup fails if the backend's `eth_chainId` differs. |
+| `chainId` | `number` | `common?.id ?? 31337` | Positive safe integer chain ID. With an injected `backend`, startup fails if the backend's `eth_chainId` differs. |
 | `common` | `{ id: number }` | `undefined` | Supplies `chainId` from `common.id`. Throws synchronously if both `chainId` and `common.id` are provided and differ. |
-| `hardfork` | `'osaka' \| 'amsterdam' \| 'bogota' \| string` | `'osaka'` | Execution hardfork selector (`'bogota'` / `'hegota'` enables EIP-8141 Frame Transactions by default). Forwarded to native/WASM only when explicitly set. |
+| `hardfork` | `'osaka' \| 'amsterdam' \| 'bogota' \| string` | `'auto'` | Execution hardfork selector (`'bogota'` / `'hegota'` enables EIP-8141 Frame Transactions by default). Forwarded to native/WASM only when explicitly set. |
 | `postQuantum` | `{ enableEip8141?: boolean; enablePqPrecompiles?: boolean }` | `undefined` | Post-quantum execution options for EIP-8141 and opt-in PQ precompiles (`0x0200`–`0x0204`). |
 | `mining` | `{ auto?: boolean; interval?: number }` | `{ auto: true }` | Automine flag and optional background interval in whole seconds (`0` disables timer). |
 | `fork` | `{ url: string; blockNumber?: number; blockHash?: string; cacheDir?: string }` | `undefined` | Select a height or use [strict hash replay](/guides/forking/#replay-an-exact-block). Native disk caching with `cacheDir` requires `@evmts/zevm >= 0.2.0`. |
