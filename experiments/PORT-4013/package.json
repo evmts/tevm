@@ -1,0 +1,22 @@
+{
+	"name": "@tevm/experiment-port-4013",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Speculative state loading for cold forks: original and candidate side by side",
+	"license": "MIT",
+	"type": "module",
+	"scripts": {
+		"bench": "node bench.mjs",
+		"demo": "node demo/run.mjs",
+		"test": "node --test test/speculative-fork.test.mjs"
+	},
+	"dependencies": {
+		"@evmts/zevm": "0.2.0",
+		"@tevm/node": "workspace:*",
+		"viem": "^2.58.10"
+	},
+	"devDependencies": {
+		"playwright-core": "^1.60.0",
+		"solc": "0.8.30"
+	}
+}

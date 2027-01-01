@@ -1,0 +1,12 @@
+{
+	"name": "@tevm/experiment-port-4248",
+	"private": true,
+	"type": "module",
+	"description": "Executable documentation runtime for the sites that consume @tevm/docs-shared",
+	"scripts": {
+		"samples": "node -e \"import('./src/samples.mjs').then((m) => console.log(JSON.stringify(m.collectSamples('../../sites/core/pages'))))\"",
+		"test:units": "node --test test/units.test.mjs",
+		"test:browser": "node --test test/browser.test.mjs",
+		"test:site": "node --test test/site.test.mjs"
+	}
+}

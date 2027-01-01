@@ -1,0 +1,20 @@
+{
+	"name": "@tevm/experiment-port-4177",
+	"private": true,
+	"type": "module",
+	"description": "Flights: one-round-trip, atomic, exactly-once programs for @tevm/http-client",
+	"scripts": {
+		"test": "node --test flight.test.mjs",
+		"bench": "node bench/bench.mjs",
+		"demo": "node demo.mjs"
+	},
+	"dependencies": {
+		"@tevm/http-client": "workspace:^",
+		"@tevm/memory-client": "workspace:^",
+		"@tevm/server": "workspace:^",
+		"viem": "^2.58.10"
+	},
+	"devDependencies": {
+		"solc": "0.8.30"
+	}
+}

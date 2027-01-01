@@ -1,0 +1,19 @@
+{
+	"name": "@tevm-experiments/port-4126",
+	"private": true,
+	"type": "module",
+	"description": "Speculative local replica for viem clients: instant, pending-aware reads and dependent writes over any JSON-RPC chain",
+	"scripts": {
+		"test": "node --test test/*.test.mjs",
+		"bench": "node bench/compare.mjs",
+		"demo": "node demo.mjs"
+	},
+	"dependencies": {
+		"@evmts/zevm": "0.2.0",
+		"viem": "2.58.15"
+	},
+	"devDependencies": {
+		"esbuild": "0.28.2",
+		"solc": "0.8.30"
+	}
+}
