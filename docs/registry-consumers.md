@@ -17,6 +17,8 @@ Each registry command replaces `registry-consumers.json` with the stage, resolve
 
 The npm-only `quickstart` check installs the five exact versions in the [standalone example](node/src/content/docs/start/quickstart.mdx#standalone-npm-example). It copies only `package.json` and `package-lock.json` to another empty project and runs `npm ci --ignore-scripts`. Both installs must resolve the five pins and transfer 1 ETH in block 1. The report records both outputs and the SHA-256 digest of the lockfile, which must remain unchanged during replay.
 
+Run `node --test scripts/factory/registry-consumers.test.mjs` to check the [CLI reference and session example](node/src/content/docs/reference/cli.mdx) for `--block-count`, the flag for the [mine command’s `blockCount` option](../cli/src/commands/mine.tsx).
+
 The offline tests also check that the [MCP setup examples](../packages/mcp/README.md#install-and-run) point to the local CLI declared in the package manifest. They verify that the Claude Code and Codex commands quote the CLI path so a checkout can contain spaces. They do not start a native EVM session.
 
 The [README transaction](../README.md#first-transaction-from-the-public-registry) runs unchanged in a fresh project for each manager. The README runs use no workspace links, overrides or prior lockfiles. The legacy check pins the registry cutoff and verifies the resolved 1.x siblings and EthereumJS engine. The latest check floats both npm tags. For npm it runs `npm install tevm viem` in an empty project with lifecycle scripts disabled in the monitor environment. The Voltaire check independently bundles the published root entry with esbuild's browser platform, without builtin shims.
