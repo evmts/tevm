@@ -215,23 +215,41 @@ describe('createJsonRpcFetcher', () => {
 	})
 })
 
-it.each([null, '', 1.5, '1.5', Symbol('code'), false, NaN])(
-	'returns a serializable fallback for malformed code %s',
-	async (code) => {
+describe('provider error codes', () => {
+	const request = { jsonrpc: '2.0', method: 'eth_call', params: [], id: 0 } as const
+	const checkCode = async (code: unknown, expected: number) => {
 		const fetcher = createJsonRpcFetcher({
 			request: async () => {
 				throw { code, message: 'bad', data: { amount: 42n } }
 			},
 		})
-		const response = await fetcher.request({ jsonrpc: '2.0', method: 'eth_call', params: [], id: 0 })
-		expect(JSON.parse(JSON.stringify(response))).toEqual({
+		const response = await fetcher.request(request)
+		const envelope = {
 			jsonrpc: '2.0',
 			method: 'eth_call',
 			id: 0,
-			error: { code: -32000, message: 'bad', data: { amount: '42' } },
-		})
-	},
-)
+			error: { code: expected, message: 'bad', data: { amount: '42' } },
+		}
+		expect(response).toStrictEqual(envelope)
+		expect(JSON.parse(JSON.stringify(response))).toStrictEqual(envelope)
+	}
+
+	it.each([null, '', 1.5, '1.5', Symbol('code'), false, NaN, Infinity, '-Infinity', '0x10', '1e3', ' 42 '])(
+		'falls back to -32000 for malformed code %o',
+		async (code) => checkCode(code, -32000),
+	)
+
+	it.each([Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER])(
+		'preserves the safe integer boundary %i and rejects the next integer in both representations',
+		async (limit) => {
+			const outside = limit + Math.sign(limit)
+			await checkCode(limit, limit)
+			await checkCode(String(limit), limit)
+			await checkCode(outside, -32000)
+			await checkCode(String(outside), -32000)
+		},
+	)
+})
 
 it('returns deeply nested provider error data unchanged alongside its code and message', async () => {
 	const createError = () => ({
@@ -265,39 +283,37 @@ it.each([0, '', null])('preserves falsy results for the falsy request id %j', as
 	}
 })
 
-it('omits unrepresentable data while preserving the provider error', async () => {
-	const data: unknown[] = []
-	data.push(data)
-	const fetcher = createJsonRpcFetcher({
-		request: async () => {
-			throw { code: -32602, message: 'bad params', data }
-		},
-	})
-	expect(
-		JSON.parse(JSON.stringify(await fetcher.request({ jsonrpc: '2.0', method: 'eth_call', params: [], id: null }))),
-	).toEqual({
-		jsonrpc: '2.0',
-		method: 'eth_call',
-		id: null,
-		error: { code: -32602, message: 'bad params' },
-	})
-})
+describe('unrepresentable provider diagnostics', () => {
+	const circular: unknown[] = []
+	circular.push(circular)
+	const badParams = { code: -32602, message: 'bad params' }
+	const failure = { code: -32001, message: 'failure' }
 
-it('omits an undefined or symbolic data field without discarding the envelope', async () => {
-	for (const data of [undefined, Symbol('diagnostic')]) {
+	it.each([
+		{ reason: 'circular data', id: null, error: badParams, data: circular },
+		{ reason: 'undefined', id: '', error: failure, data: undefined },
+		{ reason: 'a symbol', id: '', error: failure, data: Symbol('diagnostic') },
+		{
+			reason: 'a throwing toJSON',
+			error: failure,
+			id: 0,
+			data: {
+				toJSON() {
+					throw new Error('not serializable')
+				},
+			},
+		},
+	])('omits $reason and preserves the rest of the error', async ({ id, error, data }) => {
 		const fetcher = createJsonRpcFetcher({
 			request: async () => {
-				throw { code: -32001, message: 'failure', data }
+				throw { ...error, data }
 			},
 		})
-		const response = await fetcher.request({ jsonrpc: '2.0', method: 'eth_call', params: [], id: '' })
-		expect(JSON.parse(JSON.stringify(response))).toEqual({
-			jsonrpc: '2.0',
-			method: 'eth_call',
-			id: '',
-			error: { code: -32001, message: 'failure' },
-		})
-	}
+		const response = await fetcher.request({ jsonrpc: '2.0', method: 'eth_call', params: [], id })
+		const envelope = { jsonrpc: '2.0', method: 'eth_call', id, error }
+		expect(response).toStrictEqual(envelope)
+		expect(JSON.parse(JSON.stringify(response))).toStrictEqual(envelope)
+	})
 })
 
 it('keeps the error envelope when reading provider diagnostics throws', async () => {
