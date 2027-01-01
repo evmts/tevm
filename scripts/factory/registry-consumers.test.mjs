@@ -254,6 +254,21 @@ test('Deployoor diagnostics preserve the causal export, install or transaction e
 	assert.equal(deployoorFailure({ stdout: `➤ YN0000: Starting\n${yarn}\n➤ YN0000: Failed` }), yarn)
 })
 
+test('the CLI reference and session example use the correct block count option for mine', () => {
+	const page = readFileSync(new URL('../../docs/node/src/content/docs/reference/cli.mdx', import.meta.url), 'utf8')
+	assert.match(page, /^\| `tevm mine` \| .*`--block-count`/m)
+	const joined = page.replace(/\\\r?\n/g, '')
+	assert.doesNotMatch(joined, /tevm mine\b.*--blocks\b/)
+	const examples = joined.match(/^[ \t]*npx tevm mine\b.*/gm)
+	assert.ok(examples, 'Missing tevm mine example')
+	for (const command of examples) {
+		assert.equal(command.match(/\s--block-count\b/g)?.length, 1, command)
+		const count = command.match(/\s--block-count\s+(\S+)/)?.[1]
+		assert.match(count ?? '', /^[1-9]\d*$/, command)
+		assert.ok(Number.isSafeInteger(Number(count)), command)
+	}
+})
+
 test('MCP setup examples start the local CLI after the native setup', () => {
 	const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
 	const bin = JSON.parse(read('packages/mcp/package.json')).bin['tevm-mcp']

@@ -127,8 +127,21 @@ async function verify(url, artifacts, latestViem, upgrade) {
 		await execute('npm', ['install', 'tevm', 'viem'], { cwd, env, timeout: 240_000 })
 		verifyVersions(versions(cwd), { tevm: sources.tevm.version })
 	}
-	for (const command of [['install', 'tevm', 'viem'], ['ci']]) {
-		console.log(`${upgrade ? 'upgrade' : 'clean'}: npm ${command.join(' ')}`)
+	const consumer = { cwd, run, artifacts, latestViem }
+	await verifyInstall(consumer, upgrade ? 'upgrade' : 'clean')
+	if (upgrade) {
+		// npm can retain RC decorators next to the hoisted server even when
+		// tevm itself resolves compatible copies. Prune only tevm's old tree.
+		await run('npm', 'uninstall', 'tevm')
+		await verifyInstall(consumer, 'server-recovery')
+	}
+}
+
+async function verifyInstall({ cwd, run, artifacts, latestViem }, mode) {
+	const install =
+		mode === 'server-recovery' ? ['install', '--save-exact', 'tevm@1.0.0-next.150'] : ['install', 'tevm', 'viem']
+	for (const command of [install, ['ci']]) {
+		console.log(`${mode}: npm ${command.join(' ')}`)
 		await run('npm', ...command)
 		const lock = JSON.parse(readFileSync(join(cwd, 'package-lock.json')))
 		assert.equal(lock.packages['node_modules/viem'].version, latestViem)
@@ -150,11 +163,15 @@ async function verify(url, artifacts, latestViem, upgrade) {
 		}
 		for (const [name, version] of Object.entries(expected)) assert.equal(fromTevm(name).version, version, name)
 		assert.equal(fromTevm('@ethereumjs/vm').version, '10.1.3')
-		if (!upgrade) {
+		if (mode !== 'upgrade') {
 			verifyVersions(versions(cwd), expected)
 			for (const [path, pkg] of Object.entries(lock.packages)) {
 				if (path.match(/node_modules\/@tevm\/[^/]+$/)) assert.doesNotMatch(pkg.version, /-rc\./, path)
 			}
+			const esm = "import { createServer } from 'tevm/server'; console.log(typeof createServer)"
+			const cjs = "console.log(typeof require('tevm/server').createServer)"
+			assert.equal(await run(process.execPath, '--input-type=module', '-e', esm), 'function')
+			assert.equal(await run(process.execPath, '-e', cjs), 'function')
 		}
 		if (command[0] === 'install') {
 			await run('tsc', '--noEmit', '--module', 'NodeNext', '--target', 'ES2022', '--strict', 'consumer.mts')

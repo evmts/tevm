@@ -17,6 +17,8 @@ Each registry command replaces `registry-consumers.json` with the stage, resolve
 
 The npm-only `quickstart` check installs the five exact versions in the [standalone example](node/src/content/docs/start/quickstart.mdx#standalone-npm-example). It copies only `package.json` and `package-lock.json` to another empty project and runs `npm ci --ignore-scripts`. Both installs must resolve the five pins and transfer 1 ETH in block 1. The report records both outputs and the SHA-256 digest of the lockfile, which must remain unchanged during replay.
 
+Run `node --test scripts/factory/registry-consumers.test.mjs` to check the [CLI reference and session example](node/src/content/docs/reference/cli.mdx) for `--block-count`, the flag for the [mine command’s `blockCount` option](../cli/src/commands/mine.tsx).
+
 The offline tests also check that the [MCP setup examples](../packages/mcp/README.md#install-and-run) point to the local CLI declared in the package manifest. They verify that the Claude Code and Codex commands quote the CLI path so a checkout can contain spaces. They do not start a native EVM session.
 
 The [README transaction](../README.md#first-transaction-from-the-public-registry) runs unchanged in a fresh project for each manager. The README runs use no workspace links, overrides or prior lockfiles. The legacy check pins the registry cutoff and verifies the resolved 1.x siblings and EthereumJS engine. The latest check floats both npm tags. For npm it runs `npm install tevm viem` in an empty project with lifecycle scripts disabled in the monitor environment. The Voltaire check independently bundles the published root entry with esbuild's browser platform, without builtin shims.
@@ -34,6 +36,22 @@ node scripts/factory/verify-npm-1x.mjs /tmp/tevm-1x
 The verifier checks both original tarballs against their SHA-512 digests before extraction. It updates both manifests, redirects the two chain imports and repairs the facade declarations. JSON-RPC types come from actions. The declarations omit five names that the selected packages never exported. The verifier compares every repacked file with the expected tree. A loopback registry adds the candidates to the public version history and changes only the simulated `tevm` latest tag. The verifier runs `npm install tevm viem` from scratch and over the previous release, then replays each lockfile with `npm ci`. It checks package versions and archive integrity, checks a strict TypeScript consumer and its library declarations with both Tevm and viem chains, loads CommonJS and runs the README transaction, contract call and revert in ESM.
 
 Passing writes two candidate archives and prints their integrity hashes. It does not publish, change any public tags or lift the [workspace release hold](../.changeset/.publish-hold).
+
+### Repairing a 1.x server upgrade
+
+An existing npm lockfile from `tevm@1.0.0-next.149` can leave `@tevm/server` using hoisted release candidates of `@tevm/decorators` and `@tevm/actions`. The root import can work while `import 'tevm/server'` fails on the missing `NoSignerAvailableError` export. Replaying that lockfile with `npm ci` preserves the mismatch.
+
+Use these steps only once `tevm@1.0.0-next.150` is available in your registry. For an app that lists `tevm` as a regular dependency and has no other direct Tevm packages, keep `package-lock.json` and reinstall just `tevm`. This lets npm prune its old dependencies while keeping the app’s viem version.
+
+```sh
+npm uninstall tevm
+npm install --save-exact tevm@1.0.0-next.150
+npm ci
+node --input-type=module -e "import { createServer } from 'tevm/server'; console.log(typeof createServer)"
+node -e "console.log(typeof require('tevm/server').createServer)"
+```
+
+Both commands should print `function`. Review the manifest and lockfile changes together. If another package still needs an incompatible release candidate, use `npm explain @tevm/decorators` to find its importer. The verifier above checks both server imports on fresh installs and after this repair, then repeats them after `npm ci`.
 
 ### Releasing the 1.x npm fix
 
