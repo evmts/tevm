@@ -1,3 +1,4 @@
+import { cloneValue } from './cloneValue.js'
 import { configureEngine } from './configureEngine.js'
 import { createBlockPoller } from './createBlockPoller.js'
 import { createConsoleLogDrain } from './createConsoleLogDrain.js'
@@ -36,6 +37,7 @@ const createEngineShutdown =
 const createEngineEvents = (onChange) => {
 	/** @type {import('./ZevmEngine.js').ZevmEngine['events']} */
 	const events = createEventEmitter({
+		copyArgs: (event, args) => (event === 'request' || event === 'response' ? cloneValue(args) : args),
 		onListenerError: (error, event) => {
 			if (event !== 'error') reportError(error)
 		},

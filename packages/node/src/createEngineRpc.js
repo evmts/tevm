@@ -1,5 +1,7 @@
+import { cloneValue } from './cloneValue.js'
 import { CONSOLE_LOG_METHODS, executesConsoleLogMethod } from './createConsoleLogDrain.js'
 import { parseRpcResponse } from './parseRpcResponse.js'
+import { startRpcObservation } from './startRpcObservation.js'
 
 /**
  * Parse a cached JSON text into a fresh value for observers, isolating listeners from each other
@@ -9,21 +11,6 @@ import { parseRpcResponse } from './parseRpcResponse.js'
  * @returns {T}
  */
 const parseJson = (json) => JSON.parse(json)
-
-/**
- * Copy a JSON-RPC value for an observer so listener mutations never leak to the caller or other
- * observers. Falls back to JSON round-trip when `structuredClone` is missing or rejects the value.
- * @template T
- * @param {T} value
- * @returns {T}
- */
-const cloneValue = (value) => {
-	try {
-		return structuredClone(value)
-	} catch {
-		return parseJson(JSON.stringify(value))
-	}
-}
 
 /**
  * Serialize a caller's EIP-1193 request once at call time (without `jsonrpc`/`id`) so later caller
@@ -103,10 +90,12 @@ export const createEngineRpc = ({
 				if (blocks.needsBaseline()) await blocks.poll()
 				const requestId = nextId()
 				const json = `{"jsonrpc":"2.0","id":${requestId},${tail}`
+				const observation = startRpcObservation(events, 'request')
 				// Drain even when execution fails: Hardhat prints logs emitted before a revert.
 				// Observer work in `finally` never throws, so it cannot replace the result or mask the error.
 				try {
 					const response = await getBackend().rpc(json)
+					observation?.received()
 					if (events.listenerCount('block') > 0) await blocks.poll()
 					const result = parseRpcResponse(response, requestId)
 					// Listeners receive copies, so they cannot change the result returned to the caller.
@@ -117,7 +106,11 @@ export const createEngineRpc = ({
 								result: cloneValue(result),
 							}),
 						)
+					observation?.success()
 					return result
+				} catch (error) {
+					observation?.failure(error)
+					throw error
 				} finally {
 					if (logs.isSupported() && CONSOLE_LOG_METHODS.has(method)) await observe(logs.drain)
 				}
@@ -129,10 +122,16 @@ export const createEngineRpc = ({
 				if (!isReady?.()) await ready()
 				if (isClosed()) throw new Error('engine is closed')
 				if (blocks.needsBaseline()) await blocks.poll()
+				const observation = startRpcObservation(events, 'rpc')
 				try {
 					const response = await getBackend().rpc(json)
+					observation?.received()
 					if (events.listenerCount('block') > 0) await blocks.poll()
+					observation?.success(response)
 					return response
+				} catch (error) {
+					observation?.failure(error)
+					throw error
 				} finally {
 					if (logs.isSupported() && executesConsoleLogMethod(json)) await observe(logs.drain)
 				}

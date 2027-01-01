@@ -8,10 +8,11 @@
  * @param {string} event
  * @param {unknown[]} args
  * @param {(error: unknown, event: string) => void} report
+ * @param {(event: string, args: unknown[]) => unknown[]} [copyArgs]
  */
-const invokeListener = (entry, event, args, report) => {
+const invokeListener = (entry, event, args, report, copyArgs) => {
 	try {
-		const returned = entry.listener(...args)
+		const returned = entry.listener(...(copyArgs ? copyArgs(event, args) : args))
 		if (returned !== null && (typeof returned === 'object' || typeof returned === 'function')) {
 			const then = /** @type {{then?: unknown}} */ (returned).then
 			if (typeof then === 'function')
@@ -29,7 +30,11 @@ const invokeListener = (entry, event, args, report) => {
  * its rejection goes to `onListenerError` and never becomes an unhandled rejection.
  * `onChange` runs after a listener is added or removed.
  * @template {{ [event: string]: unknown[] }} [Events=Record<string, unknown[]>]
- * @param {{onChange?: (event: string) => void; onListenerError?: (error: unknown, event: string) => void}} [hooks]
+ * @param {{
+ *   onChange?: (event: string) => void
+ *   onListenerError?: (error: unknown, event: string) => void
+ *   copyArgs?: (event: string, args: unknown[]) => unknown[]
+ * }} [hooks] Optional copyArgs isolates listeners when more than one receives the same emission.
  * @returns {import('./EngineEventEmitter.js').EngineEventEmitter<Events>}
  * @example
  * import { createEventEmitter } from './createEventEmitter.js'
@@ -37,7 +42,7 @@ const invokeListener = (entry, event, args, report) => {
  * events.once('block', (block) => console.log(block))
  * events.emit('block', { number: '0x1' })
  */
-export function createEventEmitter({ onChange, onListenerError } = {}) {
+export function createEventEmitter({ onChange, onListenerError, copyArgs } = {}) {
 	/** @type {Map<string, Array<ListenerEntry>>} */
 	const registry = new Map()
 	/** @param {string} event @param {(...args: unknown[]) => unknown} listener @param {boolean} once */
@@ -104,7 +109,8 @@ export function createEventEmitter({ onChange, onListenerError } = {}) {
 					entry.fired = true
 					remove(event, entry)
 				}
-				invokeListener(entry, event, args, report)
+				// The last listener can take the original arguments. Single listeners need no extra copy.
+				invokeListener(entry, event, args, report, entry === entries[entries.length - 1] ? undefined : copyArgs)
 			}
 			return true
 		},
