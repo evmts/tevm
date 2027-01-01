@@ -54,12 +54,14 @@ for gate in "$@"; do
 		python3 verify/smt/test_run_smt_suite.py
 		;;
 	lean)
+		(cd specs/lean/engine && lean -DwarningAsError=true ../../../packages/actions/test/historical/Actions.lean)
 		python3 scripts/verify/check-lean-specs.py --json artifacts/verify/lean.json
 		for dir in engine host primitives protocol transition audit; do
 			lean_build "$dir"
 		done
 		;;
 	lean-fuzz)
+		node packages/actions/test/historical/mutations.mjs
 		voltaire_dir="${VOLTAIRE_DIR:-$root/../voltaire}"
 		if [[ -d "$voltaire_dir" ]]; then
 			if [[ ! -d "$voltaire_dir/packages/voltaire-ts/node_modules" ]]; then

@@ -1,0 +1,27 @@
+{
+	"b57aea2bbb161eeb1f3f30851dec8058ac32cd98": {
+		"patchGzipSha256": "06cd8919c9e1f0971e25775ed5a40819c46f8be5ecabd451cff011758dc99cb7",
+		"before": "params.filterParams.topics?.map((topic) => (isArray(topic) ? topic.map(hexToBytes) : hexToBytes(topic)))",
+		"after": "params.filterParams.topics?.map((topic) => {\n\t\t\tif (topic === null) return null\n\t\t\treturn isArray(topic) ? topic.map(hexToBytes) : hexToBytes(topic)\n\t\t})"
+	},
+	"1e4aa9201f9c67e79997d1068b98c397d6dc8c89": {
+		"patchGzipSha256": "de65a3aa8ecfe8cee12f61a64fc9edcac8b7759ce7aee7c8ce9c286394f918ba",
+		"before": "\tif (tag === 'latest') {\n\t\treturn bytesToHex(\n\t\t\tawait vm.stateManager.getStorage(createAddress(params.address), hexToBytes(params.position, { size: 32 })),\n\t\t\t{ size: 32 },\n\t\t)\n\t}",
+		"after": "\tif (tag === 'latest') {\n\t\tconst rawStorage = await vm.stateManager.getStorage(\n\t\t\tcreateAddress(params.address),\n\t\t\thexToBytes(params.position, { size: 32 }),\n\t\t)\n\t\t// Left-pad storage value to 32 bytes (Ethereum storage values are big-endian)\n\t\tconst padded = new Uint8Array(32)\n\t\tpadded.set(rawStorage, 32 - rawStorage.length)\n\t\treturn bytesToHex(padded, { size: 32 })\n\t}"
+	},
+	"1883609d1aed020129f5bec3880de6dbf4337d97": {
+		"patchGzipSha256": "b2789cbe3cbfe59eb42768a435c628ffd52072fab2c8aa5040855c5458143866",
+		"before": "client.miningConfig.type === 'auto' &&\n\t\t[params.addToMempool, params.addToBlockchain, params.createTransaction].every(\n\t\t\t(param) => param !== false && param !== 'never',\n\t\t)",
+		"after": "client.miningConfig.type === 'auto' &&\n\t\tparams.addToBlockchain !== undefined &&\n\t\tparams.addToBlockchain !== false &&\n\t\tparams.addToBlockchain !== 'never'"
+	},
+	"ead0e3329b42a3dad1f3bb3fefcd982feb3aeb40": {
+		"patchGzipSha256": "c81bf5d955411a2faecf8a55140711ba45e29dc01e1de9f383415fb024cafe28",
+		"before": "\t\tconst nonce = ((await vm.stateManager.getAccount(sender)) ?? { nonce: 0n }).nonce + BigInt(txs.length)\n",
+		"after": "\t\tconst accountNonce = ((await vm.stateManager.getAccount(sender)) ?? { nonce: 0n }).nonce\n\n\t\t// Get the highest transaction nonce from the pool for this sender\n\t\tlet highestPoolNonce = accountNonce - 1n\n\t\tfor (const tx of txs) {\n\t\t\tif (tx.tx.nonce > highestPoolNonce) highestPoolNonce = tx.tx.nonce\n\t\t}\n\n\t\t// This ensures we never reuse nor skip a nonce\n\t\tconst nonce = highestPoolNonce >= accountNonce ? highestPoolNonce + 1n : accountNonce"
+	},
+	"bb26569b46c818ffc27ca1a3da7c1c86a3bd1596": {
+		"patchGzipSha256": "84c2bc90d57cd42610678e3f3d35003c7c88b753bc526cc17ddfc4a363a70c50",
+		"before": "\t\tconst includeTransactions = request.params[1] ?? false\n\t\tconst result = blockToJsonRpcBlock(block, includeTransactions)\n\t\treturn {\n\t\t\tmethod: request.method,\n\t\t\tresult,\n\t\t\tjsonrpc: '2.0',\n\t\t\t...(request.id ? { id: request.id } : {}),\n\t\t}",
+		"after": "\t\tconst includeTransactions = request.params[1] ?? false\n\t\tconst result = await blockToJsonRpcBlock(block, includeTransactions)\n\t\treturn {\n\t\t\tmethod: request.method,\n\t\t\tresult,\n\t\t\tjsonrpc: '2.0',\n\t\t\t...(request.id ? { id: request.id } : {}),\n\t\t}"
+	}
+}

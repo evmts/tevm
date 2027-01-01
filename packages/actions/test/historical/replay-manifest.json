@@ -1,0 +1,32 @@
+{
+	"extractAssetChanges.js": {
+		"revision": "87b591812305fa11c31947ca27ee320bb814c4db",
+		"beforeBlob": "5600688f1b30794c09d20f1aa74807ee6e6802f7",
+		"afterBlob": "53499f767b4c62f4cc98575fa85b537d1e2325fb"
+	},
+	"findErc20BalanceSlot.js": {
+		"revision": "87b591812305fa11c31947ca27ee320bb814c4db",
+		"beforeBlob": "2a1250b5eef5c4e4ebdcbb780d8b1705109e78b3",
+		"afterBlob": "42211e5abef5c3c0ceca6fc9563dbb0eafed3ff9"
+	},
+	"isExecutionRevert.js": {
+		"revision": "87b591812305fa11c31947ca27ee320bb814c4db",
+		"beforeBlob": "fbfdc8c6cf0fcd4010c92dd10019c64db6ef91ff",
+		"afterBlob": "d7966be4a1fbfb2df0ed1eedf2a38929d39839d3"
+	},
+	"readExecutionRevert.js": {
+		"revision": "87b591812305fa11c31947ca27ee320bb814c4db",
+		"beforeBlob": "359774b137dbdcbfd3215a37febf98401ef0eeac",
+		"afterBlob": "c44c3fe2ce4bd0256492b822e7a757b33c6e3fcc"
+	},
+	"tevmDeal.js": {
+		"revision": "87b591812305fa11c31947ca27ee320bb814c4db",
+		"beforeBlob": "c1b5d061d4f1f70f159cd53971425c9abebe4f81",
+		"afterBlob": "6567d4fe24a886bf7aab8e86a57f14d12c01fbb3"
+	},
+	"tevmSimulate.js": {
+		"revision": "87b591812305fa11c31947ca27ee320bb814c4db",
+		"beforeBlob": "b0cc58a48abace41c5c254150af5e1f52bc9bf22",
+		"afterBlob": "6a137fe21064e51792cf76be577606a651d4ef2e"
+	}
+}
