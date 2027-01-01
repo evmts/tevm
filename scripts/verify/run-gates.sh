@@ -58,6 +58,8 @@ for gate in "$@"; do
 		for dir in engine host primitives protocol transition audit; do
 			lean_build "$dir"
 		done
+		node --test --test-concurrency=1 scripts/test-support/release-history/*.test.mjs
+		ELAN_TOOLCHAIN="$(cat specs/lean/engine/lean-toolchain)" node scripts/test-support/release-history/proof.mjs
 		;;
 	lean-fuzz)
 		voltaire_dir="${VOLTAIRE_DIR:-$root/../voltaire}"
