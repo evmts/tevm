@@ -22,7 +22,7 @@ In `serve`, select GetAccount or SetAccount and press Enter to enter an address.
 
 `contract` accepts `--abi`, `--function-name`, and JSON `--args`. `call` and `contract` simulate by default; `--submit` mines a transaction and `--queue` defers mining. `deploy` accepts creation bytecode and mines unless queued. `mine --block-count 2` advances a session. Signed raw transactions use `send-raw-transaction`.
 
-`dump-state` writes a JSON-encoded native hex blob, which `load-state` restores. Sessions retain that blob and local height. Fork sessions retain their upstream URL and pinned block, but local block numbering starts at zero; upstream history is not imported.
+`dump-state` writes a JSON-encoded native hex blob, which `load-state` restores. Sessions retain that blob and local height. When a session resumes, the CLI restores its height by mining at most 10,000 blocks per request. Fork sessions retain their upstream URL and pinned block, but local block numbering starts at zero; upstream history is not imported.
 
 Tracing returns native opcode steps, gas, output and failure status. JavaScript step callbacks, custom JavaScript precompiles, and direct state-manager mutation are retired. Unlocked native transaction submission currently uses legacy fees; typed transactions can be signed externally and submitted raw.
 

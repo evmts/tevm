@@ -21,6 +21,8 @@ const SESSION_NAME = /^[a-zA-Z0-9._-]+$/
 const HEX_DATA_RE = /^0x[0-9a-fA-F]*$/
 const LOCK_STALE_MS = 60_000
 const LOCK_TIMEOUT_MS = 15_000
+/** ZEVM rejects a mine request for more blocks than this. */
+const MAX_MINE_BLOCKS = 10_000n
 
 /**
  * Resolve the state file used for a named CLI session.
@@ -238,11 +240,11 @@ export async function restoreSessionBlockNumber(client: SessionClient, session: 
 		throw new Error(`Session blockNumber ${target} is behind the restored base block ${current}`)
 	}
 	const difference = target - current
-	if (difference === 0n) {
-		return
-	}
 	if (difference > BigInt(Number.MAX_SAFE_INTEGER)) {
 		throw new Error(`Session blockNumber difference ${difference} is too large to restore safely`)
 	}
-	await client.tevmMine({ blocks: Number(difference), interval: 1 })
+	for (let remaining = difference; remaining > 0n; remaining -= MAX_MINE_BLOCKS) {
+		const blocks = remaining < MAX_MINE_BLOCKS ? remaining : MAX_MINE_BLOCKS
+		await client.tevmMine({ blocks: Number(blocks), interval: 1 })
+	}
 }
