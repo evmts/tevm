@@ -8,7 +8,7 @@
 #   smt        SMT suite: pins, constants, proof files, z3; then its fail-closed self-test
 #   lean       source audit, `lake build` of every specification with zero warnings,
 #              and the build-time axiom audit in specs/lean/audit
-#   lean-fuzz  the five Lean differential suites against the live implementation
+#   lean-fuzz  the Lean differential suites against the live implementation
 #   fuzz       multi-seed stateful differential and adversarial campaign
 #   bench      benchmark suite with the zero-tolerance parity gate
 #
@@ -60,6 +60,11 @@ for gate in "$@"; do
 		done
 		;;
 	lean-fuzz)
+		(
+			cd packages/contract
+			ELAN_TOOLCHAIN="$(cat ../../specs/lean/engine/lean-toolchain)" TEVM_CONTRACT_FORMAL=1 \
+				pnpm exec vitest run test/historicalFormal.spec.ts
+		)
 		voltaire_dir="${VOLTAIRE_DIR:-$root/../voltaire}"
 		if [[ -d "$voltaire_dir" ]]; then
 			if [[ ! -d "$voltaire_dir/packages/voltaire-ts/node_modules" ]]; then
