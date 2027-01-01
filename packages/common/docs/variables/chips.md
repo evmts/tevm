@@ -124,7 +124,7 @@
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -150,9 +150,17 @@
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet?
 
 > `optional` **testnet?**: `boolean`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

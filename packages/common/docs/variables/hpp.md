@@ -112,7 +112,7 @@
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -130,10 +130,6 @@
 
 > `readonly` **http**: readonly \[`"https://mainnet.hpp.io"`\]
 
-#### rpcUrls.default.webSocket
-
-> `readonly` **webSocket**: readonly \[`"wss://mainnet.hpp.io"`\]
-
 ### serializers?
 
 > `optional` **serializers?**: `ChainSerializers`
@@ -142,9 +138,17 @@
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet
 
 > **testnet**: `false`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

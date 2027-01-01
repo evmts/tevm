@@ -8,6 +8,12 @@
 
 > **TransactionCIP64**\<`isPending`\> = `TransactionBase`\<`bigint`, `number`, `isPending`\> & `FeeValuesEIP1559` & `object`
 
+## Type Parameters
+
+| Type Parameter | Default type |
+| ------ | ------ |
+| <a id="type-parameter-ispending"></a> `isPending` *extends* `boolean` | `boolean` |
+
 ## Type Declaration
 
 ### accessList
@@ -25,9 +31,3 @@
 ### type
 
 > **type**: `"cip64"`
-
-## Type Parameters
-
-| Type Parameter | Default type |
-| ------ | ------ |
-| `isPending` *extends* `boolean` | `boolean` |

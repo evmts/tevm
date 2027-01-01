@@ -22,35 +22,35 @@
 
 ##### Type Declaration
 
+#### blockExplorers.default.apiUrl
+
+> `readonly` **apiUrl**: `"https://api.etherscan.io/v2/api?chainid=143"`
+
 #### blockExplorers.default.name
-
-> `readonly` **name**: `"MonadVision"`
-
-#### blockExplorers.default.url
-
-> `readonly` **url**: `"https://monadvision.com"`
-
-#### blockExplorers.monadscan
-
-> `readonly` **monadscan**: `object`
-
-##### Type Declaration
-
-#### blockExplorers.monadscan.apiUrl
-
-> `readonly` **apiUrl**: `"https://api.monadscan.com/api"`
-
-#### blockExplorers.monadscan.name
 
 > `readonly` **name**: `"Monadscan"`
 
-#### blockExplorers.monadscan.url
+#### blockExplorers.default.url
 
 > `readonly` **url**: `"https://monadscan.com"`
 
+#### blockExplorers.monadvision
+
+> `readonly` **monadvision**: `object`
+
+##### Type Declaration
+
+#### blockExplorers.monadvision.name
+
+> `readonly` **name**: `"MonadVision"`
+
+#### blockExplorers.monadvision.url
+
+> `readonly` **url**: `"https://monadvision.com"`
+
 ### blockTime
 
-> **blockTime**: `400`
+> **blockTime**: `300`
 
 ### contracts
 
@@ -124,7 +124,7 @@
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -154,9 +154,17 @@
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet
 
 > **testnet**: `false`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

@@ -28,37 +28,31 @@
 
 #### blockExplorers.default.url
 
-> `readonly` **url**: `"https://educhain.blockscout.com/"`
+> `readonly` **url**: `"https://explorer.educhain.xyz/"`
 
 ### blockTime?
 
 > `optional` **blockTime?**: `number`
 
-### contracts?
+### contracts
 
-> `optional` **contracts?**: `object`
+> **contracts**: `object`
 
 #### Type Declaration
 
-#### Index Signature
+#### contracts.multicall3
 
-\[`x`: `string`\]: `ChainContract` \| \{\[`sourceId`: `number`\]: `ChainContract` \| `undefined`; \} \| `undefined`
+> `readonly` **multicall3**: `object`
 
-#### contracts.ensRegistry?
+##### Type Declaration
 
-> `optional` **ensRegistry?**: `ChainContract`
+#### contracts.multicall3.address
 
-#### contracts.ensUniversalResolver?
+> `readonly` **address**: `"0xcA11bde05977b3631167028862bE2a173976CA11"`
 
-> `optional` **ensUniversalResolver?**: `ChainContract`
+#### contracts.multicall3.blockCreated
 
-#### contracts.erc6492Verifier?
-
-> `optional` **erc6492Verifier?**: `ChainContract`
-
-#### contracts.multicall3?
-
-> `optional` **multicall3?**: `ChainContract`
+> `readonly` **blockCreated**: `16410660`
 
 ### custom?
 
@@ -112,7 +106,7 @@
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -128,7 +122,11 @@
 
 #### rpcUrls.default.http
 
-> `readonly` **http**: readonly \[`"https://rpc.edu-chain.raas.gelato.cloud"`\]
+> `readonly` **http**: readonly \[`"https://rpc.educhain.xyz"`\]
+
+#### rpcUrls.default.webSocket
+
+> `readonly` **webSocket**: readonly \[`"wss://rpc.educhain.xyz"`\]
 
 ### serializers?
 
@@ -138,9 +136,17 @@
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet
 
 > **testnet**: `false`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

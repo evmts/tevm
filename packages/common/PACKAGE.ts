@@ -14,6 +14,7 @@ const packageJson = S.file('package.json')
 const tsconfig = S.file('tsconfig.json')
 const buildConfig = S.file('tsconfig.build.json')
 const readme = S.file('README.md')
+const docsIndex = S.file('docs/globals.md')
 const tsupConfig = S.file('tsup.config.ts')
 const typedocConfig = S.file('typedoc.json')
 const vitestConfig = S.file('vitest.config.ts')
@@ -70,14 +71,14 @@ const typecheck = Shell.Test({
 const test = Shell.Test({
 	bin: S.NodeModule.Bin('vitest'),
 	args: ['run'],
-	data: [srcs, tests, deps, vitestConfig, tsconfig],
+	data: [srcs, tests, deps, vitestConfig, tsconfig, docsIndex],
 })
 
 // test:coverage.
 const testCoverage = Shell.Test({
 	bin: S.NodeModule.Bin('vitest'),
 	args: ['run', '--coverage'],
-	data: [srcs, tests, deps, vitestConfig, tsconfig],
+	data: [srcs, tests, deps, vitestConfig, tsconfig, docsIndex],
 })
 
 // The floors are vitest.config.ts's thresholds verbatim.

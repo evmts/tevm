@@ -22,17 +22,13 @@
 
 ##### Type Declaration
 
-#### blockExplorers.default.apiUrl
-
-> `readonly` **apiUrl**: `"https://opencampus-codex.blockscout.com/api"`
-
 #### blockExplorers.default.name
 
 > `readonly` **name**: `"EDU Chain Testnet Explorer"`
 
 #### blockExplorers.default.url
 
-> `readonly` **url**: `"https://opencampus-codex.blockscout.com"`
+> `readonly` **url**: `"https://explorer.testnet.educhain.xyz/"`
 
 ### blockTime?
 
@@ -110,7 +106,7 @@
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -126,11 +122,11 @@
 
 #### rpcUrls.default.http
 
-> `readonly` **http**: readonly \[`"https://rpc.open-campus-codex.gelato.digital/"`\]
+> `readonly` **http**: readonly \[`"https://rpc.testnet.educhain.xyz"`\]
 
 #### rpcUrls.default.webSocket
 
-> `readonly` **webSocket**: readonly \[`"wss://ws.open-campus-codex.gelato.digital"`\]
+> `readonly` **webSocket**: readonly \[`"wss://rpc.testnet.educhain.xyz"`\]
 
 ### serializers?
 
@@ -140,9 +136,17 @@
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet
 
 > **testnet**: `true`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

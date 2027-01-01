@@ -24,15 +24,15 @@
 
 #### blockExplorers.default.apiUrl
 
-> `readonly` **apiUrl**: `"https://aeneid.storyscan.io/api/v2"`
+> `readonly` **apiUrl**: `"https://aeneid.datanetscan.io/api/v2"`
 
 #### blockExplorers.default.name
 
-> `readonly` **name**: `"Story Aeneid Explorer"`
+> `readonly` **name**: `"Data Network Aeneid Explorer"`
 
 #### blockExplorers.default.url
 
-> `readonly` **url**: `"https://aeneid.storyscan.io"`
+> `readonly` **url**: `"https://aeneid.datanetscan.io"`
 
 ### blockTime?
 
@@ -116,7 +116,7 @@
 
 ### name
 
-> **name**: `"Story Aeneid"`
+> **name**: `"Data Network Aeneid"`
 
 ### nativeCurrency
 
@@ -130,19 +130,19 @@
 
 #### nativeCurrency.name
 
-> `readonly` **name**: `"IP"`
+> `readonly` **name**: `"DATA"`
 
 #### nativeCurrency.symbol
 
-> `readonly` **symbol**: `"IP"`
+> `readonly` **symbol**: `"DATA"`
 
 ### network
 
-> `readonly` **network**: `"story-aeneid"`
+> `readonly` **network**: `"data-network-aeneid"`
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -158,7 +158,7 @@
 
 #### rpcUrls.default.http
 
-> `readonly` **http**: readonly \[`"https://aeneid.storyrpc.io"`\]
+> `readonly` **http**: readonly \[`"https://aeneid.datarpc.io"`\]
 
 ### serializers?
 
@@ -168,9 +168,17 @@
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet
 
 > **testnet**: `true`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

@@ -38,31 +38,25 @@
 
 > `optional` **blockTime?**: `number`
 
-### contracts?
+### contracts
 
-> `optional` **contracts?**: `object`
+> **contracts**: `object`
 
 #### Type Declaration
 
-#### Index Signature
+#### contracts.multicall3
 
-\[`x`: `string`\]: `ChainContract` \| \{\[`sourceId`: `number`\]: `ChainContract` \| `undefined`; \} \| `undefined`
+> `readonly` **multicall3**: `object`
 
-#### contracts.ensRegistry?
+##### Type Declaration
 
-> `optional` **ensRegistry?**: `ChainContract`
+#### contracts.multicall3.address
 
-#### contracts.ensUniversalResolver?
+> `readonly` **address**: `"0x47b51dC7b7Bbb3d9eB12080e3DA6E26125e8D75e"`
 
-> `optional` **ensUniversalResolver?**: `ChainContract`
+#### contracts.multicall3.blockCreated
 
-#### contracts.erc6492Verifier?
-
-> `optional` **erc6492Verifier?**: `ChainContract`
-
-#### contracts.multicall3?
-
-> `optional` **multicall3?**: `ChainContract`
+> `readonly` **blockCreated**: `5566188`
 
 ### custom?
 
@@ -116,7 +110,7 @@
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -146,9 +140,17 @@
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet
 
 > **testnet**: `true`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

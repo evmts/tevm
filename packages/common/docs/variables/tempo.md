@@ -34,31 +34,45 @@
 
 > **blockTime**: `1000`
 
-### contracts?
+### contracts
 
-> `optional` **contracts?**: `object`
+> **contracts**: `object`
 
 #### Type Declaration
 
-#### Index Signature
+#### contracts.earnFactory
 
-\[`x`: `string`\]: `ChainContract` \| \{\[`sourceId`: `number`\]: `ChainContract` \| `undefined`; \} \| `undefined`
+> `readonly` **earnFactory**: `object`
 
-#### contracts.ensRegistry?
+##### Type Declaration
 
-> `optional` **ensRegistry?**: `ChainContract`
+#### contracts.earnFactory.address
 
-#### contracts.ensUniversalResolver?
+> `readonly` **address**: `"0x3085A8003f340CD51C72D9e1a1298CDafB171B02"`
 
-> `optional` **ensUniversalResolver?**: `ChainContract`
+#### contracts.erc4626EngineFactory
 
-#### contracts.erc6492Verifier?
+> `readonly` **erc4626EngineFactory**: `object`
 
-> `optional` **erc6492Verifier?**: `ChainContract`
+##### Type Declaration
 
-#### contracts.multicall3?
+#### contracts.erc4626EngineFactory.address
 
-> `optional` **multicall3?**: `ChainContract`
+> `readonly` **address**: `"0xd43D00981222a8db444A528E69f19E3cE5A7D2Ff"`
+
+#### contracts.multicall3
+
+> `readonly` **multicall3**: `object`
+
+##### Type Declaration
+
+#### contracts.multicall3.address
+
+> `readonly` **address**: `"0xcA11bde05977b3631167028862bE2a173976CA11"`
+
+#### contracts.multicall3.blockCreated
+
+> `readonly` **blockCreated**: `0`
 
 ### custom?
 
@@ -100,7 +114,7 @@
 
 #### extendSchema.feeToken?
 
-> `optional` **feeToken?**: `TokenIdOrAddress`
+> `optional` **feeToken?**: [`TokenIdOrAddress`](../type-aliases/TokenIdOrAddress.md)
 
 #### extendSchema.hardfork?
 
@@ -116,6 +130,30 @@
 
 #### Type Declaration
 
+#### formatters.block
+
+> `readonly` **block**: `object`
+
+##### Type Declaration
+
+#### formatters.block.format
+
+> `readonly` **format**: (`block`) => `Block`
+
+##### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `block` | `RpcBlock` |
+
+##### Returns
+
+`Block`
+
+#### formatters.block.type
+
+> `readonly` **type**: `"block"`
+
 #### formatters.transaction
 
 > `readonly` **transaction**: `object`
@@ -124,26 +162,25 @@
 
 #### formatters.transaction.exclude
 
-> **exclude**: `never`[] \| `undefined`
+> `readonly` **exclude**: `never`[] \| `undefined`
 
 #### formatters.transaction.format
 
-> **format**: (`args`, `action?`) => \{ `accessList?`: ; `authorizationList?`: ; `blobVersionedHashes?`: ; `blockHash`: `` `0x${string}` `` \| `null`; `blockNumber`: `bigint` \| `null`; `blockTimestamp?`: `bigint`; `calls?`: `undefined`; `chainId?`: `number`; `feePayerSignature?`: `undefined`; `feeToken?`: `undefined`; `from`: `Address`; `gas`: `bigint`; `gasPrice`: `bigint`; `hash`: `Hash`; `input`: `Hex`; `keyAuthorization?`: `undefined`; `maxFeePerBlobGas?`: ; `maxFeePerGas?`: ; `maxPriorityFeePerGas?`: ; `nonce`: `number`; `nonceKey?`: `undefined`; `r`: `Hex`; `s`: `Hex`; `signature?`: `undefined`; `to`: `Address` \| `null`; `transactionIndex`: `number` \| `null`; `type`: `"legacy"`; `typeHex`: `Hex` \| `null`; `v`: `bigint`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value`: `bigint`; `yParity?`: ; \} \| \{ `accessList`: `AccessList`; `authorizationList?`: ; `blobVersionedHashes?`: ; `blockHash`: `` `0x${string}` `` \| `null`; `blockNumber`: `bigint` \| `null`; `blockTimestamp?`: `bigint`; `calls?`: `undefined`; `chainId`: `number`; `feePayerSignature?`: `undefined`; `feeToken?`: `undefined`; `from`: `Address`; `gas`: `bigint`; `gasPrice`: `bigint`; `hash`: `Hash`; `input`: `Hex`; `keyAuthorization?`: `undefined`; `maxFeePerBlobGas?`: ; `maxFeePerGas?`: ; `maxPriorityFeePerGas?`: ; `nonce`: `number`; `nonceKey?`: `undefined`; `r`: `Hex`; `s`: `Hex`; `signature?`: `undefined`; `to`: `Address` \| `null`; `transactionIndex`: `number` \| `null`; `type`: `"eip2930"`; `typeHex`: `Hex` \| `null`; `v`: `bigint`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value`: `bigint`; `yParity`: `number`; \} \| \{ `accessList`: `AccessList`; `authorizationList?`: ; `blobVersionedHashes?`: ; `blockHash`: `` `0x${string}` `` \| `null`; `blockNumber`: `bigint` \| `null`; `blockTimestamp?`: `bigint`; `calls?`: `undefined`; `chainId`: `number`; `feePayerSignature?`: `undefined`; `feeToken?`: `undefined`; `from`: `Address`; `gas`: `bigint`; `gasPrice?`: ; `hash`: `Hash`; `input`: `Hex`; `keyAuthorization?`: `undefined`; `maxFeePerBlobGas?`: ; `maxFeePerGas`: `bigint`; `maxPriorityFeePerGas`: `bigint`; `nonce`: `number`; `nonceKey?`: `undefined`; `r`: `Hex`; `s`: `Hex`; `signature?`: `undefined`; `to`: `Address` \| `null`; `transactionIndex`: `number` \| `null`; `type`: `"eip1559"`; `typeHex`: `Hex` \| `null`; `v`: `bigint`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value`: `bigint`; `yParity`: `number`; \} \| \{ `accessList`: `AccessList`; `authorizationList?`: ; `blobVersionedHashes`: readonly `Hex`[]; `blockHash`: `` `0x${string}` `` \| `null`; `blockNumber`: `bigint` \| `null`; `blockTimestamp?`: `bigint`; `calls?`: `undefined`; `chainId`: `number`; `feePayerSignature?`: `undefined`; `feeToken?`: `undefined`; `from`: `Address`; `gas`: `bigint`; `gasPrice?`: ; `hash`: `Hash`; `input`: `Hex`; `keyAuthorization?`: `undefined`; `maxFeePerBlobGas`: `bigint`; `maxFeePerGas`: `bigint`; `maxPriorityFeePerGas`: `bigint`; `nonce`: `number`; `nonceKey?`: `undefined`; `r`: `Hex`; `s`: `Hex`; `signature?`: `undefined`; `to`: `Address` \| `null`; `transactionIndex`: `number` \| `null`; `type`: `"eip4844"`; `typeHex`: `Hex` \| `null`; `v`: `bigint`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value`: `bigint`; `yParity`: `number`; \} \| \{ `accessList`: `AccessList`; `authorizationList`: `SignedAuthorizationList`; `blobVersionedHashes?`: ; `blockHash`: `` `0x${string}` `` \| `null`; `blockNumber`: `bigint` \| `null`; `blockTimestamp?`: `bigint`; `calls?`: `undefined`; `chainId`: `number`; `feePayerSignature?`: `undefined`; `feeToken?`: `undefined`; `from`: `Address`; `gas`: `bigint`; `gasPrice?`: ; `hash`: `Hash`; `input`: `Hex`; `keyAuthorization?`: `undefined`; `maxFeePerBlobGas?`: ; `maxFeePerGas`: `bigint`; `maxPriorityFeePerGas`: `bigint`; `nonce`: `number`; `nonceKey?`: `undefined`; `r`: `Hex`; `s`: `Hex`; `signature?`: `undefined`; `to`: `Address` \| `null`; `transactionIndex`: `number` \| `null`; `type`: `"eip7702"`; `typeHex`: `Hex` \| `null`; `v`: `bigint`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value`: `bigint`; `yParity`: `number`; \} \| \{ `accessList`: `AccessList`; `authorizationList?`: readonly ...[]; `blobVersionedHashes?`: `undefined`; `blockHash`: `` `0x${string}` `` \| `null`; `blockNumber`: `bigint` \| `null`; `blockTimestamp?`: `bigint`; `calls`: readonly `Call`[]; `chainId`: `number`; `feePayerSignature?`: `Signature`; `feeToken?`: `` `0x${string}` ``; `from`: `Address`; `gas`: `bigint`; `gasPrice?`: ; `hash`: `Hash`; `input?`: `undefined`; `keyAuthorization?`: `Signed` \| `null`; `maxFeePerBlobGas?`: ; `maxFeePerGas`: `bigint`; `maxPriorityFeePerGas`: `bigint`; `nonce`: `number`; `nonceKey?`: `bigint`; `r?`: `` `0x${string}` ``; `s?`: `` `0x${string}` ``; `signature`: `SignatureEnvelope`; `to?`: `undefined`; `transactionIndex`: `number` \| `null`; `type`: `"tempo"`; `typeHex`: `Hex` \| `null`; `v?`: `bigint`; `validAfter?`: `number`; `validBefore?`: `number`; `value?`: `undefined`; `yParity?`: `number`; \} & `object`
+> `readonly` **format**: (`transaction`) => [`z_Transaction`](../type-aliases/z_Transaction.md)
 
 ##### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
-| `args` | `TransactionRpc` |
-| `action?` | `string` |
+| `transaction` | [`z_TransactionRpc`](../type-aliases/z_TransactionRpc.md) |
 
 ##### Returns
 
-\{ `accessList?`: ; `authorizationList?`: ; `blobVersionedHashes?`: ; `blockHash`: `` `0x${string}` `` \| `null`; `blockNumber`: `bigint` \| `null`; `blockTimestamp?`: `bigint`; `calls?`: `undefined`; `chainId?`: `number`; `feePayerSignature?`: `undefined`; `feeToken?`: `undefined`; `from`: `Address`; `gas`: `bigint`; `gasPrice`: `bigint`; `hash`: `Hash`; `input`: `Hex`; `keyAuthorization?`: `undefined`; `maxFeePerBlobGas?`: ; `maxFeePerGas?`: ; `maxPriorityFeePerGas?`: ; `nonce`: `number`; `nonceKey?`: `undefined`; `r`: `Hex`; `s`: `Hex`; `signature?`: `undefined`; `to`: `Address` \| `null`; `transactionIndex`: `number` \| `null`; `type`: `"legacy"`; `typeHex`: `Hex` \| `null`; `v`: `bigint`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value`: `bigint`; `yParity?`: ; \} \| \{ `accessList`: `AccessList`; `authorizationList?`: ; `blobVersionedHashes?`: ; `blockHash`: `` `0x${string}` `` \| `null`; `blockNumber`: `bigint` \| `null`; `blockTimestamp?`: `bigint`; `calls?`: `undefined`; `chainId`: `number`; `feePayerSignature?`: `undefined`; `feeToken?`: `undefined`; `from`: `Address`; `gas`: `bigint`; `gasPrice`: `bigint`; `hash`: `Hash`; `input`: `Hex`; `keyAuthorization?`: `undefined`; `maxFeePerBlobGas?`: ; `maxFeePerGas?`: ; `maxPriorityFeePerGas?`: ; `nonce`: `number`; `nonceKey?`: `undefined`; `r`: `Hex`; `s`: `Hex`; `signature?`: `undefined`; `to`: `Address` \| `null`; `transactionIndex`: `number` \| `null`; `type`: `"eip2930"`; `typeHex`: `Hex` \| `null`; `v`: `bigint`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value`: `bigint`; `yParity`: `number`; \} \| \{ `accessList`: `AccessList`; `authorizationList?`: ; `blobVersionedHashes?`: ; `blockHash`: `` `0x${string}` `` \| `null`; `blockNumber`: `bigint` \| `null`; `blockTimestamp?`: `bigint`; `calls?`: `undefined`; `chainId`: `number`; `feePayerSignature?`: `undefined`; `feeToken?`: `undefined`; `from`: `Address`; `gas`: `bigint`; `gasPrice?`: ; `hash`: `Hash`; `input`: `Hex`; `keyAuthorization?`: `undefined`; `maxFeePerBlobGas?`: ; `maxFeePerGas`: `bigint`; `maxPriorityFeePerGas`: `bigint`; `nonce`: `number`; `nonceKey?`: `undefined`; `r`: `Hex`; `s`: `Hex`; `signature?`: `undefined`; `to`: `Address` \| `null`; `transactionIndex`: `number` \| `null`; `type`: `"eip1559"`; `typeHex`: `Hex` \| `null`; `v`: `bigint`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value`: `bigint`; `yParity`: `number`; \} \| \{ `accessList`: `AccessList`; `authorizationList?`: ; `blobVersionedHashes`: readonly `Hex`[]; `blockHash`: `` `0x${string}` `` \| `null`; `blockNumber`: `bigint` \| `null`; `blockTimestamp?`: `bigint`; `calls?`: `undefined`; `chainId`: `number`; `feePayerSignature?`: `undefined`; `feeToken?`: `undefined`; `from`: `Address`; `gas`: `bigint`; `gasPrice?`: ; `hash`: `Hash`; `input`: `Hex`; `keyAuthorization?`: `undefined`; `maxFeePerBlobGas`: `bigint`; `maxFeePerGas`: `bigint`; `maxPriorityFeePerGas`: `bigint`; `nonce`: `number`; `nonceKey?`: `undefined`; `r`: `Hex`; `s`: `Hex`; `signature?`: `undefined`; `to`: `Address` \| `null`; `transactionIndex`: `number` \| `null`; `type`: `"eip4844"`; `typeHex`: `Hex` \| `null`; `v`: `bigint`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value`: `bigint`; `yParity`: `number`; \} \| \{ `accessList`: `AccessList`; `authorizationList`: `SignedAuthorizationList`; `blobVersionedHashes?`: ; `blockHash`: `` `0x${string}` `` \| `null`; `blockNumber`: `bigint` \| `null`; `blockTimestamp?`: `bigint`; `calls?`: `undefined`; `chainId`: `number`; `feePayerSignature?`: `undefined`; `feeToken?`: `undefined`; `from`: `Address`; `gas`: `bigint`; `gasPrice?`: ; `hash`: `Hash`; `input`: `Hex`; `keyAuthorization?`: `undefined`; `maxFeePerBlobGas?`: ; `maxFeePerGas`: `bigint`; `maxPriorityFeePerGas`: `bigint`; `nonce`: `number`; `nonceKey?`: `undefined`; `r`: `Hex`; `s`: `Hex`; `signature?`: `undefined`; `to`: `Address` \| `null`; `transactionIndex`: `number` \| `null`; `type`: `"eip7702"`; `typeHex`: `Hex` \| `null`; `v`: `bigint`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value`: `bigint`; `yParity`: `number`; \} \| \{ `accessList`: `AccessList`; `authorizationList?`: readonly ...[]; `blobVersionedHashes?`: `undefined`; `blockHash`: `` `0x${string}` `` \| `null`; `blockNumber`: `bigint` \| `null`; `blockTimestamp?`: `bigint`; `calls`: readonly `Call`[]; `chainId`: `number`; `feePayerSignature?`: `Signature`; `feeToken?`: `` `0x${string}` ``; `from`: `Address`; `gas`: `bigint`; `gasPrice?`: ; `hash`: `Hash`; `input?`: `undefined`; `keyAuthorization?`: `Signed` \| `null`; `maxFeePerBlobGas?`: ; `maxFeePerGas`: `bigint`; `maxPriorityFeePerGas`: `bigint`; `nonce`: `number`; `nonceKey?`: `bigint`; `r?`: `` `0x${string}` ``; `s?`: `` `0x${string}` ``; `signature`: `SignatureEnvelope`; `to?`: `undefined`; `transactionIndex`: `number` \| `null`; `type`: `"tempo"`; `typeHex`: `Hex` \| `null`; `v?`: `bigint`; `validAfter?`: `number`; `validBefore?`: `number`; `value?`: `undefined`; `yParity?`: `number`; \} & `object`
+[`z_Transaction`](../type-aliases/z_Transaction.md)
 
 #### formatters.transaction.type
 
-> **type**: `"transaction"`
+> `readonly` **type**: `"transaction"`
 
 #### formatters.transactionReceipt
 
@@ -157,18 +194,18 @@
 
 #### formatters.transactionReceipt.format
 
-> **format**: (`args`, `action?`) => `object` & `object`
+> **format**: (`args`, `action?`) => [`z_TransactionReceipt`](../type-aliases/z_TransactionReceipt.md)
 
 ##### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
-| `args` | `TransactionReceiptRpc` |
+| `args` | [`z_TransactionReceiptRpc`](../type-aliases/z_TransactionReceiptRpc.md) |
 | `action?` | `string` |
 
 ##### Returns
 
-`object` & `object`
+[`z_TransactionReceipt`](../type-aliases/z_TransactionReceipt.md)
 
 #### formatters.transactionReceipt.type
 
@@ -186,18 +223,18 @@
 
 #### formatters.transactionRequest.format
 
-> **format**: (`args`, `action?`) => \{ `accessList?`: `undefined`; `authorizationList?`: `undefined`; `blobs?`: `undefined`; `blobVersionedHashes?`: `undefined`; `calls?`: `undefined`; `capabilities?`: `undefined`; `data?`: `` `0x${string}` ``; `feePayer?`: `undefined`; `feeToken?`: `undefined`; `from?`: `` `0x${string}` ``; `gas?`: `` `0x${string}` ``; `gasPrice?`: `` `0x${string}` ``; `keyAuthorization?`: `undefined`; `kzg?`: `undefined`; `maxFeePerBlobGas?`: ; `maxFeePerGas?`: ; `maxPriorityFeePerGas?`: ; `nonce?`: `` `0x${string}` ``; `nonceKey?`: `undefined`; `sidecars?`: `undefined`; `to?`: `` `0x${string}` `` \| `null`; `type?`: `"0x0"`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value?`: `` `0x${string}` ``; \} \| \{ `accessList?`: `AccessList`; `authorizationList?`: `undefined`; `blobs?`: `undefined`; `blobVersionedHashes?`: `undefined`; `calls?`: `undefined`; `capabilities?`: `undefined`; `data?`: `` `0x${string}` ``; `feePayer?`: `undefined`; `feeToken?`: `undefined`; `from?`: `` `0x${string}` ``; `gas?`: `` `0x${string}` ``; `gasPrice?`: `` `0x${string}` ``; `keyAuthorization?`: `undefined`; `kzg?`: `undefined`; `maxFeePerBlobGas?`: ; `maxFeePerGas?`: ; `maxPriorityFeePerGas?`: ; `nonce?`: `` `0x${string}` ``; `nonceKey?`: `undefined`; `sidecars?`: `undefined`; `to?`: `` `0x${string}` `` \| `null`; `type?`: `"0x1"`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value?`: `` `0x${string}` ``; \} \| \{ `accessList?`: `AccessList`; `authorizationList?`: `undefined`; `blobs?`: `undefined`; `blobVersionedHashes?`: `undefined`; `calls?`: `undefined`; `capabilities?`: `undefined`; `data?`: `` `0x${string}` ``; `feePayer?`: `undefined`; `feeToken?`: `undefined`; `from?`: `` `0x${string}` ``; `gas?`: `` `0x${string}` ``; `gasPrice?`: ; `keyAuthorization?`: `undefined`; `kzg?`: `undefined`; `maxFeePerBlobGas?`: ; `maxFeePerGas?`: `` `0x${string}` ``; `maxPriorityFeePerGas?`: `` `0x${string}` ``; `nonce?`: `` `0x${string}` ``; `nonceKey?`: `undefined`; `sidecars?`: `undefined`; `to?`: `` `0x${string}` `` \| `null`; `type?`: `"0x2"`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value?`: `` `0x${string}` ``; \} \| \{ `accessList?`: `AccessList`; `authorizationList?`: `undefined`; `blobs?`: readonly ...[] \| readonly ...[]; `blobVersionedHashes`: readonly `Hex`[]; `calls?`: `undefined`; `capabilities?`: `undefined`; `data?`: `` `0x${string}` ``; `feePayer?`: `undefined`; `feeToken?`: `undefined`; `from?`: `` `0x${string}` ``; `gas?`: `` `0x${string}` ``; `gasPrice?`: ; `keyAuthorization?`: `undefined`; `kzg?`: `undefined`; `maxFeePerBlobGas?`: `` `0x${string}` ``; `maxFeePerGas?`: `` `0x${string}` ``; `maxPriorityFeePerGas?`: `` `0x${string}` ``; `nonce?`: `` `0x${string}` ``; `nonceKey?`: `undefined`; `sidecars?`: readonly ...[]; `to`: `` `0x${string}` `` \| `null`; `type?`: `"0x3"`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value?`: `` `0x${string}` ``; \} \| \{ `accessList?`: `AccessList`; `authorizationList?`: `undefined`; `blobs`: readonly ...[] \| readonly ...[]; `blobVersionedHashes?`: readonly ...[]; `calls?`: `undefined`; `capabilities?`: `undefined`; `data?`: `` `0x${string}` ``; `feePayer?`: `undefined`; `feeToken?`: `undefined`; `from?`: `` `0x${string}` ``; `gas?`: `` `0x${string}` ``; `gasPrice?`: ; `keyAuthorization?`: `undefined`; `kzg?`: `Kzg`; `maxFeePerBlobGas?`: `` `0x${string}` ``; `maxFeePerGas?`: `` `0x${string}` ``; `maxPriorityFeePerGas?`: `` `0x${string}` ``; `nonce?`: `` `0x${string}` ``; `nonceKey?`: `undefined`; `sidecars?`: readonly ...[]; `to`: `` `0x${string}` `` \| `null`; `type?`: `"0x3"`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value?`: `` `0x${string}` ``; \} \| \{ `accessList?`: `AccessList`; `authorizationList?`: `RpcAuthorizationList`; `blobs?`: `undefined`; `blobVersionedHashes?`: `undefined`; `calls?`: `undefined`; `capabilities?`: `undefined`; `data?`: `` `0x${string}` ``; `feePayer?`: `undefined`; `feeToken?`: `undefined`; `from?`: `` `0x${string}` ``; `gas?`: `` `0x${string}` ``; `gasPrice?`: ; `keyAuthorization?`: `undefined`; `kzg?`: `undefined`; `maxFeePerBlobGas?`: ; `maxFeePerGas?`: `` `0x${string}` ``; `maxPriorityFeePerGas?`: `` `0x${string}` ``; `nonce?`: `` `0x${string}` ``; `nonceKey?`: `undefined`; `sidecars?`: `undefined`; `to?`: `` `0x${string}` `` \| `null`; `type?`: `"0x4"`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value?`: `` `0x${string}` ``; \} \| \{ `accessList?`: `AccessList`; `authorizationList?`: `undefined`; `blobs?`: `undefined`; `blobVersionedHashes?`: `undefined`; `calls?`: readonly ...[]; `capabilities?`: \{\[`x`: `string`\]: `any`; \}; `data?`: `` `0x${string}` ``; `feePayer?`: `true` \| `Account`; `feeToken?`: `bigint` \| `Address`; `from?`: `` `0x${string}` ``; `gas?`: `` `0x${string}` ``; `gasPrice?`: ; `keyAuthorization?`: `Signed`; `kzg?`: `undefined`; `maxFeePerBlobGas?`: ; `maxFeePerGas?`: `` `0x${string}` ``; `maxPriorityFeePerGas?`: `` `0x${string}` ``; `nonce?`: `` `0x${string}` ``; `nonceKey?`: `` `0x${string}` `` \| `"expiring"`; `sidecars?`: `undefined`; `to?`: `` `0x${string}` `` \| `null`; `type?`: `"0x76"`; `validAfter?`: `` `0x${string}` ``; `validBefore?`: `` `0x${string}` ``; `value?`: `` `0x${string}` ``; \} & `object`
+> **format**: (`args`, `action?`) => [`z_TransactionRequestRpc`](../type-aliases/z_TransactionRequestRpc.md)
 
 ##### Parameters
 
 | Parameter | Type |
 | ------ | ------ |
-| `args` | `TransactionRequest` |
+| `args` | [`z_TransactionRequest`](../type-aliases/z_TransactionRequest.md) |
 | `action?` | `string` |
 
 ##### Returns
 
-\{ `accessList?`: `undefined`; `authorizationList?`: `undefined`; `blobs?`: `undefined`; `blobVersionedHashes?`: `undefined`; `calls?`: `undefined`; `capabilities?`: `undefined`; `data?`: `` `0x${string}` ``; `feePayer?`: `undefined`; `feeToken?`: `undefined`; `from?`: `` `0x${string}` ``; `gas?`: `` `0x${string}` ``; `gasPrice?`: `` `0x${string}` ``; `keyAuthorization?`: `undefined`; `kzg?`: `undefined`; `maxFeePerBlobGas?`: ; `maxFeePerGas?`: ; `maxPriorityFeePerGas?`: ; `nonce?`: `` `0x${string}` ``; `nonceKey?`: `undefined`; `sidecars?`: `undefined`; `to?`: `` `0x${string}` `` \| `null`; `type?`: `"0x0"`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value?`: `` `0x${string}` ``; \} \| \{ `accessList?`: `AccessList`; `authorizationList?`: `undefined`; `blobs?`: `undefined`; `blobVersionedHashes?`: `undefined`; `calls?`: `undefined`; `capabilities?`: `undefined`; `data?`: `` `0x${string}` ``; `feePayer?`: `undefined`; `feeToken?`: `undefined`; `from?`: `` `0x${string}` ``; `gas?`: `` `0x${string}` ``; `gasPrice?`: `` `0x${string}` ``; `keyAuthorization?`: `undefined`; `kzg?`: `undefined`; `maxFeePerBlobGas?`: ; `maxFeePerGas?`: ; `maxPriorityFeePerGas?`: ; `nonce?`: `` `0x${string}` ``; `nonceKey?`: `undefined`; `sidecars?`: `undefined`; `to?`: `` `0x${string}` `` \| `null`; `type?`: `"0x1"`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value?`: `` `0x${string}` ``; \} \| \{ `accessList?`: `AccessList`; `authorizationList?`: `undefined`; `blobs?`: `undefined`; `blobVersionedHashes?`: `undefined`; `calls?`: `undefined`; `capabilities?`: `undefined`; `data?`: `` `0x${string}` ``; `feePayer?`: `undefined`; `feeToken?`: `undefined`; `from?`: `` `0x${string}` ``; `gas?`: `` `0x${string}` ``; `gasPrice?`: ; `keyAuthorization?`: `undefined`; `kzg?`: `undefined`; `maxFeePerBlobGas?`: ; `maxFeePerGas?`: `` `0x${string}` ``; `maxPriorityFeePerGas?`: `` `0x${string}` ``; `nonce?`: `` `0x${string}` ``; `nonceKey?`: `undefined`; `sidecars?`: `undefined`; `to?`: `` `0x${string}` `` \| `null`; `type?`: `"0x2"`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value?`: `` `0x${string}` ``; \} \| \{ `accessList?`: `AccessList`; `authorizationList?`: `undefined`; `blobs?`: readonly ...[] \| readonly ...[]; `blobVersionedHashes`: readonly `Hex`[]; `calls?`: `undefined`; `capabilities?`: `undefined`; `data?`: `` `0x${string}` ``; `feePayer?`: `undefined`; `feeToken?`: `undefined`; `from?`: `` `0x${string}` ``; `gas?`: `` `0x${string}` ``; `gasPrice?`: ; `keyAuthorization?`: `undefined`; `kzg?`: `undefined`; `maxFeePerBlobGas?`: `` `0x${string}` ``; `maxFeePerGas?`: `` `0x${string}` ``; `maxPriorityFeePerGas?`: `` `0x${string}` ``; `nonce?`: `` `0x${string}` ``; `nonceKey?`: `undefined`; `sidecars?`: readonly ...[]; `to`: `` `0x${string}` `` \| `null`; `type?`: `"0x3"`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value?`: `` `0x${string}` ``; \} \| \{ `accessList?`: `AccessList`; `authorizationList?`: `undefined`; `blobs`: readonly ...[] \| readonly ...[]; `blobVersionedHashes?`: readonly ...[]; `calls?`: `undefined`; `capabilities?`: `undefined`; `data?`: `` `0x${string}` ``; `feePayer?`: `undefined`; `feeToken?`: `undefined`; `from?`: `` `0x${string}` ``; `gas?`: `` `0x${string}` ``; `gasPrice?`: ; `keyAuthorization?`: `undefined`; `kzg?`: `Kzg`; `maxFeePerBlobGas?`: `` `0x${string}` ``; `maxFeePerGas?`: `` `0x${string}` ``; `maxPriorityFeePerGas?`: `` `0x${string}` ``; `nonce?`: `` `0x${string}` ``; `nonceKey?`: `undefined`; `sidecars?`: readonly ...[]; `to`: `` `0x${string}` `` \| `null`; `type?`: `"0x3"`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value?`: `` `0x${string}` ``; \} \| \{ `accessList?`: `AccessList`; `authorizationList?`: `RpcAuthorizationList`; `blobs?`: `undefined`; `blobVersionedHashes?`: `undefined`; `calls?`: `undefined`; `capabilities?`: `undefined`; `data?`: `` `0x${string}` ``; `feePayer?`: `undefined`; `feeToken?`: `undefined`; `from?`: `` `0x${string}` ``; `gas?`: `` `0x${string}` ``; `gasPrice?`: ; `keyAuthorization?`: `undefined`; `kzg?`: `undefined`; `maxFeePerBlobGas?`: ; `maxFeePerGas?`: `` `0x${string}` ``; `maxPriorityFeePerGas?`: `` `0x${string}` ``; `nonce?`: `` `0x${string}` ``; `nonceKey?`: `undefined`; `sidecars?`: `undefined`; `to?`: `` `0x${string}` `` \| `null`; `type?`: `"0x4"`; `validAfter?`: `undefined`; `validBefore?`: `undefined`; `value?`: `` `0x${string}` ``; \} \| \{ `accessList?`: `AccessList`; `authorizationList?`: `undefined`; `blobs?`: `undefined`; `blobVersionedHashes?`: `undefined`; `calls?`: readonly ...[]; `capabilities?`: \{\[`x`: `string`\]: `any`; \}; `data?`: `` `0x${string}` ``; `feePayer?`: `true` \| `Account`; `feeToken?`: `bigint` \| `Address`; `from?`: `` `0x${string}` ``; `gas?`: `` `0x${string}` ``; `gasPrice?`: ; `keyAuthorization?`: `Signed`; `kzg?`: `undefined`; `maxFeePerBlobGas?`: ; `maxFeePerGas?`: `` `0x${string}` ``; `maxPriorityFeePerGas?`: `` `0x${string}` ``; `nonce?`: `` `0x${string}` ``; `nonceKey?`: `` `0x${string}` `` \| `"expiring"`; `sidecars?`: `undefined`; `to?`: `` `0x${string}` `` \| `null`; `type?`: `"0x76"`; `validAfter?`: `` `0x${string}` ``; `validBefore?`: `` `0x${string}` ``; `value?`: `` `0x${string}` ``; \} & `object`
+[`z_TransactionRequestRpc`](../type-aliases/z_TransactionRequestRpc.md)
 
 #### formatters.transactionRequest.type
 
@@ -231,7 +268,7 @@
 
 ### prepareTransactionRequest
 
-> **prepareTransactionRequest**: \[(`r`, `{ phase }`) => `Promise`\<`PrepareTransactionRequestParameters`\>, \{ `runAt`: readonly \[`"beforeFillTransaction"`, `"afterFillParameters"`\]; \}\]
+> **prepareTransactionRequest**: \[(`r`, `{ client, error, phase }`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>, \{ `runAt`: readonly \[`"beforeFillTransaction"`, `"afterFillTransactionError"`, `"beforeFillParameters"`, `"afterFillParameters"`\]; \}\]
 
 ### rpcUrls
 
@@ -263,13 +300,78 @@
 
 > `readonly` **transaction**: `SerializeTransactionFn`
 
+#### serializers.transactionEnvelope
+
+> `readonly` **transactionEnvelope**: (`{ serializedTransaction, transaction }`) => `Promise`\<`` `0x${string}` ``\>
+
+##### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `{ serializedTransaction, transaction }` | \{ `serializedTransaction`: `TransactionSerializedGeneric`; `transaction`: `TransactionSerializable`; \} |
+| `{ serializedTransaction, transaction }.serializedTransaction` | `TransactionSerializedGeneric` |
+| `{ serializedTransaction, transaction }.transaction` | `TransactionSerializable` |
+
+##### Returns
+
+`Promise`\<`` `0x${string}` ``\>
+
 ### sourceId?
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet?
 
 > `optional` **testnet?**: `boolean`
+
+### transactionReplacement
+
+> **transactionReplacement**: `object`
+
+#### Type Declaration
+
+#### transactionReplacement.getKey
+
+> `readonly` **getKey**: (`transaction`) => `string`
+
+##### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `transaction` | \{ `from`: `Address`; `hash`: `` `0x${string}` ``; `nonce`: `number`; \} |
+| `transaction.from` | `Address` |
+| `transaction.hash` | `` `0x${string}` `` |
+| `transaction.nonce` | `number` |
+
+##### Returns
+
+`string`
+
+#### transactionReplacement.getReason
+
+> `readonly` **getReason**: (`{ replaced, replacement }`) => `ReplacementReason`
+
+##### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `{ replaced, replacement }` | \{ `replaced`: \{ `from`: `Address`; `hash`: `` `0x${string}` ``; `nonce`: `number`; \}; `replacement`: \{ `from`: `Address`; `hash`: `` `0x${string}` ``; `nonce`: `number`; \}; \} |
+| `{ replaced, replacement }.replaced` | \{ `from`: `Address`; `hash`: `` `0x${string}` ``; `nonce`: `number`; \} |
+| `{ replaced, replacement }.replaced.from` | `Address` |
+| `{ replaced, replacement }.replaced.hash` | `` `0x${string}` `` |
+| `{ replaced, replacement }.replaced.nonce` | `number` |
+| `{ replaced, replacement }.replacement` | \{ `from`: `Address`; `hash`: `` `0x${string}` ``; `nonce`: `number`; \} |
+| `{ replaced, replacement }.replacement.from` | `Address` |
+| `{ replaced, replacement }.replacement.hash` | `` `0x${string}` `` |
+| `{ replaced, replacement }.replacement.nonce` | `number` |
+
+##### Returns
+
+`ReplacementReason`
 
 ### verifyHash
 

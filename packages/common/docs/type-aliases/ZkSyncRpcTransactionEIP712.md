@@ -8,6 +8,12 @@
 
 > **ZkSyncRpcTransactionEIP712**\<`pending`\> = `TransactionBase`\<`Quantity`, `Index`, `pending`\> & [`ZkSyncFeeValues`](ZkSyncFeeValues.md)\<`Quantity`\> & `RpcTransactionOverrides` & `object`
 
+## Type Parameters
+
+| Type Parameter | Default type |
+| ------ | ------ |
+| <a id="type-parameter-pending"></a> `pending` *extends* `boolean` | `boolean` |
+
 ## Type Declaration
 
 ### accessList?
@@ -21,9 +27,3 @@
 ### type
 
 > **type**: `EIP712Type`
-
-## Type Parameters
-
-| Type Parameter | Default type |
-| ------ | ------ |
-| `pending` *extends* `boolean` | `boolean` |

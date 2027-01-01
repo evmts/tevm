@@ -12,5 +12,5 @@
 
 | Type Parameter | Default type |
 | ------ | ------ |
-| `quantity` | `bigint` |
-| `index` | `number` |
+| <a id="type-parameter-quantity"></a> `quantity` | `bigint` |
+| <a id="type-parameter-index"></a> `index` | `number` |

@@ -30,15 +30,111 @@
 
 > `readonly` **url**: `"https://explorer.whitechain.io"`
 
-### blockTime?
+### blockTime
 
-> `optional` **blockTime?**: `number`
+> **blockTime**: `1000`
 
 ### contracts
 
 > **contracts**: `object`
 
 #### Type Declaration
+
+#### contracts.disputeGameFactory
+
+> `readonly` **disputeGameFactory**: `object`
+
+##### Type Declaration
+
+#### contracts.disputeGameFactory.1
+
+> `readonly` **1**: `object`
+
+##### Type Declaration
+
+#### contracts.disputeGameFactory.1.address
+
+> `readonly` **address**: `"0x1De4f415Dc5bF6e458Cf32d13452c24A35Ec90e3"`
+
+#### contracts.gasPriceOracle
+
+> `readonly` **gasPriceOracle**: `object`
+
+##### Type Declaration
+
+#### contracts.gasPriceOracle.address
+
+> `readonly` **address**: `"0x420000000000000000000000000000000000000F"`
+
+#### contracts.l1Block
+
+> `readonly` **l1Block**: `object`
+
+##### Type Declaration
+
+#### contracts.l1Block.address
+
+> `readonly` **address**: `"0x4200000000000000000000000000000000000015"`
+
+#### contracts.l1StandardBridge
+
+> `readonly` **l1StandardBridge**: `object`
+
+##### Type Declaration
+
+#### contracts.l1StandardBridge.1
+
+> `readonly` **1**: `object`
+
+##### Type Declaration
+
+#### contracts.l1StandardBridge.1.address
+
+> `readonly` **address**: `"0x7e954f20F24b7988EA966C4E7880fe6D21dCc2D9"`
+
+#### contracts.l1StandardBridge.1.blockCreated
+
+> `readonly` **blockCreated**: `26274053`
+
+#### contracts.l2CrossDomainMessenger
+
+> `readonly` **l2CrossDomainMessenger**: `object`
+
+##### Type Declaration
+
+#### contracts.l2CrossDomainMessenger.address
+
+> `readonly` **address**: `"0x4200000000000000000000000000000000000007"`
+
+#### contracts.l2Erc721Bridge
+
+> `readonly` **l2Erc721Bridge**: `object`
+
+##### Type Declaration
+
+#### contracts.l2Erc721Bridge.address
+
+> `readonly` **address**: `"0x4200000000000000000000000000000000000014"`
+
+#### contracts.l2StandardBridge
+
+> `readonly` **l2StandardBridge**: `object`
+
+##### Type Declaration
+
+#### contracts.l2StandardBridge.address
+
+> `readonly` **address**: `"0x4200000000000000000000000000000000000010"`
+
+#### contracts.l2ToL1MessagePasser
+
+> `readonly` **l2ToL1MessagePasser**: `object`
+
+##### Type Declaration
+
+#### contracts.l2ToL1MessagePasser.address
+
+> `readonly` **address**: `"0x4200000000000000000000000000000000000016"`
 
 #### contracts.multicall3
 
@@ -52,7 +148,27 @@
 
 #### contracts.multicall3.blockCreated
 
-> `readonly` **blockCreated**: `25212237`
+> `readonly` **blockCreated**: `50961390`
+
+#### contracts.portal
+
+> `readonly` **portal**: `object`
+
+##### Type Declaration
+
+#### contracts.portal.1
+
+> `readonly` **1**: `object`
+
+##### Type Declaration
+
+#### contracts.portal.1.address
+
+> `readonly` **address**: `"0x0665f74e013b7FCcfDa6dAF8951bAf3C982a3864"`
+
+#### contracts.portal.1.blockCreated
+
+> `readonly` **blockCreated**: `26274053`
 
 ### custom?
 
@@ -74,9 +190,98 @@
 
 > `optional` **fees?**: `ChainFees`
 
-### formatters?
+### formatters
 
-> `optional` **formatters?**: `undefined`
+> **formatters**: `object`
+
+#### Type Declaration
+
+#### formatters.block
+
+> `readonly` **block**: `object`
+
+##### Type Declaration
+
+#### formatters.block.exclude
+
+> **exclude**: \[\] \| `undefined`
+
+#### formatters.block.format
+
+> **format**: (`args`, `action?`) => [`OpStackBlock`](../type-aliases/OpStackBlock.md)
+
+##### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `args` | [`OpStackRpcBlock`](../type-aliases/OpStackRpcBlock.md) |
+| `action?` | `string` |
+
+##### Returns
+
+[`OpStackBlock`](../type-aliases/OpStackBlock.md)
+
+#### formatters.block.type
+
+> **type**: `"block"`
+
+#### formatters.transaction
+
+> `readonly` **transaction**: `object`
+
+##### Type Declaration
+
+#### formatters.transaction.exclude
+
+> **exclude**: \[\] \| `undefined`
+
+#### formatters.transaction.format
+
+> **format**: (`args`, `action?`) => [`OpStackTransaction`](../type-aliases/OpStackTransaction.md)
+
+##### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `args` | [`OpStackRpcTransaction`](../type-aliases/OpStackRpcTransaction.md) |
+| `action?` | `string` |
+
+##### Returns
+
+[`OpStackTransaction`](../type-aliases/OpStackTransaction.md)
+
+#### formatters.transaction.type
+
+> **type**: `"transaction"`
+
+#### formatters.transactionReceipt
+
+> `readonly` **transactionReceipt**: `object`
+
+##### Type Declaration
+
+#### formatters.transactionReceipt.exclude
+
+> **exclude**: \[\] \| `undefined`
+
+#### formatters.transactionReceipt.format
+
+> **format**: (`args`, `action?`) => [`OpStackTransactionReceipt`](../type-aliases/OpStackTransactionReceipt.md)
+
+##### Parameters
+
+| Parameter | Type |
+| ------ | ------ |
+| `args` | [`OpStackRpcTransactionReceipt`](../type-aliases/OpStackRpcTransactionReceipt.md) |
+| `action?` | `string` |
+
+##### Returns
+
+[`OpStackTransactionReceipt`](../type-aliases/OpStackTransactionReceipt.md)
+
+#### formatters.transactionReceipt.type
+
+> **type**: `"transactionReceipt"`
 
 ### id
 
@@ -106,7 +311,7 @@
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -124,17 +329,31 @@
 
 > `readonly` **http**: readonly \[`"https://rpc.whitechain.io"`\]
 
-### serializers?
+### serializers
 
-> `optional` **serializers?**: `ChainSerializers`
+> **serializers**: `object`
 
-### sourceId?
+#### Type Declaration
 
-> `optional` **sourceId?**: `number`
+#### serializers.transaction
+
+> `readonly` **transaction**: [`serializeTransactionOpStack`](../type-aliases/serializeTransactionOpStack.md)
+
+### sourceId
+
+> **sourceId**: `1`
+
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
 
 ### testnet
 
 > **testnet**: `false`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

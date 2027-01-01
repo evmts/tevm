@@ -6,10 +6,10 @@
 
 # Type Alias: OpStackRpcTransaction\<pending\>
 
-> **OpStackRpcTransaction**\<`pending`\> = `OneOf`\<`RpcTransaction`\<`pending`\> \| [`OpStackRpcDepositTransaction`](OpStackRpcDepositTransaction.md)\<`pending`\>\>
+> **OpStackRpcTransaction**\<`pending`\> = `OneOf`\<`RpcTransaction`\<`pending`\> \| [`OpStackRpcDepositTransaction`](OpStackRpcDepositTransaction.md)\<`pending`\> \| [`OpStackRpcPostExecTransaction`](OpStackRpcPostExecTransaction.md)\<`pending`\>\>
 
 ## Type Parameters
 
 | Type Parameter | Default type |
 | ------ | ------ |
-| `pending` *extends* `boolean` | `boolean` |
+| <a id="type-parameter-pending"></a> `pending` *extends* `boolean` | `boolean` |

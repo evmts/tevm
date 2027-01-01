@@ -12,4 +12,4 @@
 
 | Type Parameter | Default type |
 | ------ | ------ |
-| `type` *extends* `TransactionType` | `"eip712"` |
+| <a id="type-parameter-type"></a> `type` *extends* `TransactionType` | `"eip712"` |

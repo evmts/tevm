@@ -8,6 +8,12 @@
 
 > **RpcTransactionCIP42**\<`isPending`\> = `Omit`\<`TransactionBase`\<`Quantity`, `Index`, `isPending`\>, `"typeHex"`\> & `object` & `FeeValuesEIP1559`\<`Quantity`\>
 
+## Type Parameters
+
+| Type Parameter | Default type |
+| ------ | ------ |
+| <a id="type-parameter-ispending"></a> `isPending` *extends* `boolean` | `boolean` |
+
 ## Type Declaration
 
 ### accessList
@@ -33,9 +39,3 @@
 ### type
 
 > **type**: `"0x7c"`
-
-## Type Parameters
-
-| Type Parameter | Default type |
-| ------ | ------ |
-| `isPending` *extends* `boolean` | `boolean` |

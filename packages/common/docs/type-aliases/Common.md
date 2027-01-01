@@ -8,6 +8,13 @@
 
 > **Common**\<`formatters`, `extendSchema`\> = `object` & `ChainConfig`\<`formatters`, `extendSchema`\>
 
+## Type Parameters
+
+| Type Parameter | Default type |
+| ------ | ------ |
+| <a id="type-parameter-formatters"></a> `formatters` *extends* `ChainFormatters` \| `undefined` | `ChainFormatters` \| `undefined` |
+| <a id="type-parameter-extendschema"></a> `extendSchema` *extends* `Record`\<`string`, `unknown`\> \| `undefined` | `Record`\<`string`, `unknown`\> \| `undefined` |
+
 ## Type Declaration
 
 ### blockExplorers?
@@ -90,15 +97,20 @@ Collection of RPC endpoints
 
 Source Chain ID (ie. the L1 chain)
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
+Whether transaction replacement detection is supported.
+
+#### Default
+
+```ts
+true
+```
+
 ### testnet?
 
 > `optional` **testnet?**: `boolean`
 
 Flag for test networks
-
-## Type Parameters
-
-| Type Parameter | Default type |
-| ------ | ------ |
-| `formatters` *extends* `ChainFormatters` \| `undefined` | `ChainFormatters` \| `undefined` |
-| `extendSchema` *extends* `Record`\<`string`, `unknown`\> \| `undefined` | `Record`\<`string`, `unknown`\> \| `undefined` |

@@ -8,6 +8,13 @@
 
 > **TransactionSerializableCIP42**\<`quantity`, `index`\> = `TransactionSerializableBase`\<`quantity`, `index`\> & `object` & `ExactPartial`\<`FeeValuesEIP1559`\<`quantity`\>\>
 
+## Type Parameters
+
+| Type Parameter | Default type |
+| ------ | ------ |
+| <a id="type-parameter-quantity"></a> `quantity` | `bigint` |
+| <a id="type-parameter-index"></a> `index` | `number` |
+
 ## Type Declaration
 
 ### accessList?
@@ -33,10 +40,3 @@
 ### type?
 
 > `optional` **type?**: `"cip42"`
-
-## Type Parameters
-
-| Type Parameter | Default type |
-| ------ | ------ |
-| `quantity` | `bigint` |
-| `index` | `number` |

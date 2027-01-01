@@ -4,13 +4,13 @@
 
 [@tevm/common](../globals.md) / whitechainTestnet
 
-# Variable: whitechainTestnet
+# ~~Variable: whitechainTestnet~~
 
 > `const` **whitechainTestnet**: `object`
 
 ## Type Declaration
 
-### blockExplorers
+### ~~blockExplorers~~
 
 > **blockExplorers**: `object`
 
@@ -30,11 +30,11 @@
 
 > `readonly` **url**: `"https://testnet.whitechain.io"`
 
-### blockTime?
+### ~~blockTime?~~
 
 > `optional` **blockTime?**: `number`
 
-### contracts?
+### ~~contracts?~~
 
 > `optional` **contracts?**: `object`
 
@@ -60,39 +60,39 @@
 
 > `optional` **multicall3?**: `ChainContract`
 
-### custom?
+### ~~custom?~~
 
 > `optional` **custom?**: `Record`\<`string`, `unknown`\>
 
-### ensTlds?
+### ~~ensTlds?~~
 
 > `optional` **ensTlds?**: readonly `string`[]
 
-### experimental\_preconfirmationTime?
+### ~~experimental\_preconfirmationTime?~~
 
 > `optional` **experimental\_preconfirmationTime?**: `number`
 
-### extendSchema?
+### ~~extendSchema?~~
 
 > `optional` **extendSchema?**: `Record`\<`string`, `unknown`\>
 
-### fees?
+### ~~fees?~~
 
 > `optional` **fees?**: `ChainFees`
 
-### formatters?
+### ~~formatters?~~
 
 > `optional` **formatters?**: `undefined`
 
-### id
+### ~~id~~
 
 > **id**: `2625`
 
-### name
+### ~~name~~
 
 > **name**: `"Whitechain Testnet"`
 
-### nativeCurrency
+### ~~nativeCurrency~~
 
 > **nativeCurrency**: `object`
 
@@ -110,11 +110,11 @@
 
 > `readonly` **symbol**: `"WBT"`
 
-### prepareTransactionRequest?
+### ~~prepareTransactionRequest?~~
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
-### rpcUrls
+### ~~rpcUrls~~
 
 > **rpcUrls**: `object`
 
@@ -130,19 +130,27 @@
 
 > `readonly` **http**: readonly \[`"https://rpc-testnet.whitechain.io"`\]
 
-### serializers?
+### ~~serializers?~~
 
 > `optional` **serializers?**: `ChainSerializers`
 
-### sourceId?
+### ~~sourceId?~~
 
 > `optional` **sourceId?**: `number`
 
-### testnet
+### ~~supportsTransactionReplacementDetection?~~
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
+### ~~testnet~~
 
 > **testnet**: `true`
 
-### verifyHash?
+### ~~transactionReplacement?~~
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
+
+### ~~verifyHash?~~
 
 > `optional` **verifyHash?**: (`client`, `parameters`) => `Promise`\<`VerifyHashActionReturnType`\>
 
@@ -156,3 +164,7 @@
 #### Returns
 
 `Promise`\<`VerifyHashActionReturnType`\>
+
+## Deprecated
+
+Use `whitechainSepolia` instead.

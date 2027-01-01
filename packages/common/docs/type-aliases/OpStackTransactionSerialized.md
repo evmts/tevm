@@ -6,10 +6,10 @@
 
 # Type Alias: OpStackTransactionSerialized\<type\>
 
-> **OpStackTransactionSerialized**\<`type`\> = `type` *extends* `"deposit"` ? [`TransactionSerializedDeposit`](TransactionSerializedDeposit.md) : `TransactionSerialized`\<`type`\>
+> **OpStackTransactionSerialized**\<`type`\> = `type` *extends* `"deposit"` ? [`TransactionSerializedDeposit`](TransactionSerializedDeposit.md) : `type` *extends* `"postExec"` ? [`TransactionSerializedPostExec`](TransactionSerializedPostExec.md) : `TransactionSerialized`\<`type`\>
 
 ## Type Parameters
 
 | Type Parameter | Default type |
 | ------ | ------ |
-| `type` *extends* [`OpStackTransactionType`](OpStackTransactionType.md) | [`OpStackTransactionType`](OpStackTransactionType.md) |
+| <a id="type-parameter-type"></a> `type` *extends* [`OpStackTransactionType`](OpStackTransactionType.md) | [`OpStackTransactionType`](OpStackTransactionType.md) |

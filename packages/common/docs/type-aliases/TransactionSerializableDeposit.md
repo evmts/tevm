@@ -8,6 +8,13 @@
 
 > **TransactionSerializableDeposit**\<`quantity`, `index`\> = `Omit`\<`TransactionSerializableBase`\<`quantity`, `index`\>, `"nonce"` \| `"r"` \| `"s"` \| `"v"`\> & `object`
 
+## Type Parameters
+
+| Type Parameter | Default type |
+| ------ | ------ |
+| <a id="type-parameter-quantity"></a> `quantity` | `bigint` |
+| <a id="type-parameter-index"></a> `index` | `number` |
+
 ## Type Declaration
 
 ### from
@@ -29,10 +36,3 @@
 ### type
 
 > **type**: `"deposit"`
-
-## Type Parameters
-
-| Type Parameter | Default type |
-| ------ | ------ |
-| `quantity` | `bigint` |
-| `index` | `number` |

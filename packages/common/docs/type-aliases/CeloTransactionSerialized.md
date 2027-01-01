@@ -12,4 +12,4 @@
 
 | Type Parameter | Default type |
 | ------ | ------ |
-| `type` *extends* [`CeloTransactionType`](CeloTransactionType.md) | [`CeloTransactionType`](CeloTransactionType.md) |
+| <a id="type-parameter-type"></a> `type` *extends* [`CeloTransactionType`](CeloTransactionType.md) | [`CeloTransactionType`](CeloTransactionType.md) |

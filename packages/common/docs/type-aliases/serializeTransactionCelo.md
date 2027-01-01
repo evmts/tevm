@@ -6,7 +6,7 @@
 
 # Type Alias: serializeTransactionCelo
 
-> **serializeTransactionCelo** = (`transaction`, `signature?`) => `` `0x7b${string}` `` \| `` `0x02${string}` `` \| `` `0x01${string}` `` \| `` `0x03${string}` `` \| `` `0x04${string}` `` \| `TransactionSerializedLegacy` \| `` `0x7e${string}` ``
+> **serializeTransactionCelo** = (`transaction`, `signature?`) => `` `0x02${string}` `` \| `` `0x01${string}` `` \| `` `0x03${string}` `` \| `` `0x04${string}` `` \| `TransactionSerializedLegacy` \| `` `0x7e${string}` `` \| `` `0x7d${string}` `` \| `` `0x7b${string}` ``
 
 ## Parameters
 
@@ -17,4 +17,4 @@
 
 ## Returns
 
-`` `0x7b${string}` `` \| `` `0x02${string}` `` \| `` `0x01${string}` `` \| `` `0x03${string}` `` \| `` `0x04${string}` `` \| `TransactionSerializedLegacy` \| `` `0x7e${string}` ``
+`` `0x02${string}` `` \| `` `0x01${string}` `` \| `` `0x03${string}` `` \| `` `0x04${string}` `` \| `TransactionSerializedLegacy` \| `` `0x7e${string}` `` \| `` `0x7d${string}` `` \| `` `0x7b${string}` ``

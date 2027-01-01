@@ -24,15 +24,15 @@
 
 #### blockExplorers.default.apiUrl
 
-> `readonly` **apiUrl**: `"https://storyscan.io/api/v2"`
+> `readonly` **apiUrl**: `"https://datanetscan.io/api/v2"`
 
 #### blockExplorers.default.name
 
-> `readonly` **name**: `"Story explorer"`
+> `readonly` **name**: `"Data Network explorer"`
 
 #### blockExplorers.default.url
 
-> `readonly` **url**: `"https://storyscan.io"`
+> `readonly` **url**: `"https://datanetscan.io"`
 
 ### blockTime?
 
@@ -116,7 +116,7 @@
 
 ### name
 
-> **name**: `"Story"`
+> **name**: `"Data Network"`
 
 ### nativeCurrency
 
@@ -130,15 +130,15 @@
 
 #### nativeCurrency.name
 
-> `readonly` **name**: `"IP Token"`
+> `readonly` **name**: `"DATA"`
 
 #### nativeCurrency.symbol
 
-> `readonly` **symbol**: `"IP"`
+> `readonly` **symbol**: `"DATA"`
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -154,7 +154,7 @@
 
 #### rpcUrls.default.http
 
-> `readonly` **http**: readonly \[`"https://mainnet.storyrpc.io"`\]
+> `readonly` **http**: readonly \[`"https://mainnet.datarpc.io"`\]
 
 ### serializers?
 
@@ -164,9 +164,17 @@
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet
 
 > **testnet**: `false`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

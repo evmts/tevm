@@ -12,8 +12,8 @@
 
 | Type Parameter |
 | ------ |
-| `T` |
-| `K` *extends* keyof `T` |
+| <a id="type-parameter-t"></a> `T` |
+| <a id="type-parameter-k"></a> `K` *extends* keyof `T` |
 
 ## Description
 

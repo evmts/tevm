@@ -12,5 +12,5 @@
 
 | Type Parameter |
 | ------ |
-| `type` |
-| `keys` *extends* `string` |
+| <a id="type-parameter-type"></a> `type` |
+| <a id="type-parameter-keys"></a> `keys` *extends* `string` |

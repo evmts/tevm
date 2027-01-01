@@ -32,11 +32,11 @@
 
 #### blockExplorers.default.url
 
-> `readonly` **url**: `"https://shannon-explorer.somnia.network/"`
+> `readonly` **url**: `"https://shannon-explorer.somnia.network"`
 
-### blockTime?
+### blockTime
 
-> `optional` **blockTime?**: `number`
+> **blockTime**: `100`
 
 ### contracts
 
@@ -110,7 +110,7 @@
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -126,7 +126,7 @@
 
 #### rpcUrls.default.http
 
-> `readonly` **http**: readonly \[`"https://dream-rpc.somnia.network"`\]
+> `readonly` **http**: readonly \[`"https://api.infra.testnet.somnia.network"`\]
 
 ### serializers?
 
@@ -136,9 +136,17 @@
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet
 
 > **testnet**: `true`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

@@ -10,63 +10,53 @@
 
 ## Type Declaration
 
-### blockExplorers?
+### blockExplorers
 
-> `optional` **blockExplorers?**: `object`
+> **blockExplorers**: `object`
 
 #### Type Declaration
 
-#### Index Signature
-
-\[`key`: `string`\]: `object`
-
 #### blockExplorers.default
 
-> **default**: `object`
+> `readonly` **default**: `object`
 
 ##### Type Declaration
 
-#### blockExplorers.default.apiUrl?
+#### blockExplorers.default.apiUrl
 
-> `optional` **apiUrl?**: `string`
+> `readonly` **apiUrl**: `"https://explorer.arc.io/api/v2"`
 
 #### blockExplorers.default.name
 
-> **name**: `string`
+> `readonly` **name**: `"Arc Explorer"`
 
 #### blockExplorers.default.url
 
-> **url**: `string`
+> `readonly` **url**: `"https://explorer.arc.io"`
 
 ### blockTime?
 
 > `optional` **blockTime?**: `number`
 
-### contracts?
+### contracts
 
-> `optional` **contracts?**: `object`
+> **contracts**: `object`
 
 #### Type Declaration
 
-#### Index Signature
+#### contracts.multicall3
 
-\[`x`: `string`\]: `ChainContract` \| \{\[`sourceId`: `number`\]: `ChainContract` \| `undefined`; \} \| `undefined`
+> `readonly` **multicall3**: `object`
 
-#### contracts.ensRegistry?
+##### Type Declaration
 
-> `optional` **ensRegistry?**: `ChainContract`
+#### contracts.multicall3.address
 
-#### contracts.ensUniversalResolver?
+> `readonly` **address**: `"0xcA11bde05977b3631167028862bE2a173976CA11"`
 
-> `optional` **ensUniversalResolver?**: `ChainContract`
+#### contracts.multicall3.blockCreated
 
-#### contracts.erc6492Verifier?
-
-> `optional` **erc6492Verifier?**: `ChainContract`
-
-#### contracts.multicall3?
-
-> `optional` **multicall3?**: `ChainContract`
+> `readonly` **blockCreated**: `0`
 
 ### custom?
 
@@ -120,7 +110,7 @@
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -136,7 +126,7 @@
 
 #### rpcUrls.default.http
 
-> `readonly` **http**: readonly \[\]
+> `readonly` **http**: readonly \[`"https://rpc.mainnet.arc.io"`, `"https://rpc.blockdaemon.mainnet.arc.io"`, `"https://rpc.drpc.mainnet.arc.io"`, `"https://rpc.quicknode.mainnet.arc.io"`\]
 
 ### serializers?
 
@@ -146,9 +136,17 @@
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet?
 
 > `optional` **testnet?**: `boolean`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

@@ -110,7 +110,7 @@
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -126,7 +126,7 @@
 
 #### rpcUrls.default.http
 
-> `readonly` **http**: readonly \[`"https://metis.rpc.hypersync.xyz"`, `"https://metis-pokt.nodies.app"`, `"https://api.blockeden.xyz/metis/67nCBdZQSH9z3YqDDjdm"`, `"https://metis-andromeda.rpc.thirdweb.com"`, `"https://metis-andromeda.gateway.tenderly.co"`, `"https://metis.api.onfinality.io/public"`, `"https://andromeda.metis.io/?owner=1088"`, `"https://metis-mainnet.public.blastapi.io"`\]
+> `readonly` **http**: readonly \[`"https://andromeda.metis.io/?owner=1088"`, `"https://metis-pokt.nodies.app"`, `"https://metis-andromeda.rpc.thirdweb.com"`, `"https://metis-andromeda.gateway.tenderly.co"`, `"https://metis.api.onfinality.io/public"`\]
 
 #### rpcUrls.default.webSocket
 
@@ -140,9 +140,17 @@
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet?
 
 > `optional` **testnet?**: `boolean`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

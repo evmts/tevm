@@ -28,7 +28,7 @@
 
 #### blockExplorers.default.url
 
-> `readonly` **url**: `"https://explorerl2new-orderly-l2-4460-sepolia-8tc3sd7dvy.t.conduit.xyz"`
+> `readonly` **url**: `"https://testnet-explorer.orderly.org"`
 
 ### blockTime?
 
@@ -112,7 +112,7 @@
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -128,7 +128,7 @@
 
 #### rpcUrls.default.http
 
-> `readonly` **http**: readonly \[`"https://l2-orderly-l2-4460-sepolia-8tc3sd7dvy.t.conduit.xyz"`\]
+> `readonly` **http**: readonly \[`"https://testnet-rpc.orderly.org"`\]
 
 ### serializers?
 
@@ -138,9 +138,17 @@
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet
 
 > **testnet**: `true`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

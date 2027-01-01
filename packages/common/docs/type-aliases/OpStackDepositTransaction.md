@@ -8,6 +8,12 @@
 
 > **OpStackDepositTransaction**\<`pending`\> = `TransactionBase`\<`bigint`, `number`, `pending`\> & `FeeValuesEIP1559` & `object`
 
+## Type Parameters
+
+| Type Parameter | Default type |
+| ------ | ------ |
+| <a id="type-parameter-pending"></a> `pending` *extends* `boolean` | `boolean` |
+
 ## Type Declaration
 
 ### isSystemTx?
@@ -25,9 +31,3 @@
 ### type
 
 > **type**: `"deposit"`
-
-## Type Parameters
-
-| Type Parameter | Default type |
-| ------ | ------ |
-| `pending` *extends* `boolean` | `boolean` |

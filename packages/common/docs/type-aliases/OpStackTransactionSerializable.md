@@ -6,4 +6,4 @@
 
 # Type Alias: OpStackTransactionSerializable
 
-> **OpStackTransactionSerializable** = `OneOf`\<[`TransactionSerializableDeposit`](TransactionSerializableDeposit.md) \| `TransactionSerializable`\>
+> **OpStackTransactionSerializable** = `OneOf`\<[`TransactionSerializableDeposit`](TransactionSerializableDeposit.md) \| [`TransactionSerializablePostExec`](TransactionSerializablePostExec.md) \| `TransactionSerializable`\>

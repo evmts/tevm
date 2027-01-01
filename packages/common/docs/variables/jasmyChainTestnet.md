@@ -10,33 +10,29 @@
 
 ## Type Declaration
 
-### blockExplorers?
+### blockExplorers
 
-> `optional` **blockExplorers?**: `object`
+> **blockExplorers**: `object`
 
 #### Type Declaration
 
-#### Index Signature
-
-\[`key`: `string`\]: `object`
-
 #### blockExplorers.default
 
-> **default**: `object`
+> `readonly` **default**: `object`
 
 ##### Type Declaration
 
-#### blockExplorers.default.apiUrl?
+#### blockExplorers.default.apiUrl
 
-> `optional` **apiUrl?**: `string`
+> `readonly` **apiUrl**: `"https://jasmy-chain-testnet-explorer.alt.technology/api"`
 
 #### blockExplorers.default.name
 
-> **name**: `string`
+> `readonly` **name**: `"Jasmy Chain Testnet Explorer"`
 
 #### blockExplorers.default.url
 
-> **url**: `string`
+> `readonly` **url**: `"https://jasmy-chain-testnet-explorer.alt.technology"`
 
 ### blockTime?
 
@@ -124,7 +120,7 @@
 
 ### prepareTransactionRequest?
 
-> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| \[((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters`\>) \| `undefined`, `object`\]
+> `optional` **prepareTransactionRequest?**: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| \[`fn`: ((`args`, `options`) => `Promise`\<`PrepareTransactionRequestParameters` \| `undefined`\>) \| `undefined`, `options`: `object`\]
 
 ### rpcUrls
 
@@ -140,11 +136,11 @@
 
 #### rpcUrls.default.http
 
-> `readonly` **http**: readonly \[`"https://rpc_testnet.jasmychain.io"`\]
+> `readonly` **http**: readonly \[`"https://jasmy-chain-testnet.alt.technology"`\]
 
 #### rpcUrls.default.webSocket
 
-> `readonly` **webSocket**: readonly \[`"wss://rpc_testnet.jasmychain.io"`\]
+> `readonly` **webSocket**: readonly \[`"wss://jasmy-chain-testnet.alt.technology/ws"`\]
 
 ### serializers?
 
@@ -154,9 +150,17 @@
 
 > `optional` **sourceId?**: `number`
 
+### supportsTransactionReplacementDetection?
+
+> `optional` **supportsTransactionReplacementDetection?**: `boolean`
+
 ### testnet
 
 > **testnet**: `true`
+
+### transactionReplacement?
+
+> `optional` **transactionReplacement?**: `ChainTransactionReplacement`
 
 ### verifyHash?
 

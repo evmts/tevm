@@ -12,8 +12,8 @@
 
 | Type Parameter |
 | ------ |
-| `T` |
-| `U` |
+| <a id="type-parameter-t"></a> `T` |
+| <a id="type-parameter-u"></a> `U` |
 
 ## Description
 
