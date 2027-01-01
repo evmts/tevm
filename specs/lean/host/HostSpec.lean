@@ -9,10 +9,13 @@ Executable Lean 4 models of four host-side parsers, each paired with the JavaScr
 3. `ConsoleFmt` : `packages/utils/src/decodeHardhatConsoleLog.js` (`formatArgs`, `formatNumeric`)
 4. `Semver`     : `scripts/prepare-changeset-publish.mjs` (semver ranges, #2097 protocol leaks)
 
-All models work on `List Char`. The JavaScript works on UTF-16 code units, and every
+All four parsers work on `List Char`. The JavaScript works on UTF-16 code units, and every
 character the parsers branch on is ASCII or a BMP whitespace code point, so the two views agree on
 well-formed Unicode text. `specs/lean/host/diff-fuzz.test.mjs` checks that agreement against the
 live JavaScript.
+
+`TraceComparison` models first divergence in `test/eip3155/trace-tools.mjs` after normalization.
+Its bounded JavaScript counterpart lives in `test/eip3155/trace-tools.test.mjs`.
 -/
 
 namespace HostSpec
@@ -1074,5 +1077,73 @@ theorem workspace_star_admits_target :
   decide
 
 end Semver
+
+/-! ## 5. EIP-3155 trace comparison
+
+A step and a summary each stand for their observable field values. Equality here
+abstracts the field comparison. The model covers the location of a divergence,
+including truncation, but does not specify JSON serialization or field order. -/
+
+namespace TraceComparison
+
+variable {α β : Type} [DecidableEq α] [DecidableEq β]
+
+/-- The first unequal step, counting a missing step on either side as unequal. -/
+def firstMismatch : List α → List α → Option Nat
+  | [], [] => none
+  | x :: xs, y :: ys => if x = y then (firstMismatch xs ys).map Nat.succ else some 0
+  | _, _ => some 0
+
+theorem no_mismatch_iff (xs ys : List α) : firstMismatch xs ys = none ↔ xs = ys := by
+  induction xs generalizing ys with
+  | nil => cases ys <;> simp [firstMismatch]
+  | cons x xs ih =>
+    cases ys with
+    | nil => simp [firstMismatch]
+    | cons y ys => by_cases h : x = y <;> simp [firstMismatch, h, ih]
+
+/-- The reported index is exact: the entire preceding prefix agrees, and the
+two optional entries differ there. This includes either trace ending first. -/
+theorem first_mismatch_iff (xs ys : List α) (i : Nat) :
+    firstMismatch xs ys = some i ↔ xs.take i = ys.take i ∧ xs[i]? ≠ ys[i]? := by
+  induction xs generalizing ys i with
+  | nil => cases ys <;> cases i <;> simp [firstMismatch]
+  | cons x xs ih =>
+    cases ys with
+    | nil => cases i <;> simp [firstMismatch]
+    | cons y ys =>
+      by_cases h : x = y <;> cases i <;>
+        simp [firstMismatch, h, Option.map_eq_some_iff, ih]
+
+inductive Location where
+  | step (index : Nat)
+  | summary
+  deriving DecidableEq, Repr
+
+/-- The location projection of the trace comparison. -/
+def locate (xs ys : List α) (a b : β) : Option Location :=
+  match firstMismatch xs ys with
+  | some i => some (.step i)
+  | none => if a = b then none else some .summary
+
+theorem step_iff (xs ys : List α) (a b : β) (i : Nat) :
+    locate xs ys a b = some (.step i) ↔ xs.take i = ys.take i ∧ xs[i]? ≠ ys[i]? := by
+  rw [← first_mismatch_iff]
+  unfold locate
+  cases firstMismatch xs ys <;> simp
+
+theorem summary_iff (xs ys : List α) (a b : β) :
+    locate xs ys a b = some .summary ↔ xs = ys ∧ a ≠ b := by
+  rw [← no_mismatch_iff]
+  unfold locate
+  cases firstMismatch xs ys <;> simp
+
+theorem passes_iff (xs ys : List α) (a b : β) :
+    locate xs ys a b = none ↔ xs = ys ∧ a = b := by
+  rw [← no_mismatch_iff]
+  unfold locate
+  cases firstMismatch xs ys <;> simp
+
+end TraceComparison
 
 end HostSpec
