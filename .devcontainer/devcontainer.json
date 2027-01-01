@@ -1,10 +1,7 @@
 {
   "name": "tevm Dev Container",
   "build": {
-    "dockerfile": "./Dockerfile",
-    "args": {
-      "VARIANT": "bullseye"
-    }
+    "dockerfile": "./Dockerfile"
   },
   "features": {
     "ghcr.io/devcontainers/features/git": {},
