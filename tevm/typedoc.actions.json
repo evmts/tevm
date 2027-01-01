@@ -1,0 +1,10 @@
+{
+	"extends": ["./typedoc.json"],
+	"name": "tevm/actions",
+	"entryPoints": ["./actions/index.ts"],
+	"readme": "./actions-reference.md",
+	"entryFileName": "README.md",
+	"out": "./docs/actions",
+	"cleanOutputDir": false,
+	"mergeReadme": true
+}
