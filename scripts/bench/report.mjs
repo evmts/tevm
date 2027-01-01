@@ -20,6 +20,10 @@ if (benchPaths.length === 0) {
 	throw new Error('Usage: report.mjs <relative-path-to-bench.json> [...]')
 }
 
+// A suite or benchmark name may itself contain the display separator.
+const benchmarkId = (pkg, row) => JSON.stringify([pkg, row.suite, row.name])
+const hasName = (value) => typeof value === 'string' && value.trim() !== ''
+
 const baselinePath = resolve(repoRoot, 'benchmarks/baseline.json')
 /** @type {Map<string, { hz: number, meanMs: number, p99Ms: number }>} */
 const baselineMap = new Map()
@@ -27,7 +31,7 @@ if (existsSync(baselinePath)) {
 	const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'))
 	for (const pkg of baseline.packages ?? []) {
 		for (const b of pkg.benchmarks ?? []) {
-			baselineMap.set(`${pkg.package}::${b.suite}::${b.name}`, {
+			baselineMap.set(benchmarkId(pkg.package, b), {
 				hz: b.hz,
 				meanMs: b.meanMs,
 				p99Ms: b.p99Ms,
@@ -38,6 +42,7 @@ if (existsSync(baselinePath)) {
 
 const packages = []
 const rows = []
+const seen = new Set()
 let totalBenchmarks = 0
 let regressions = 0
 let improvements = 0
@@ -48,11 +53,23 @@ for (const rel of benchPaths) {
 		throw new Error(`Missing benchmark artifact: ${rel}`)
 	}
 	const data = JSON.parse(readFileSync(abs, 'utf8'))
+	if (!Array.isArray(data?.benchmarks) || data.benchmarks.length === 0) {
+		throw new Error(`No benchmarks in artifact: ${rel}`)
+	}
+	if (!hasName(data.package)) throw new Error(`Missing package name in ${rel}`)
 	packages.push(data)
-	for (const b of data.benchmarks ?? []) {
-		totalBenchmarks += 1
+	for (const b of data.benchmarks) {
+		if (!hasName(b?.suite) || !hasName(b?.name)) throw new Error(`Missing benchmark suite or name in ${rel}`)
 		const key = `${data.package}::${b.suite}::${b.name}`
-		const base = baselineMap.get(key)
+		if (!Number.isFinite(b.hz) || b.hz <= 0) throw new Error(`Invalid throughput for ${key} in ${rel}`)
+		for (const field of ['meanMs', 'p99Ms', 'rme']) {
+			if (!Number.isFinite(b[field]) || b[field] < 0) throw new Error(`Invalid ${field} for ${key} in ${rel}`)
+		}
+		const identity = benchmarkId(data.package, b)
+		if (seen.has(identity)) throw new Error(`Duplicate benchmark ${key} in ${rel}`)
+		seen.add(identity)
+		totalBenchmarks += 1
+		const base = baselineMap.get(identity)
 		let deltaPct = null
 		let status = 'new'
 		if (base && base.hz > 0) {
