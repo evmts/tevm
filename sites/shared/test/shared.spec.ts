@@ -37,6 +37,20 @@ test('the directory keeps planned names and labels without making those cards li
 	}
 })
 
+test.each(docsSites)('the visible and accessible current site agree with the $id page title', ({ id }) => {
+	const { title } = createDocsConfig({ siteId: id, description: '', sidebar: [], topNav: [] })
+	const tree = elements(SiteLinks({ current: id }))
+	const current = tree.filter(({ props }) => props['aria-current'] !== undefined)
+	expect(current).toMatchObject([{ props: { className: 'constellation__card', 'aria-current': 'page' } }])
+	expect(tree.filter(({ props }) => props.children === 'you are here')).toHaveLength(1)
+
+	const labels = current
+		.flatMap(({ props }) => elements(props.children))
+		.flatMap(({ props }) => Children.toArray(props.children))
+	expect(labels).toContain(title)
+	expect(labels).toContain('you are here')
+})
+
 test('the dark text accent is scoped to the hero eyebrow and docs directory', () => {
 	const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
 	const selectors =
