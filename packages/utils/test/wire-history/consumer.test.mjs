@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
@@ -48,7 +48,8 @@ function model() {
 }
 
 function project(t) {
-	const dir = mkdtempSync(join(tmpdir(), 'wire-consumer-'))
+	// tsc resolves relative imports from the physical cwd, including when TMPDIR is a symlink.
+	const dir = realpathSync(mkdtempSync(join(tmpdir(), 'wire-consumer-')))
 	t.after(() => rmSync(dir, { recursive: true, force: true }))
 	const write = (name, text) => writeFileSync(join(dir, name), text)
 	const source = (name) => {

@@ -113,9 +113,31 @@ const audit = Shell.Test({
 	data: [auditSpec, auditHarness, oracle, protocolSpec, primitivesSpec, hostSpec, engineSpec, transitionSpec],
 })
 
+// Dependency-free historical decisions and the existing framing model.
+const history = Shell.Test({
+	command: 'node --test history/differential.test.mjs history/framing.test.mjs history/audit.test.mjs',
+	data: [
+		S.Filegroup({
+			srcs: S.glob([
+				'history/**',
+				'host/lean-toolchain',
+				'host/HostSpec.lean',
+				'//packages/errors/src/**/*.js',
+				'//packages/errors/package.json',
+				'//scripts/factory/changeset-candidate-lib.mjs',
+				'//scripts/factory/emit-docs-markdown.mjs',
+				'//scripts/factory/generate-llms-txt.mjs',
+				'//scripts/factory/lib.mjs',
+				'//packages/server/package.json',
+				'//packages/server/src/internal/extractJsonRpcFrames.js',
+			]),
+		}),
+	],
+})
+
 // All five differential suites and the proof audit: `smthrs //specs/lean:check`.
 const check = S.Suite({
-	tests: [protocol, primitives, host, engine, transition, audit],
+	tests: [protocol, primitives, host, engine, transition, audit, history],
 })
 
 export const Package = S.Package({
@@ -125,6 +147,7 @@ export const Package = S.Package({
 		check,
 		engine,
 		engineSpec,
+		history,
 		host,
 		hostSpec,
 		primitives,
