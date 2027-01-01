@@ -257,8 +257,16 @@ test('Deployoor diagnostics preserve the causal export, install or transaction e
 test('the CLI reference and session example use the correct block count option for mine', () => {
 	const page = readFileSync(new URL('../../docs/node/src/content/docs/reference/cli.mdx', import.meta.url), 'utf8')
 	assert.match(page, /^\| `tevm mine` \| .*`--block-count`/m)
-	assert.match(page, /^npx tevm mine .*--block-count [1-9]\d*\b/m)
-	assert.doesNotMatch(page, /tevm mine\b.*--blocks\b/)
+	const joined = page.replace(/\\\r?\n/g, '')
+	assert.doesNotMatch(joined, /tevm mine\b.*--blocks\b/)
+	const examples = joined.match(/^[ \t]*npx tevm mine\b.*/gm)
+	assert.ok(examples, 'Missing tevm mine example')
+	for (const command of examples) {
+		assert.equal(command.match(/\s--block-count\b/g)?.length, 1, command)
+		const count = command.match(/\s--block-count\s+(\S+)/)?.[1]
+		assert.match(count ?? '', /^[1-9]\d*$/, command)
+		assert.ok(Number.isSafeInteger(Number(count)), command)
+	}
 })
 
 test('MCP setup examples start the local CLI after the native setup', () => {
