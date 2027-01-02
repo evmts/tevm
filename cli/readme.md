@@ -18,7 +18,7 @@ In `serve`, select GetAccount or SetAccount and press Enter to enter an address.
 
 `compile --watch --json` prints a new envelope after each compilation, including failures, and watches until interrupted.
 
-`--json` runs commands directly and prints a stable result envelope. Interactive commands open an editable script linked to the current CLI installation; they do not install another execution engine.
+`--json` runs commands directly and prints a stable result envelope. Direct runs fail when a required option is missing. Interactive commands open an editable script linked to the current CLI installation; they do not install another execution engine.
 
 `contract` accepts `--abi`, `--function-name`, and JSON `--args`. `call` and `contract` simulate by default; `--submit` mines a transaction and `--queue` defers mining. `deploy` accepts creation bytecode and mines unless queued. `mine --block-count 2` advances a session. Signed raw transactions use `send-raw-transaction`.
 

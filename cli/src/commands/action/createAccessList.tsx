@@ -3,6 +3,7 @@ import CliAction from '../../components/CliAction.js'
 import { useAction } from '../../hooks/useAction.js'
 import type { CliActionOptions } from '../../utils/action-types.js'
 import { parseOptionalBigInt } from '../../utils/cli-parsers.js'
+import { directInput, optionalInput } from '../../utils/direct-input.js'
 import { createBlockOptions, createCommonOptions, strOpt } from '../../utils/options.js'
 
 export const description =
@@ -42,17 +43,15 @@ type Props = {
 }
 
 const defaultValues: CliActionOptions = {
-	account: '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266',
 	blockTag: 'latest',
-	data: '0xdeadbeef',
-	to: '0x70997970c51812dc3a010c7d01b50e0d17dc79c8',
 	rpc: 'http://localhost:8545',
 }
 
 /** Build validated `createAccessList` parameters from CLI options. */
 export function buildCreateAccessListParams(enhancedOptions: CliActionOptions): Record<string, unknown> {
 	const params: Record<string, unknown> = {}
-	if (enhancedOptions['account']) params['account'] = enhancedOptions['account']
+	const account = optionalInput(enhancedOptions, 'account', '0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266')
+	if (account) params['account'] = account
 
 	const blockNumber = parseOptionalBigInt(enhancedOptions['blockNumber'], 'blockNumber')
 	if (blockNumber !== undefined) {
@@ -61,7 +60,8 @@ export function buildCreateAccessListParams(enhancedOptions: CliActionOptions): 
 		params['blockTag'] = enhancedOptions['blockTag']
 	}
 
-	if (enhancedOptions['data']) params['data'] = enhancedOptions['data']
+	const data = optionalInput(enhancedOptions, 'data', '0xdeadbeef')
+	if (data) params['data'] = data
 
 	const gasPrice = parseOptionalBigInt(enhancedOptions['gasPrice'], 'gasPrice')
 	if (gasPrice !== undefined) {
@@ -73,7 +73,7 @@ export function buildCreateAccessListParams(enhancedOptions: CliActionOptions): 
 		if (maxPriorityFeePerGas !== undefined) params['maxPriorityFeePerGas'] = maxPriorityFeePerGas
 	}
 
-	if (enhancedOptions['to']) params['to'] = enhancedOptions['to']
+	params['to'] = directInput(enhancedOptions, 'to', '0x70997970c51812dc3a010c7d01b50e0d17dc79c8')
 	const value = parseOptionalBigInt(enhancedOptions['value'], 'value')
 	if (value !== undefined) params['value'] = value
 	return params

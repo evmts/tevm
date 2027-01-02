@@ -49,6 +49,8 @@ const optimismRpc = process.env['TEVM_RPC_URLS_OPTIMISM']?.split(',')[0] ?? ''
 const mainnetRpc = process.env['TEVM_RPC_URLS_MAINNET']?.split(',')[0] ?? ''
 const testAddress = '0x00000000000000000000000000000000000000aa'
 const weth = '0x4200000000000000000000000000000000000006'
+const zeroAddress = '0x0000000000000000000000000000000000000000'
+const zeroHash = '0x0000000000000000000000000000000000000000000000000000000000000000'
 const answerAbi = JSON.stringify([
 	{
 		inputs: [],
@@ -612,6 +614,90 @@ describe('CLI integration', () => {
 		)
 		expect(hash).toMatch(/^0x[0-9a-f]{64}$/)
 	}, 120_000)
+
+	it.each([
+		[['action', 'get-balance'], '--address', '0xA0Cf798816D4b9b9866b5330EEa46a18382f251e'],
+		[['get-bytecode'], '--address', zeroAddress],
+		[['get-storage-at', '--slot', '0x0'], '--address', zeroAddress],
+		[['get-storage-at', '--address', testAddress], '--slot', zeroHash],
+		[['get-transaction'], '--hash', zeroHash],
+		[
+			['action', 'send-raw-transaction'],
+			'--serialized-transaction',
+			'0x02f850018203118080825208808080c080a04012522854168b27e5dc3d5839bab5e6b39e1a0ffd343901ce1622e3d64b48f1a04e00902ae0502c4728cbf12156290df99c3ed7de85b1dbfe20b5c36931733a33',
+		],
+		[['get-ens-address'], '--name', 'vitalik.eth'],
+		[['get-ens-name'], '--address', '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045'],
+		[['get-ens-text', '--key', 'avatar'], '--name', 'vitalik.eth'],
+		[['get-ens-text', '--name', 'tevm.eth'], '--key', 'url'],
+		[['estimate-gas'], '--to', zeroAddress],
+		[['action', 'create-access-list'], '--to', '0x70997970c51812dc3a010c7d01b50e0d17dc79c8'],
+		[['action', 'simulate-calls'], '--calls', '0xcb98643b8786950F0461f3B0edf99D88F274574D'],
+	])(
+		'%j needs %s in a direct run and offers a placeholder in the editor',
+		(args, missing, placeholder) => {
+			const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-read-inputs-'))
+			for (const name of [
+				'ADDRESS',
+				'SLOT',
+				'HASH',
+				'SERIALIZED_TRANSACTION',
+				'NAME',
+				'KEY',
+				'TO',
+				'CALLS',
+				'RUN',
+				'LOCAL',
+			]) {
+				vi.stubEnv(`TEVM_${name}`, undefined)
+			}
+			// Print the generated script, then fail so the CLI does not execute it.
+			vi.stubEnv('EDITOR', `sh -c 'cat "$1"; exit 1' sh`)
+			try {
+				expect(runCli([...args, '--local', '--json'], packageDirectory, scratch)).toMatchObject({
+					ok: false,
+					error: { message: `Missing required option ${missing}` },
+				})
+				expect(runCliProcess(args, packageDirectory, scratch).stdout).toContain(JSON.stringify(placeholder))
+			} finally {
+				vi.unstubAllEnvs()
+				rmSync(scratch, { recursive: true, force: true })
+			}
+		},
+		60_000,
+	)
+
+	it('reports missing direct inputs before trying the RPC endpoint', ({ onTestFinished }) => {
+		const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-before-rpc-'))
+		onTestFinished(() => {
+			vi.unstubAllEnvs()
+			rmSync(scratch, { recursive: true, force: true })
+		})
+		for (const name of ['ADDRESS', 'LOCAL', 'SUBMIT', 'QUEUE']) {
+			vi.stubEnv(`TEVM_${name}`, undefined)
+		}
+		const args = ['action', 'get-balance', '--rpc', 'http://127.0.0.1:1', '--run', '--json']
+		expect(runCli(args, packageDirectory, scratch)).toMatchObject({
+			ok: false,
+			error: { message: 'Missing required option --address' },
+		})
+	}, 60_000)
+
+	it('selects the call tracer from TEVM_TRACER unless --tracer is passed', ({ onTestFinished }) => {
+		const scratch = mkdtempSync(path.join(tmpdir(), 'tevm-cli-tracer-'))
+		vi.stubEnv('TEVM_TRACER', 'opcode')
+		vi.stubEnv('TEVM_SUBMIT', undefined)
+		vi.stubEnv('TEVM_QUEUE', undefined)
+		onTestFinished(() => {
+			vi.unstubAllEnvs()
+			rmSync(scratch, { recursive: true, force: true })
+		})
+		const call = ['call', '--to', testAddress, '--trace', '--local', '--json']
+		expect(expectOk(runCli(call, packageDirectory, scratch), 'call')).toHaveProperty('structLogs')
+		expect(expectOk(runCli([...call, '--tracer', 'callTracer'], packageDirectory, scratch), 'call')).toMatchObject({
+			type: 'CALL',
+		})
+	}, 60_000)
 
 	it('serves a working JSON-RPC endpoint', async () => {
 		const port = await freePort()

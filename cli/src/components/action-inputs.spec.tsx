@@ -5,6 +5,7 @@ import { setTimeout } from 'node:timers/promises'
 import { Text } from 'ink'
 import { render } from 'ink-testing-library'
 import { afterEach, expect, it, vi } from 'vitest'
+import CreateAccessList from '../commands/action/createAccessList.js'
 import ContractFilter from '../commands/createContractEventFilter.js'
 import EventFilter from '../commands/createEventFilter.js'
 import GetAccount from '../commands/getAccount.js'
@@ -64,6 +65,32 @@ it('leaves event filters unscoped when no address is provided', async ({ onTestF
 		} finally {
 			ui.unmount()
 		}
+	}
+})
+
+it('sends only the access list fields the caller passed', async ({ onTestFinished }) => {
+	for (const name of ['ACCOUNT', 'BLOCK_NUMBER', 'BLOCK_TAG', 'DATA', 'SESSION', 'VALUE']) {
+		vi.stubEnv(`TEVM_${name}`, undefined)
+	}
+	const requests: unknown[] = []
+	const server = createServer(async (req, res) => {
+		let body = ''
+		for await (const data of req) body += data
+		const { id, method, params } = JSON.parse(body)
+		if (method === 'eth_createAccessList') requests.push(params[0])
+		const result = method === 'eth_createAccessList' ? { accessList: [], gasUsed: '0x5208' } : '0x7a69'
+		res.end(JSON.stringify({ jsonrpc: '2.0', id, result }))
+	}).listen(0, '127.0.0.1')
+	await once(server, 'listening')
+	onTestFinished(() => new Promise<void>((resolve) => server.close(() => resolve())))
+	const rpc = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+	const to = '0x0000000000000000000000000000000000000123'
+	const ui = render(<CreateAccessList args={[]} options={{ to, rpc, run: true, local: false, json: false }} />)
+	try {
+		await vi.waitFor(() => expect(requests).toHaveLength(1))
+		expect(requests[0]).toEqual({ to })
+	} finally {
+		ui.unmount()
 	}
 })
 

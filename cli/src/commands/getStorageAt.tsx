@@ -3,6 +3,7 @@ import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
 import type { CliActionOptions } from '../utils/action-types.js'
 import { parseOptionalBigInt, parseStorageWord } from '../utils/cli-parsers.js'
+import { directInput } from '../utils/direct-input.js'
 import { createBlockOptions, createCommonOptions, strOpt } from '../utils/options.js'
 
 export const description =
@@ -28,8 +29,6 @@ export const options = z.object({
 type Props = { args: z.infer<typeof args>; options: z.infer<typeof options> }
 
 const defaultValues: CliActionOptions = {
-	address: '0x0000000000000000000000000000000000000000',
-	slot: '0x0',
 	blockTag: 'latest',
 	rpc: 'http://localhost:8545',
 }
@@ -42,8 +41,8 @@ export default function GetStorageAt({ options }: Props) {
 		optionDescriptions,
 		createParams: (enhancedOptions: CliActionOptions) => {
 			const params: Record<string, unknown> = {
-				address: enhancedOptions['address'] || defaultValues['address'],
-				slot: parseStorageWord(String(enhancedOptions['slot'] || defaultValues['slot']), 'Storage slot'),
+				address: directInput(enhancedOptions, 'address', '0x0000000000000000000000000000000000000000'),
+				slot: parseStorageWord(String(directInput(enhancedOptions, 'slot', '0x0')), 'Storage slot'),
 			}
 			const blockNumber = parseOptionalBigInt(enhancedOptions['blockNumber'], 'blockNumber')
 			if (blockNumber !== undefined) params['blockNumber'] = blockNumber

@@ -3,13 +3,15 @@ import CliAction from '../../components/CliAction.js'
 import { useAction } from '../../hooks/useAction.js'
 import type { CliActionOptions } from '../../utils/action-types.js'
 import { FALLBACK_ERC20_ABI, loadCliJsonArray, parseOptionalBigInt } from '../../utils/cli-parsers.js'
+import { directInput } from '../../utils/direct-input.js'
 import { boolOpt, createBlockOptions, createCommonOptions, strOpt } from '../../utils/options.js'
 
 export const description =
 	'Simulate a bundle of calls without committing state\nExample: tevm action simulate-calls --calls ./calls.json --rpc https://mainnet.optimism.io --run --json'
 
 const optionDescriptions = {
-	account: 'Account to simulate calls from (env: TEVM_ACCOUNT)',
+	account:
+		'Account to simulate calls from, 0x5a0b54d5dc17e482fe8b0bdca5320161b95fb929 when omitted (env: TEVM_ACCOUNT)',
 	blockNumber: 'Block number to simulate at (env: TEVM_BLOCK_NUMBER)',
 	blockTag: 'Block tag (latest, pending, etc.) to simulate at (env: TEVM_BLOCK_TAG)',
 	calls: 'Calls as inline JSON or a JSON file path (env: TEVM_CALLS)',
@@ -44,7 +46,6 @@ const DEFAULT_CALLS: Record<string, unknown>[] = [
 const defaultValues: CliActionOptions = {
 	account: '0x5a0b54d5dc17e482fe8b0bdca5320161b95fb929',
 	blockTag: 'latest',
-	calls: DEFAULT_CALLS,
 	traceAssetChanges: true,
 	traceTransfers: false,
 	validation: false,
@@ -63,7 +64,7 @@ export function buildSimulateCallsParams(enhancedOptions: CliActionOptions): Rec
 		params['blockTag'] = enhancedOptions['blockTag']
 	}
 
-	const rawCalls = enhancedOptions['calls'] ? loadCliJsonArray(enhancedOptions['calls'], 'Calls') : DEFAULT_CALLS
+	const rawCalls = loadCliJsonArray(directInput(enhancedOptions, 'calls', DEFAULT_CALLS), 'Calls')
 	params['calls'] = rawCalls.map((call, idx) => {
 		const next: Record<string, unknown> =
 			call['functionName'] && !call['abi'] ? { ...call, abi: FALLBACK_ERC20_ABI } : { ...call }
@@ -103,11 +104,5 @@ export default function SimulateCalls({ options }: Props) {
 	})
 
 	if (actionResult.editorActive) return null
-	return (
-		<CliAction
-			{...actionResult}
-			targetName={`${Array.isArray(actionResult.options['calls']) ? actionResult.options['calls'].length : 0} calls`}
-			successMessage="Calls simulated successfully!"
-		/>
-	)
+	return <CliAction {...actionResult} targetName="call bundle" successMessage="Calls simulated successfully!" />
 }

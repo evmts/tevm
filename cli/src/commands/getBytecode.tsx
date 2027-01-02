@@ -3,6 +3,7 @@ import CliAction from '../components/CliAction.js'
 import { useAction } from '../hooks/useAction.js'
 import type { CliActionOptions } from '../utils/action-types.js'
 import { parseOptionalBigInt } from '../utils/cli-parsers.js'
+import { directInput } from '../utils/direct-input.js'
 import { createBlockOptions, createCommonOptions, strOpt } from '../utils/options.js'
 
 export const description =
@@ -29,7 +30,6 @@ type Props = {
 }
 
 const defaultValues: CliActionOptions = {
-	address: '0x0000000000000000000000000000000000000000',
 	blockTag: 'latest',
 	rpc: 'http://localhost:8545',
 }
@@ -42,7 +42,7 @@ export default function GetBytecode({ options }: Props) {
 		optionDescriptions,
 		createParams: (enhancedOptions: CliActionOptions) => {
 			const params: Record<string, unknown> = {
-				address: enhancedOptions['address'] || defaultValues['address'],
+				address: directInput(enhancedOptions, 'address', '0x0000000000000000000000000000000000000000'),
 			}
 			const blockNumber = parseOptionalBigInt(enhancedOptions['blockNumber'], 'blockNumber')
 			if (blockNumber !== undefined) {

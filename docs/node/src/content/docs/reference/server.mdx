@@ -11,7 +11,7 @@ description: API reference for @tevm/server (createServer, createHttpHandler, cr
 
 - `createServer(client, serverOptions?, handlerOptions?): http.Server` — Node.js HTTP server with WebSocket upgrade support on the same port.
 - `createHttpHandler(client, options?): http.RequestListener` — standalone request handler for custom Node.js HTTP/HTTPS servers.
-- `createWebSocketServer(client, options?)` — attach WebSocket `eth_subscribe` handling to an existing `http.Server` or standalone port.
+- `createWebSocketServer(client, server, options?): WebSocketServer` — attach WebSocket `eth_subscribe` handling to an existing `http.Server`.
 - `createIpcServer(client): net.Server` — newline-delimited JSON-RPC server over Unix domain sockets or TCP.
 - `createExpressMiddleware(client, options?)` — Express middleware mounting the JSON-RPC handler at any route.
 - `createNextApiHandler(client, options?)` — Next.js Pages API route handler.
@@ -25,7 +25,7 @@ Accepted by `createServer` (3rd argument), `createHttpHandler`, `createExpressMi
 | `cors` | `boolean` | `false` | Emit `Access-Control-Allow-Origin: *` and answer `OPTIONS` preflight with `204`. |
 | `maxBodySize` | `number` | `1048576` (1 MiB) | Maximum request body size in bytes; larger payloads return `413`. |
 | `maxBatchSize` | `number` | `undefined` (unlimited) | Maximum number of JSON-RPC requests per batch array; larger batches return `413`. |
-| `requestTimeout` | `number` | `30000` (30 s) | Request stream timeout in milliseconds. |
+| `requestTimeout` | `number` | `30000` (30 s) | Milliseconds allowed for receiving the request body. It does not limit execution. |
 
 ### HTTP status matrix
 
@@ -48,9 +48,7 @@ Accepted by `createServer` (3rd argument), `createHttpHandler`, `createExpressMi
 | Option | Type | Description |
 | --- | --- | --- |
 | `url` | `string` | HTTP JSON-RPC endpoint URL (required, e.g. `'http://127.0.0.1:8545'`). |
-| `common` | `Chain` (viem) | Optional viem `Chain` definition attached to the client. |
-| `name` | `string` | Optional client display name. |
-| `key` | `string` | Optional client key. |
+| `name` | `string` | Optional client display name. Defaults to `'TEVM HTTP'`. |
 
 ## Usage
 
